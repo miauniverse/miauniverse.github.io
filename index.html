@@ -3394,7 +3394,10 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
   try{
     const [THREE,{GLTFLoader},{MeshoptDecoder},blob]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),downloadAvatar()]);
     loading('Mia met sa scène 3D en place…');
-    const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await blob.arrayBuffer(),'');
+    await MeshoptDecoder.ready;
+    const loader=new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    const gltf=await loader.parseAsync(await blob.arrayBuffer(),'');
     const scene=new THREE.Scene();
     scene.add(gltf.scene);
     const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
@@ -3409,9 +3412,9 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const headBone=gltf.scene.getObjectByName('Head');
     const focus=center.clone();
     focus.y=bounds.max.y-size.y*.20;
-    focus.y+=size.y*.045;
-    scene.add(new THREE.AmbientLight(0xfff1e8,1.15));
-    const light=new THREE.DirectionalLight(0xffe8d9,3);light.position.set(1,2,4);scene.add(light);
+    
+    scene.add(new THREE.HemisphereLight(0xffffff,0x888888,2));
+    const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,2,4);scene.add(light);
     const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*.55,size.x*.85/camera.aspect,.05);camera.position.set(focus.x,focus.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(focus);camera.updateProjectionMatrix();};
     new ResizeObserver(resize).observe(host);resize();
     let running=true;
