@@ -58,7 +58,7 @@
         <div class="spec"><strong>Modèle</strong>LTX-2.5 Fast</div>
         <div class="spec"><strong>Format</strong>MP4 · 720p</div>
         <div class="spec"><strong>Durée</strong>8 secondes</div>
-        <div class="spec"><strong>Quota</strong>1 vidéo par jour pour tout le site</div>
+        <div class="spec"><strong>Quota</strong>1 tentative par jour pour tout le site</div>
       </div>
       <p class="cost">Cloudflare indique un coût d’environ 0,09 $ par génération 720p. Le bouton restera bloqué tant que le propriétaire n’aura pas autorisé ce coût. La description ne sera envoyée au moteur qu’après activation.</p>
       <form id="video-form">
@@ -92,7 +92,7 @@
           enabled = response.ok && info.enabled === true;
           if (enabled) {
             button.disabled = false;
-            status.textContent = "Le moteur est actif. Une seule génération est disponible aujourd’hui pour tout le site.";
+            status.textContent = "Le moteur est actif. Une seule tentative est disponible aujourd’hui pour tout le site.";
           } else {
             status.textContent = "Moteur préparé, génération désactivée en attente de l’autorisation du coût. Aucune vidéo ne sera lancée pour le moment.";
           }
