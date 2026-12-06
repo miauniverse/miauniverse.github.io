@@ -3441,8 +3441,9 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
   }catch(error){
     if(modelObjectUrl) URL.revokeObjectURL(modelObjectUrl);
     root.classList.add('mia-3d-error');
+    if(window.miaTalkingHead){root.classList.add('mia-3d-active');root.classList.remove('mia-3d-error');if(label)label.hidden=true;return;}
     if(labelText) labelText.textContent='Mia n’a pas pu charger son modèle 3D.';
-    if(percent) percent.textContent='Réessaie en actualisant la page.';
+    if(percent) percent.textContent=String(error?.message||error).slice(0,240);
     if(progress) progress.hidden=true;
     console.warn('Avatar 3D indisponible :',error);
   }finally{if(clockTimer!==null)clearInterval(clockTimer);}
