@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" href="/mia-2.glb?v=matte20261204" as="fetch" crossorigin fetchpriority="low">
+<link rel="preload" href="/mia-avatar-female.glb?v=original1" as="fetch" crossorigin fetchpriority="low">
 <title>Mia Universe — Mia, assistante personnelle</title>
 
 <style>
@@ -3371,7 +3371,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
   };
   async function downloadAvatar(){
     loading('Téléchargement du modèle 3D…');
-    const response=await fetch('https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/avatars/brunette.glb',{cache:'force-cache'});
+    const response=await fetch('/mia-avatar-female.glb?v=original1',{cache:'force-cache'});
     if(!response.ok) throw new Error('Modèle Mia indisponible ('+response.status+')');
     const total=Number(response.headers.get('content-length'))||0;
     const reader=response.body?.getReader?.();
