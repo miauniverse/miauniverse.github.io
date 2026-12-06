@@ -3430,10 +3430,10 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     scheduleMiaBlink();
     updateMiaFaceExpression();
     // Afficher le modèle seulement après sa première image dans le canvas.
-    head.renderer.render(head.scene,head.camera);
+    try { if(head.renderer && head.scene && head.camera) head.renderer.render(head.scene,head.camera); } catch(error) { console.warn('Rendu initial différé',error); }
     root.classList.add('mia-3d-active');
     if (browserDialogue && !visualMiaBubble) {
-      if (typeof requestIdleCallback === 'function') requestIdleCallback(prepareCachedMiaVoice,{timeout:1500});
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(()=>{try{prepareCachedMiaVoice();}catch(error){console.warn(error);}},{timeout:1500});
       else setTimeout(prepareCachedMiaVoice,350);
     }
     if(root.classList.contains('speaking')) { try { head.lookAtCamera(700); head.speakWithHands?.(); } catch {} }
