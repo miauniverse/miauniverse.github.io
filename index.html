@@ -3401,15 +3401,18 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
     host.replaceChildren(renderer.domElement);
     const camera=new THREE.PerspectiveCamera(32,1,.01,1000);
+    gltf.scene.updateMatrixWorld(true);
+    gltf.scene.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;o.computeBoundingBox();}});
     const bounds=new THREE.Box3().setFromObject(gltf.scene);
     const size=bounds.getSize(new THREE.Vector3());
     const center=bounds.getCenter(new THREE.Vector3());
     const headBone=gltf.scene.getObjectByName('Head');
-    const focus=headBone?headBone.getWorldPosition(new THREE.Vector3()):center.clone();
+    const focus=center.clone();
+    focus.y=bounds.max.y-size.y*.20;
     focus.y+=size.y*.045;
     scene.add(new THREE.AmbientLight(0xfff1e8,1.15));
     const light=new THREE.DirectionalLight(0xffe8d9,3);light.position.set(1,2,4);scene.add(light);
-    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h);camera.aspect=w/h;const span=Math.max(size.y*.38,size.x*.65/camera.aspect,.05);camera.position.set(focus.x,focus.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(focus);camera.updateProjectionMatrix();};
+    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*.55,size.x*.85/camera.aspect,.05);camera.position.set(focus.x,focus.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(focus);camera.updateProjectionMatrix();};
     new ResizeObserver(resize).observe(host);resize();
     let running=true;
     renderer.setAnimationLoop(()=>{if(running)renderer.render(scene,camera);});
@@ -4594,7 +4597,7 @@ body.mia-android-app main.mia-home #chat-toggle .chat-toggle-icon{writing-mode:v
 </style>
 <style id="mia-web-load-clock-css">
 #mia-load-screen{display:none}
-html.mia-web-first-view body:not(.mia-bubble) #avatar:not(.mia-3d-active):not(.mia-3d-error) #mia-3d-preview{visibility:hidden}
+html.mia-web-first-view body:not(.mia-bubble) #avatar:not(.mia-3d-active):not(.mia-3d-error) #mia-3d-preview{visibility:visible}
 html.mia-web-first-view body:not(.mia-bubble) #avatar:not(.mia-3d-active):not(.mia-3d-error) #mia-3d-status{
  display:flex!important;top:50%!important;bottom:auto!important;left:50%!important;transform:translate(-50%,-50%)!important;
  z-index:12!important;max-width:calc(100% - 32px);width:min(270px,calc(100% - 32px));padding:16px!important
