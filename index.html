@@ -1457,7 +1457,7 @@ let lipFrame = 0;
 let lipAmount = 0;
 let lipLast = 0;
 function setAvatarMouth(amount) {
-    lipAmount = Math.max(0, Math.min(0.20, amount * 0.25));
+    lipAmount = Math.max(0, Math.min(0.65, amount * 0.75));
     const head = window.miaTalkingHead;
     const scene = head?.scene || head?.avatar || head?.model;
     if (!scene?.traverse) return;
@@ -1489,12 +1489,12 @@ function animateLips(utterance, isCurrent = () => currentUtterance === utterance
             resetLips();
             return;
         }
-        if (now - lipLast > 65) {
+        if (now - lipLast > 40) {
             lipLast = now;
             let index = (utterance.miaIndex || 0) + Math.floor((now - (wordTime || voiceStart)) / 85);
                     const letter = utterance.text[Math.max(0, Math.min(index, utterance.text.length - 1))] || " ";
             const paused = false;
-            let opening = paused || /[mbp\\s.,!?]/i.test(letter) ? 0 : (/[aàâoô]/i.test(letter) ? .75 : .42);
+            let opening = paused || /[mbp\s.,!?]/i.test(letter) ? 0 : (/[aàâoô]/i.test(letter) ? .75 : .42);
             if (voiceMeter && voiceContext?.state === "running") {
                 voiceMeter.getByteTimeDomainData(sampleBuffer);
                 let energy = 0;
