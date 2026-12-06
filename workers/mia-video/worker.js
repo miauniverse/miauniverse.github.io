@@ -75,7 +75,7 @@ export default {
         resolution: VIDEO_RESOLUTION,
         audio: true,
         priceUsdPerVideo: PRICE_USD_720P,
-        dailyGlobalLimit: DAILY_GLOBAL_LIMIT
+        dailyAttemptLimit: DAILY_GLOBAL_LIMIT
       }, 200, origin);
     }
 
@@ -131,7 +131,7 @@ export default {
 
     if (!reserved) {
       return json({
-        error: "La génération quotidienne du site a déjà été utilisée. Reviens demain."
+        error: "La tentative quotidienne du site a déjà été utilisée. Reviens demain."
       }, 429, origin);
     }
 
