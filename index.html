@@ -2854,11 +2854,23 @@ byId("composer").onsubmit = async event => {
 
     if (handleVoiceCommand(question)) return;
 
-    // Génération vidéo indisponible : ne pas rediriger vers l'atelier.
-    const videoRequest = !attachedText && /(?:cr[ée]e|g[ée]n[èe]re|fabrique|produis|fais(?:-moi)?)\s+(?:une?\s+)?(?:vid[ée]o|clip|film)/i.test(question);
+    // Une demande explicite est transmise à l'atelier vidéo gratuit, sans clé ni service payant.
+    const videoRequest = !attachedText && (
+        /^(?:mia[, ]*)?(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+(?:me\s+)?(?:créer|générer|fabriquer|produire|faire|réaliser)\b[\s\S]{0,80}\b(?:vidéo|clip|film)\b/i.test(question) ||
+        /\b(?:crée|génère|fabrique|produis|fais|réalise)(?:[\s-]*moi)?\b[\s\S]{0,80}\b(?:vidéo|clip|film)\b/i.test(question)
+    );
     if (videoRequest) {
-        addMessage("user", question);
-        window.location.assign("atelier.html?videoPrompt=" + encodeURIComponent(question));
+        try {
+            sessionStorage.setItem("mia-video-request", JSON.stringify({
+                prompt: question,
+                createdAt: Date.now()
+            }));
+        } catch {
+            addMessage("user", question);
+            addMessage("assistant", "Ce navigateur bloque le stockage temporaire nécessaire pour transmettre ta demande à l’atelier vidéo.");
+            return;
+        }
+        window.location.assign("atelier.html");
         return;
     }
 
