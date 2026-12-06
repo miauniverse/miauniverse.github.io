@@ -3410,12 +3410,14 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const size=bounds.getSize(new THREE.Vector3());
     const center=bounds.getCenter(new THREE.Vector3());
     const headBone=gltf.scene.getObjectByName('Head');
-    const focus=center.clone();
-    focus.y=bounds.max.y-size.y*.20;
+    const focus=headBone?headBone.getWorldPosition(new THREE.Vector3()):center.clone();
+    focus.y=bounds.max.y-size.y*.105;
+    for(const [name,sign] of [['Bip01_L_UpperArm',-1],['Bip01_R_UpperArm',1]]){const bone=gltf.scene.getObjectByName(name);if(bone){const world=bone.getWorldQuaternion(new THREE.Quaternion());const axis=new THREE.Vector3(0,0,1).applyQuaternion(world.invert());bone.rotateOnAxis(axis,sign*.55);}}
+    gltf.scene.updateMatrixWorld(true);
     
     scene.add(new THREE.HemisphereLight(0xffffff,0x888888,2));
     const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,2,4);scene.add(light);
-    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*.55,size.x*.85/camera.aspect,.05);camera.position.set(focus.x,focus.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(focus);camera.updateProjectionMatrix();};
+    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*.30,size.y*.18/camera.aspect,.05);camera.position.set(focus.x,focus.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(focus);camera.updateProjectionMatrix();};
     new ResizeObserver(resize).observe(host);resize();
     let running=true;
     renderer.setAnimationLoop(()=>{if(running)renderer.render(scene,camera);});
