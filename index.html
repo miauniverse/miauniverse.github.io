@@ -7,7 +7,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" href="/mia-avatar-female.glb?v=original1" as="fetch" crossorigin fetchpriority="low">
+<link rel="preload" href="/mia-avatar-female.glb?v=original1" as="fetch" crossorigin fetchpriority="high">
+<link rel="modulepreload" href="/mia-3d-bundle-v1.mjs">
 <title>Mia Universe — Mia, assistante personnelle</title>
 
 <style>
@@ -3371,7 +3372,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
   };
   async function downloadAvatar(){
     loading('Téléchargement du modèle 3D…');
-    const response=await fetch('/mia-avatar-female.glb?v=original1',{cache:'force-cache'});
+    const response=await fetch('/mia-avatar-female.glb?v=original1',{cache:'force-cache',priority:'high'});
     if(!response.ok) throw new Error('Modèle Mia indisponible ('+response.status+')');
     const total=Number(response.headers.get('content-length'))||0;
     const reader=response.body?.getReader?.();
