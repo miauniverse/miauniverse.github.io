@@ -3393,7 +3393,24 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
   }
   try{
     const [{TalkingHead},blob]=await Promise.all([(!browserDialogue ? import('talkinghead') : import('/mia-3d-bundle-v1.mjs').catch(() => import('talkinghead'))),downloadAvatar()]);
-    modelObjectUrl=URL.createObjectURL(blob);
+    // Adapt a runtime copy of the original GLB; preserve original asset.
+    const raw=await blob.arrayBuffer();
+    const dv=new DataView(raw);
+    const jsonLength=dv.getUint32(12,true);
+    const model=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,20,jsonLength)));
+    const names={Bip01_Pelvis:'Hips',Bip01_Spine:'Spine',Bip01_Spine1:'Spine1',Bip01_Spine2:'Spine2',Bip01_Neck:'Neck',Bip01_LEye:'LeftEye',Bip01_REye:'RightEye'};
+    for(const [side,prefix] of [['L','Left'],['R','Right']]){
+      for(const [a,b] of Object.entries({Clavicle:'Shoulder',UpperArm:'Arm',Forearm:'ForeArm',Hand:'Hand',Thigh:'UpLeg',Calf:'Leg',Foot:'Foot',Toe0:'ToeBase'})) names['Bip01_'+side+'_'+a]=prefix+b;
+      for(const [i,f] of ['Thumb','Index','Middle','Ring','Pinky'].entries()) for(let k=0;k<3;k++) names['Bip01_'+side+'_Finger'+i+(k?String(k):'')]=prefix+'Hand'+f+(k+1);
+    }
+    for(const node of model.nodes||[]) if(names[node.name]) node.name=names[node.name];
+    const jsonBytes=new TextEncoder().encode(JSON.stringify(model));
+    const padded=(jsonBytes.length+3)&~3;
+    const tail=new Uint8Array(raw,20+jsonLength);
+    const adapted=new Uint8Array(20+padded+tail.length);
+    adapted.set(new Uint8Array(raw,0,20));adapted.fill(32,20,20+padded);adapted.set(jsonBytes,20);adapted.set(tail,20+padded);
+    const header=new DataView(adapted.buffer);header.setUint32(8,adapted.length,true);header.setUint32(12,padded,true);
+    modelObjectUrl=URL.createObjectURL(new Blob([adapted],{type:'model/gltf-binary'}));
     loading('Mia met sa scène 3D en place…');
     const head=new TalkingHead(host,{cameraView:'head',modelPixelRatio:Math.min(window.devicePixelRatio||1,1.5),modelFPS:24,lipsyncModules:['fr'],lightAmbientColor:0xfff1e8,lightAmbientIntensity:1.15,lightDirectColor:0xffe8d9,lightDirectIntensity:5,lightDirectPhi:0.1,lightDirectTheta:2});
     await head.showAvatar({url:modelObjectUrl,body:'F',avatarMood:'neutral',lipsyncLang:'fr'});
