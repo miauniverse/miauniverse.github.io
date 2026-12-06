@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "release": "blocked",
+  "budgetEUR": 0,
+  "models": [
+    {
+      "type": "video",
+      "candidate": "Wan 2.1",
+      "source": "https://github.com/Wan-Video/Wan2.1",
+      "status": "untested",
+      "checks": [
+        "temporal consistency",
+        "natural motion",
+        "anatomy",
+        "lighting",
+        "decodable MP4"
+      ]
+    },
+    {
+      "type": "image",
+      "candidate": "FLUX.1 Schnell",
+      "source": "https://github.com/black-forest-labs/flux",
+      "status": "untested",
+      "checks": [
+        "natural anatomy",
+        "texture detail",
+        "lighting",
+        "decodable PNG"
+      ]
+    },
+    {
+      "type": "music",
+      "candidate": "ACE-Step",
+      "source": "https://github.com/ace-step/ACE-Step",
+      "status": "untested",
+      "checks": [
+        "instrument realism",
+        "rhythm",
+        "absence of clipping",
+        "decodable audio"
+      ]
+    },
+    {
+      "type": "voice",
+      "candidate": "Piper",
+      "source": "https://github.com/OHF-Voice/piper1-gpl",
+      "status": "untested",
+      "checks": [
+        "French pronunciation",
+        "intelligibility",
+        "synchronization"
+      ]
+    }
+  ],
+  "requiredForRelease": [
+    "checkpoint and dependency license review",
+    "authorized compute availability",
+    "owner-only authentication",
+    "actual generated samples",
+    "human quality review",
+    "measured runtime and memory",
+    "no paid services without approval"
+  ]
+}
