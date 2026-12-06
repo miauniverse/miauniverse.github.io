@@ -3392,9 +3392,9 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     return blob;
   }
   try{
-    const [THREE,{GLTFLoader},blob]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),downloadAvatar()]);
+    const [THREE,{GLTFLoader},{MeshoptDecoder},blob]=await Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js'),downloadAvatar()]);
     loading('Mia met sa scène 3D en place…');
-    const gltf=await new GLTFLoader().parseAsync(await blob.arrayBuffer(),'');
+    const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await blob.arrayBuffer(),'');
     const scene=new THREE.Scene();
     scene.add(gltf.scene);
     const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
