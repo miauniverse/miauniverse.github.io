@@ -1,0 +1,15 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tests Mia Video Engine</title><h1>Tests du moteur Mia</h1><button id="run">Lancer les tests</button><pre id="out" aria-live="polite"></pre><script type="module">
+import {planLocal,validateStoryboard} from './video-engine-storyboard.js';
+import {generateMusic} from './video-engine-music.js';
+import {createAudioMix,audioBufferToWav} from './video-engine-audio.js';
+const out=document.getElementById('out'),button=document.getElementById('run');
+button.onclick=async()=>{button.disabled=true;out.textContent='';let pass=0,fail=0;
+async function test(name,fn){try{if(!await fn())throw Error('Assertion');out.textContent+='OK '+name+'\n';pass++}catch(e){out.textContent+='ECHEC '+name+': '+e.message+'\n';fail++}}
+await test('Storyboard',()=>planLocal('Bonjour. Bienvenue.',3).scenes.length===2);
+await test('Rejet durée excessive',()=>{try{validateStoryboard({scenes:Array.from({length:20},()=>({title:'Test',duration:10}))});return false}catch{return true}});
+let music;
+await test('Musique WAV',async()=>{music=await generateMusic({duration:2});return music.type==='audio/wav'&&music.size>44});
+await test('Mixage',async()=>{const b=await createAudioMix([{file:music}],2);return b.length===96000&&audioBufferToWav(b).size>44});
+await test('Capture vidéo',async()=>{const c=document.createElement('canvas');c.width=320;c.height=180;const x=c.getContext('2d');x.fillRect(0,0,320,180);const stream=c.captureStream(15);try{return await new Promise((resolve,reject)=>{let r=new MediaRecorder(stream),size=0;const timeout=setTimeout(()=>{if(r.state!=='inactive')r.stop();reject(Error('Délai dépassé'))},5000);r.ondataavailable=e=>size+=e.data.size;r.onerror=()=>{clearTimeout(timeout);reject(Error('MediaRecorder'))};r.onstop=()=>{clearTimeout(timeout);resolve(size>0)};r.start();let i=0;const timer=setInterval(()=>{x.fillStyle=i++%2?'white':'black';x.fillRect(0,0,320,180);if(i===10||r.state==='inactive'){clearInterval(timer);if(r.state!=='inactive')r.stop()}},100)})}finally{stream.getTracks().forEach(t=>t.stop())}});
+out.textContent+='\n'+pass+' réussis / '+fail+' échecs';button.disabled=false};
+</script></html>
