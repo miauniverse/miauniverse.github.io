@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101522">
-  <title>Studio vidéo | Mia Universe</title>
-  <meta name="description" content="La création vidéo de Mia Universe est temporairement indisponible pendant la préparation du site, dans l’attente de l’accès aux serveurs nécessaires. Mia reste disponible comme assistante personnelle.">
+  <title>Studio vidéo IA | Mia Universe</title>
+  <meta name="description" content="Le moteur vidéo de Mia est en préparation avec LTX-2.5 Fast. Génération MP4 720p avec audio, après activation du service.">
   <link rel="canonical" href="https://miauniverse.github.io/atelier.html">
-  <meta property="og:title" content="Studio vidéo | Mia Universe">
-  <meta property="og:description" content="La création vidéo de Mia Universe est temporairement indisponible pendant la préparation du site, dans l’attente de l’accès aux serveurs nécessaires. Mia reste disponible comme assistante personnelle.">
+  <meta property="og:title" content="Studio vidéo IA | Mia Universe">
+  <meta property="og:description" content="Préparation du moteur vidéo LTX-2.5 Fast de Mia Universe.">
   <meta property="og:image" content="https://miauniverse.github.io/mia-site-logo.webp">
   <link rel="stylesheet" href="mia-neon-ui.css?v=20261203">
   <style>
@@ -16,26 +16,130 @@
     *{box-sizing:border-box}
     body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% 20%,#1d2b45 0%,#101522 48%,#0b101b 100%)}
     header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px clamp(16px,4vw,36px);border-bottom:1px solid #35435d}
-    a{color:#9fe6ff}
-    header a{font-weight:700;text-decoration:none}
+    header a{color:#9fe6ff;font-weight:700;text-decoration:none}
+    nav{display:flex;gap:16px;flex-wrap:wrap}
     main{min-height:calc(100dvh - 70px);display:grid;place-items:center;padding:24px}
-    .notice{width:min(100%,720px);padding:clamp(24px,6vw,48px);text-align:center;background:rgba(23,31,50,.94);border:1px solid #435574;border-radius:22px;box-shadow:0 24px 80px #05091488}
+    .studio{width:min(100%,760px);padding:clamp(22px,5vw,42px);background:rgba(23,31,50,.96);border:1px solid #435574;border-radius:22px;box-shadow:0 24px 80px #05091488}
     .eyebrow{margin:0 0 12px;color:#a6e8ff;font-size:.8rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
-    h1{margin:0;font-size:clamp(1.8rem,6vw,3rem);line-height:1.12}
-    .message{margin:18px auto 26px;max-width:52ch;color:#d2dbee;font-size:1.05rem;line-height:1.6}
-    .home{display:inline-block;padding:12px 18px;border:1px solid #8cc9e5;border-radius:12px;color:#e8f8ff;text-decoration:none;font-weight:700}
-    .home:focus-visible{outline:3px solid #b8f46e;outline-offset:3px}
+    h1{margin:0;font-size:clamp(1.9rem,6vw,3rem);line-height:1.12}
+    p{color:#d2dbee;line-height:1.6}
+    .specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:22px 0}
+    .spec{padding:12px;border:1px solid #354765;border-radius:12px;background:#121b2c}
+    .spec strong{display:block;color:#a6e8ff}
+    label{display:block;margin:20px 0 8px;font-weight:700}
+    textarea{display:block;width:100%;min-height:120px;padding:13px;border:1px solid #526582;border-radius:12px;background:#101827;color:#fff;font:inherit;resize:vertical}
+    textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #b8f46e;outline-offset:3px}
+    .cost{font-size:.92rem;color:#c2cee3}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    button,.download{display:inline-block;padding:12px 18px;border:1px solid #8cc9e5;border-radius:12px;background:#182941;color:#e8f8ff;text-decoration:none;font:inherit;font-weight:700}
+    button:enabled{cursor:pointer;background:#a6e8ff;color:#102033}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    #engine-status{min-height:1.5em;margin:12px 0;color:#d9e8ff}
+    video{display:block;width:min(100%,640px);margin:22px auto 12px;border-radius:12px;background:#050914}
+    [hidden]{display:none!important}
+    @media(max-width:600px){header{align-items:flex-start;flex-direction:column}main{padding:14px}.studio{padding:20px}}
   </style>
 </head>
 <body>
-  <header><a href="index.html">Mia Universe</a></header>
+  <header>
+    <a href="index.html">Mia Universe</a>
+    <nav aria-label="Navigation principale">
+      <a href="index.html">Accueil</a>
+      <a href="conditions.html">Conditions</a>
+      <a href="confidentialite.html">Confidentialité</a>
+    </nav>
+  </header>
   <main>
-    <section class="notice" role="status" aria-live="polite">
-      <p class="eyebrow">Atelier vidéo</p>
-      <h1>Création vidéo temporairement indisponible</h1>
-      <p class="message">Pendant la préparation du site et dans l’attente de l’accès aux serveurs nécessaires, la création vidéo n’est pas encore accessible. Mia reste disponible comme assistante personnelle.</p>
-      <a class="home" href="index.html">Retour à l’accueil</a>
+    <section class="studio" aria-labelledby="title">
+      <p class="eyebrow">Moteur vidéo Mia</p>
+      <h1 id="title">Créer une vidéo avec l’IA</h1>
+      <p>Le moteur est construit autour de LTX-2.5 Fast. Il produira un clip MP4 de 8 secondes en 720p avec audio généré à partir de ta description.</p>
+      <div class="specs" aria-label="Réglages prévus">
+        <div class="spec"><strong>Modèle</strong>LTX-2.5 Fast</div>
+        <div class="spec"><strong>Format</strong>MP4 · 720p</div>
+        <div class="spec"><strong>Durée</strong>8 secondes</div>
+        <div class="spec"><strong>Quota</strong>1 vidéo par jour pour tout le site</div>
+      </div>
+      <p class="cost">Cloudflare indique un coût d’environ 0,09 $ par génération 720p. Le bouton restera bloqué tant que le propriétaire n’aura pas autorisé ce coût. La description ne sera envoyée au moteur qu’après activation.</p>
+      <form id="video-form">
+        <label for="prompt">Décris la vidéo à créer</label>
+        <textarea id="prompt" name="prompt" maxlength="2000" required placeholder="Exemple : Une caméra avance lentement dans un potager provençal au lever du soleil, les feuilles bougent doucement dans la brise."></textarea>
+        <div class="actions">
+          <button id="generate" type="submit" disabled>Générer la vidéo</button>
+          <a id="download" class="download" hidden download="mia-video.mp4">Télécharger le MP4</a>
+        </div>
+      </form>
+      <p id="engine-status" role="status" aria-live="polite">Vérification du moteur vidéo…</p>
+      <video id="preview" controls playsinline hidden aria-label="Aperçu de la vidéo générée"></video>
     </section>
   </main>
+  <script>
+    (() => {
+      const API = "https://mia-video.lespotagersduventouxinfluencen.workers.dev";
+      const form = document.getElementById("video-form");
+      const promptInput = document.getElementById("prompt");
+      const button = document.getElementById("generate");
+      const status = document.getElementById("engine-status");
+      const preview = document.getElementById("preview");
+      const download = document.getElementById("download");
+      let enabled = false;
+      let activeUrl = "";
+
+      async function loadStatus() {
+        try {
+          const response = await fetch(API + "/status", { cache: "no-store" });
+          const info = await response.json();
+          enabled = response.ok && info.enabled === true;
+          if (enabled) {
+            button.disabled = false;
+            status.textContent = "Le moteur est actif. Une seule génération est disponible aujourd’hui pour tout le site.";
+          } else {
+            status.textContent = "Moteur préparé, génération désactivée en attente de l’autorisation du coût. Aucune vidéo ne sera lancée pour le moment.";
+          }
+        } catch {
+          status.textContent = "Le serveur vidéo n’est pas joignable. Aucune génération n’a été lancée.";
+        }
+      }
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (!enabled || !promptInput.value.trim()) return;
+        button.disabled = true;
+        download.hidden = true;
+        preview.hidden = true;
+        status.textContent = "Demande envoyée. La génération peut prendre quelques minutes.";
+        try {
+          const response = await fetch(API + "/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: promptInput.value.trim() })
+          });
+          if (!response.ok) {
+            let error = "Le moteur n’a pas pu générer cette vidéo.";
+            try { error = (await response.json()).error || error; } catch {}
+            status.textContent = error;
+            enabled = response.status !== 429;
+            button.disabled = !enabled;
+            return;
+          }
+          const blob = await response.blob();
+          if (!blob.size) throw new Error("Le moteur a renvoyé un fichier vide.");
+          if (activeUrl) URL.revokeObjectURL(activeUrl);
+          activeUrl = URL.createObjectURL(blob);
+          preview.src = activeUrl;
+          preview.hidden = false;
+          download.href = activeUrl;
+          download.hidden = false;
+          status.textContent = "Vidéo prête. Tu peux la regarder et télécharger le MP4.";
+        } catch (error) {
+          status.textContent = error.message || "La connexion au moteur vidéo a échoué.";
+        } finally {
+          if (enabled) button.disabled = false;
+        }
+      });
+
+      loadStatus();
+    })();
+  </script>
 </body>
 </html>
