@@ -7,7 +7,7 @@
 <div class="portrait"><img id="face" alt="Ton avatar personnel"><div id="mouth" class="mouth"></div></div>
 <p id="status" role="status">Chargement des fichiers enregistrés…</p>
 <button id="play" disabled>Écouter et animer</button><button id="stop">Arrêter</button>
-<details><summary>Importer ou remplacer les fichiers</summary>
+<section aria-label="Parole de démonstration"><label for="phrase">Faire parler l’avatar (voix française du navigateur)</label><textarea id="phrase" rows="2" style="box-sizing:border-box;width:100%;padding:12px;border-radius:12px;background:#1c2940;color:white">Bonjour, je suis prêt à vous répondre.</textarea><button id="speak">Faire parler</button><p><small>La synthèse utilise la voix du navigateur, pas une reproduction de ta voix enregistrée.</small></p></section><details><summary>Importer ou remplacer les fichiers</summary>
 <label>Avatar GIF ou image <input id="pic" type="file" accept="image/gif,image/png,image/jpeg,image/webp"></label>
 <label>Enregistrement de la voix <input id="sound" type="file" accept="audio/*"></label>
 <button id="forget">Effacer les fichiers mémorisés</button>
@@ -16,7 +16,7 @@
 <audio id="audio" preload="metadata"></audio></main>
 <script>
 const $=s=>document.querySelector(s),pic=$('#pic'),sound=$('#sound'),face=$('#face'),audio=$('#audio'),mouth=$('#mouth'),play=$('#play'),status=$('#status');
-let db,faceUrl,voiceUrl,ctx,analyser,data,smoothed=0;
+let db,faceUrl,voiceUrl,ctx,analyser,data,smoothed=0,speechPulse=null;
 function setStatus(s){status.textContent=s}
 function ready(){play.disabled=!(face.hasAttribute('src')&&audio.hasAttribute('src'))}
 function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open('mia-avatar-private',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -31,6 +31,8 @@ pic.onchange=async()=>{if(!pic.files[0])return;if(!pic.files[0].type.startsWith(
 sound.onchange=async()=>{if(!sound.files[0])return;if(!sound.files[0].type.startsWith('audio/')){setStatus('Choisis un fichier audio valide.');return}show('voice',sound.files[0]);try{if(db)await write('voice',sound.files[0])}catch(e){setStatus('Voix chargée, mémorisation impossible')}};
 $('#forget').onclick=async()=>{audio.pause();if(db)await clear();face.removeAttribute('src');audio.removeAttribute('src');pic.value='';sound.value='';ready();setStatus('Fichiers effacés de cet appareil.')};
 async function setup(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();let source=ctx.createMediaElementSource(audio);analyser=ctx.createAnalyser();analyser.fftSize=1024;data=new Uint8Array(analyser.fftSize);source.connect(analyser);analyser.connect(ctx.destination);function frame(){analyser.getByteTimeDomainData(data);let sum=0;for(let v of data){let x=(v-128)/128;sum+=x*x}let rms=Math.sqrt(sum/data.length),level=audio.paused?0:Math.min(1,Math.max(0,(rms-.018)*8));smoothed=smoothed*.35+level*.65;mouth.style.height=(smoothed*5)+'%';mouth.style.opacity=smoothed>.07?'.9':'0';requestAnimationFrame(frame)}frame()}
-play.onclick=async()=>{try{await setup();await ctx.resume();await audio.play();setStatus('Lecture en cours')}catch(e){setStatus('Lecture impossible : '+e.message)}};
-$('#stop').onclick=()=>{audio.pause();mouth.style.opacity='0';setStatus('Arrêté')};audio.onended=()=>{mouth.style.opacity='0';setStatus('Lecture terminée')};
+function stopSpeech(){if('speechSynthesis' in window)speechSynthesis.cancel();if(speechPulse){clearInterval(speechPulse);speechPulse=null}mouth.style.opacity='0';mouth.style.height='0%'}
+$('#speak').onclick=()=>{if(!('speechSynthesis' in window)){setStatus('Synthèse vocale non prise en charge.');return}const text=$('#phrase').value.trim();if(!text)return;audio.pause();stopSpeech();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.95;const voices=speechSynthesis.getVoices();const french=voices.find(v=>v.lang.toLowerCase().startsWith('fr'));if(french)u.voice=french;u.onstart=()=>{setStatus('Lecture vocale de démonstration');speechPulse=setInterval(()=>{mouth.style.opacity='.9';mouth.style.height=(1+Math.random()*3)+'%'},100)};const end=()=>{if(speechPulse){clearInterval(speechPulse);speechPulse=null}mouth.style.opacity='0';setStatus('Synthèse terminée')};u.onend=end;u.onerror=end;speechSynthesis.speak(u)};
+play.onclick=async()=>{try{stopSpeech();await setup();await ctx.resume();await audio.play();setStatus('Lecture en cours')}catch(e){setStatus('Lecture impossible : '+e.message)}};
+$('#stop').onclick=()=>{stopSpeech();audio.pause();mouth.style.opacity='0';setStatus('Arrêté')};audio.onended=()=>{mouth.style.opacity='0';setStatus('Lecture terminée')};
 </script></body></html>
