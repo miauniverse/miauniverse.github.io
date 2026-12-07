@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratoire avatar vocal — Mia Universe</title>
+<style>body{background:#111521;color:#f6f7fb;font:16px system-ui;margin:0;padding:24px}main{max-width:680px;margin:auto}button,input,textarea{font:inherit;padding:12px;border-radius:9px;margin:5px}button{background:#b3f4df;border:0}input,textarea{background:#232a3c;color:white;border:1px solid #526078;width:95%;box-sizing:border-box}.face{width:180px;height:180px;margin:25px auto;border-radius:50%;background:radial-gradient(circle at 50% 40%,#a7b6cf,#37435c);display:grid;place-items:center}.mouth{width:34px;height:4px;background:#1b1825;border-radius:50%;transform-origin:center;transition:transform .07s}.talking .mouth{animation:talk .18s infinite alternate}@keyframes talk{to{transform:scaleY(6)}}#log{white-space:pre-wrap;background:#1b2333;padding:14px;border-radius:12px;min-height:70px}</style></head><body><main>
+<h1>Laboratoire vocal privé — prototype</h1>
+<p>Page de test isolée : aucun fichier vocal personnel n'est publié. Le visage affiché est un substitut temporaire, pas l'avatar validé.</p>
+<div class="face" id="face"><div class="mouth"></div></div>
+<button id="listen">Parler au micro</button><button id="stop">Arrêter</button>
+<label for="message">Message reconnu ou saisi</label><textarea id="message" rows="3"></textarea>
+<label for="endpoint">Adresse du service IA (facultatif, HTTPS)</label><input id="endpoint" type="url" placeholder="https://votre-worker.example/chat">
+<button id="ask">Envoyer à l'IA</button><button id="speak">Lire le texte</button>
+<p id="log" role="status">Prêt. Sans service IA configuré, seul le test vocal fonctionne.</p>
+<script>
+const $=s=>document.querySelector(s),log=s=>$('#log').textContent=s,face=$('#face');let recognition;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){recognition=new SpeechRecognition();recognition.lang='fr-FR';recognition.interimResults=true;recognition.onresult=e=>{$('#message').value=Array.from(e.results).map(r=>r[0].transcript).join(' ')};recognition.onerror=e=>log('Reconnaissance vocale : '+e.error);recognition.onend=()=>log('Écoute terminée')}
+else $('#listen').disabled=true;
+$('#listen').onclick=()=>{if(!recognition)return log('Reconnaissance vocale indisponible dans ce navigateur');try{recognition.start();log('Écoute en cours')}catch(e){log(e.message)}};
+$('#stop').onclick=()=>{recognition?.stop();speechSynthesis.cancel();face.classList.remove('talking');log('Arrêté')};
+function say(text){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.onstart=()=>face.classList.add('talking');u.onend=u.onerror=()=>face.classList.remove('talking');speechSynthesis.speak(u)}
+$('#speak').onclick=()=>say($('#message').value);
+$('#ask').onclick=async()=>{const url=$('#endpoint').value.trim(),message=$('#message').value.trim();if(!message)return log('Saisir un message');if(!url)return log('Service IA non configuré : aucune réponse inventée');try{const u=new URL(url);if(u.protocol!=='https:')throw Error('HTTPS obligatoire');log('Interrogation du service IA…');const res=await fetch(u.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();const answer=typeof data.reply==='string'?data.reply:typeof data.answer==='string'?data.answer:null;if(!answer)throw Error('Réponse attendue : reply ou answer');log(answer);say(answer)}catch(e){log('Service IA indisponible : '+e.message)}};
+</script></main></body></html>
