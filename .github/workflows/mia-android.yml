@@ -1,8 +1,0 @@
-name: Construire Mia Android
-on:
-  workflow_dispatch:
-permissions:
-  contents: read
-jobs:
-  apk:
-    uses: ./.github/workflows/build-mia-android.yml
