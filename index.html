@@ -637,8 +637,8 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
         <div class="live-top"><span class="live-pill">MIA EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Ouvrir le studio vidéo">STUDIO IA</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face.webp?v=head-only-2720fa4" alt="Mia, visage personnel stylisé aux yeux marron">
         <button id="mia-user-voice-play" type="button" aria-pressed="false">Écouter ma voix</button>
-        <audio id="mia-user-voice-sample" preload="none" src="/mia-user-voice.m4a?v=2720fa4" aria-label="Enregistrement vocal personnel"></audio>
-        <span id="mia-user-voice-status" role="status" aria-live="polite">Enregistrement vocal prêt.</span><div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Mia pour commencer…</div>
+        <audio id="mia-user-voice-sample" preload="none" src="/mia-voix-essai-4s.mp3?v=a115e82" aria-label="Essai de voix synthétique personnelle"></audio>
+        <span id="mia-user-voice-status" role="status" aria-live="polite">Essai de voix synthétique · 4 secondes</span><div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Mia pour commencer…</div>
         
         <div class="mia-cockpit" aria-hidden="true" hidden>
             <div class="mia-cockpit-wheel"></div>
@@ -3438,9 +3438,9 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const personalSupport=gltf.scene.getObjectByName('tete_support');
     if(personalSupport&&gltf.scene.getObjectByName('visage_photo_intacte'))personalSupport.visible=false;
     const personalVoice=document.getElementById('mia-user-voice-sample'),personalVoiceButton=document.getElementById('mia-user-voice-play'),personalVoiceStatus=document.getElementById('mia-user-voice-status');
-    fetch('/mia-user-voice-levels.json?v=head-only-2720fa4',{credentials:'omit'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{voiceLevels=Array.isArray(d.levels)?d.levels:[];voiceInterval=Number(d.interval_ms)||40;}).catch(()=>{});
+    fetch('/mia-voix-essai-4s-niveaux.json?v=a115e82',{credentials:'omit'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{voiceLevels=Array.isArray(d.levels)?d.levels:[];voiceInterval=Number(d.interval_ms)||40;}).catch(()=>{});
     personalVoiceButton?.addEventListener('click',()=>{if(!personalVoice)return;if(personalVoice.paused)personalVoice.play().catch(e=>{if(personalVoiceStatus)personalVoiceStatus.textContent='Lecture impossible : '+e.message;});else personalVoice.pause();});
-    personalVoice?.addEventListener('play',()=>{if(personalVoiceButton){personalVoiceButton.textContent='Mettre ma voix en pause';personalVoiceButton.setAttribute('aria-pressed','true');}if(personalVoiceStatus)personalVoiceStatus.textContent='Lecture de ton enregistrement…';});
+    personalVoice?.addEventListener('play',()=>{if(personalVoiceButton){personalVoiceButton.textContent='Mettre ma voix en pause';personalVoiceButton.setAttribute('aria-pressed','true');}if(personalVoiceStatus)personalVoiceStatus.textContent='Lecture de l’essai de voix…';});
     personalVoice?.addEventListener('pause',()=>{if(personalVoiceButton){personalVoiceButton.textContent='Écouter ma voix';personalVoiceButton.setAttribute('aria-pressed','false');}if(personalVoiceStatus&&!personalVoice.ended)personalVoiceStatus.textContent='Lecture en pause.';});
     personalVoice?.addEventListener('ended',()=>{if(personalVoiceButton){personalVoiceButton.textContent='Écouter ma voix';personalVoiceButton.setAttribute('aria-pressed','false');}if(personalVoiceStatus)personalVoiceStatus.textContent='Lecture terminée.';smileUntil=performance.now()+800;});
     function updateMiaFace(){let level=0,frame=0,now=performance.now();if(personalVoice&&!personalVoice.paused&&!personalVoice.ended&&voiceLevels.length){const i=Math.min(voiceLevels.length-1,Math.floor(personalVoice.currentTime*1000/voiceInterval));level=voiceLevels[i]||0;}if(level>.10)frame=level>.48?4:1;else if(root.classList.contains('speaking'))frame=Math.floor(now/150)%2?4:1;else if(now<smileUntil)frame=3;else{const blink=now%5200;frame=blink>4580&&blink<4750?2:0;}drawMiaFace(frame);}
