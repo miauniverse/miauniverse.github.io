@@ -3403,6 +3403,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const gltf=await loader.parseAsync(await blob.arrayBuffer(),'');
     const scene=new THREE.Scene();
     scene.add(gltf.scene);
+    if(gltf.scene.getObjectByName("visage_photo_intacte"))gltf.scene.rotation.x=+Math.PI/2;
     const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
     host.replaceChildren(renderer.domElement);
@@ -3428,8 +3429,14 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const faceTexture=new THREE.CanvasTexture(faceCanvas);faceTexture.flipY=false;faceTexture.colorSpace=THREE.SRGBColorSpace;
     let faceSprites=null,lastFaceFrame=-1,voiceLevels=[],voiceInterval=40,smileUntil=0;
     function drawMiaFace(frame){if(!faceSprites||frame===lastFaceFrame)return;const col=frame%3,row=Math.floor(frame/3);faceContext.clearRect(0,0,420,507);faceContext.drawImage(faceSprites,col*420,row*507,420,507,0,0,420,507);faceTexture.needsUpdate=true;lastFaceFrame=frame;}
-    const spriteImage=new Image();spriteImage.src='/mia-avatar-expressions.webp?v=head-only-2720fa4';spriteImage.decode().then(()=>{faceSprites=spriteImage;drawMiaFace(0);}).catch(()=>{});
-    gltf.scene.traverse(node=>{if(node.isMesh&&node.name==='visage_photo_intacte'&&node.material){node.material=node.material.clone();node.material.map=faceTexture;node.material.transparent=true;node.material.needsUpdate=true;}});
+    const spriteImage=new Image();spriteImage.src='/mia-avatar-expressions.webp?v=head-only-2720fa4';spriteImage.decode().then(()=>{
+      faceSprites=spriteImage;drawMiaFace(0);
+      gltf.scene.traverse(node=>{if(node.isMesh&&node.name==='visage_photo_intacte'&&node.material){
+        node.material=node.material.clone();node.material.map=faceTexture;node.material.transparent=true;node.material.needsUpdate=true;
+      }});
+    }).catch(()=>{});
+    const personalSupport=gltf.scene.getObjectByName('tete_support');
+    if(personalSupport&&gltf.scene.getObjectByName('visage_photo_intacte'))personalSupport.visible=false;
     const personalVoice=document.getElementById('mia-user-voice-sample'),personalVoiceButton=document.getElementById('mia-user-voice-play'),personalVoiceStatus=document.getElementById('mia-user-voice-status');
     fetch('/mia-user-voice-levels.json?v=head-only-2720fa4',{credentials:'omit'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{voiceLevels=Array.isArray(d.levels)?d.levels:[];voiceInterval=Number(d.interval_ms)||40;}).catch(()=>{});
     personalVoiceButton?.addEventListener('click',()=>{if(!personalVoice)return;if(personalVoice.paused)personalVoice.play().catch(e=>{if(personalVoiceStatus)personalVoiceStatus.textContent='Lecture impossible : '+e.message;});else personalVoice.pause();});
