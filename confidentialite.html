@@ -31,13 +31,10 @@ article,nav{max-width:800px;margin:auto;padding:20px}article h1{font-size:clamp(
 
 
 <style id="mia-floating-assistant-style">
-#mia-floating-head{position:fixed;right:12px;bottom:14px;width:clamp(82px,23vw,120px);height:clamp(82px,23vw,120px);z-index:70;border:2px solid #7acfe6;border-radius:50%;overflow:hidden;background:#14192c;box-shadow:0 5px 22px #0009}
-#mia-floating-head iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
-#mia-support-open{position:fixed;right:12px;bottom:calc(clamp(82px,23vw,120px) + 22px);z-index:71;background:#1a2940;color:#eaf6ff;border:1px solid #7acfe6;border-radius:20px;padding:7px 11px;font:600 12px system-ui;cursor:pointer}
+#mia-support-open{position:fixed;right:12px;bottom:14px;z-index:71;background:#1a2940;color:#eaf6ff;border:1px solid #7acfe6;border-radius:20px;padding:7px 11px;font:600 12px system-ui;cursor:pointer}
 #mia-support-dialog{position:fixed;inset:auto 12px 12px auto;z-index:100;width:min(340px,calc(100vw - 24px));max-height:80dvh;overflow:auto;background:#14233a;color:#f4f8ff;border:1px solid #7acfe6;border-radius:16px;box-shadow:0 12px 40px #000b;padding:18px;font:14px/1.5 system-ui}
 #mia-support-dialog[hidden]{display:none}#mia-support-dialog h2{font-size:18px;margin:0 25px 8px 0}#mia-support-dialog a{display:inline-block;padding:9px 12px;border-radius:10px;background:#a8e7f6;color:#102033;text-decoration:none;font-weight:700}#mia-support-close{float:right;background:transparent;border:0;color:white;font-size:24px;cursor:pointer}
 </style>
-<div id="mia-floating-head" aria-label="Mia, avatar animé"><iframe src="index.html?mia-bubble=1" title="Visage animé de Mia" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div>
 <button id="mia-support-open" type="button">Soutenir Mia</button>
 <section id="mia-support-dialog" role="dialog" aria-modal="false" aria-labelledby="mia-support-title" hidden><button id="mia-support-close" type="button" aria-label="Fermer">×</button><h2 id="mia-support-title">Soutenir Mia Universe</h2><p>Votre soutien est volontaire et contribue au développement de Mia, sans abonnement ni contrepartie.</p><a href="https://www.paypal.com/qrcodes/p2pqrc/DXZNKUAQ7TYGN" target="_blank" rel="noopener noreferrer">Faire un don avec PayPal</a><p>Le paiement s'effectue sur PayPal, qui peut afficher le nom du bénéficiaire.</p></section>
 <script>
