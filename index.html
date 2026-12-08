@@ -8,7 +8,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="/mia-avatar-female.glb?v=contour-propre-20261208" as="fetch" crossorigin fetchpriority="high">
-<link rel="modulepreload" href="/mia-3d-bundle-v1.mjs">
 <title>Marc IA Universe — Marc, assistant personnel</title>
 
 <style>
@@ -411,15 +410,7 @@ body{background:radial-gradient(ellipse at 30% 35%,#172b4c 0,transparent 45%),#0
 @media(max-width:760px){html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column}.site-header{flex:0 0 auto;padding:7px 10px}.site-nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;font-size:11px}.bridge-label{display:none}main.mia-home,main.mia-home:not(.deck-open){flex:1 1 auto;min-height:0;height:auto;display:flex;flex-direction:column;overflow:hidden;padding:0;gap:0}main.mia-home #avatar,main.mia-home:not(.deck-open) #avatar{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:none!important;overflow:hidden}main.mia-home .studio,main.mia-home:not(.deck-open) .studio{flex:0 0 auto;display:flex;flex-direction:column;width:100%;height:auto!important;max-height:42svh;min-height:0!important;overflow:hidden;padding:8px 10px;border:0;border-top:1px solid #426080;border-radius:0}main.mia-home .studio .bar{flex:0 0 auto}main.mia-home #conversation,main.mia-home:not(.deck-open) #conversation{flex:1 1 auto;min-height:0!important;max-height:12svh!important;overflow:auto}main.mia-home .controls{flex:0 0 auto}main.mia-home aside{display:none}main.mia-home .suggestions{display:none}main.mia-home .studio textarea{max-height:58px}#avatar .live-subtitles{bottom:12px;font-size:15px;padding:5px 8px;max-height:68px;overflow:hidden}#avatar .live-top{top:8px;left:8px;font-size:10px}}
 @media(min-width:761px){html,body{min-height:100%;overflow-x:hidden}.mia-home{height:calc(100svh - 115px);min-height:0;overflow:hidden}.mia-home #avatar{height:100%;min-height:0}.mia-home .studio{height:100%;min-height:0;max-height:none}.mia-home aside{display:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186/build/three.module.js/+esm","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186/examples/jsm/","talkinghead":"https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.8/modules/talkinghead.mjs"}}</script>
-<script>
-if(document.documentElement.classList.contains('mia-web-first-view')){
-  const preload3D=document.createElement('link');
-  preload3D.rel='modulepreload';
-  preload3D.href='/mia-3d-bundle-v1.mjs';
-  document.head.append(preload3D);
-}
-</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186/build/three.module.js/+esm","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186/examples/jsm/"}}</script>
 <style id="mia-live-stage-layout">
 /* Plateau de direct : décor derrière l'avatar, sans toucher au moteur vocal ou 3D. */
 #avatar{isolation:isolate;background:radial-gradient(ellipse at 50% 42%,#29466b 0%,#14233c 44%,#070b16 85%)!important}
