@@ -32,8 +32,8 @@
   </header>
   <main>
     <section class="card" aria-labelledby="page-title">
-      <div class="viewer-head"><div><p class="eyebrow">Avatar personnel · aperçu 3D</p><h1 id="page-title">Ton avatar, en mouvement</h1><p class="sub">Le visage stylisé aux yeux marron est conservé. Le modèle comprend des gestes du corps et des expressions qui suivent la lecture audio.</p></div></div>
-      <div id="viewport" aria-label="Avatar 3D interactif"><img class="avatar-fallback" id="avatar-fallback" src="avatar-personnel-apercu.png" alt="Aperçu du modèle personnel aux yeux marron"><span class="model-state" id="model-state" role="status">Chargement du modèle…</span></div>
+      <div class="viewer-head"><div><p class="eyebrow">Visage personnel · aperçu 3D</p><h1 id="page-title">Ton visage, en mouvement</h1><p class="sub">La tête stylisée aux yeux marron reste seule à l’écran, avec son mouvement et ses expressions synchronisées au son.</p></div></div>
+      <div id="viewport" aria-label="Avatar 3D interactif"><img class="avatar-fallback" id="avatar-fallback" src="avatar-face.png" alt="Visage 3D personnel aux yeux marron"><span class="model-state" id="model-state" role="status">Chargement du modèle…</span></div>
       <div class="viewer-actions"><button id="rotate" type="button">Arrêter la rotation</button><button id="recenter" type="button">Recentrer</button><button id="play-sample" class="primary" type="button">Écouter mon enregistrement</button></div>
       <div class="panel"><a class="link-button" href="avatar-personnel-yeux-marron.glb" download>Télécharger le modèle 3D GLB</a></div>
       <div class="panel">
@@ -53,7 +53,7 @@
         <div class="tools"><label class="check"><input id="speak-replies" type="checkbox"><span>Lire les réponses avec la voix française de démonstration</span></label><button id="stop-voice" type="button" disabled>Arrêter la voix</button></div>
         <div class="warning">La voix de démonstration est la voix française de Mia, pas un clonage de ta voix. Ton enregistrement personnel est bien lu et synchronisé; le site ne génère pas encore de nouvelles phrases avec ta voix.</div>
       </div>
-      <div class="panel"><h2>Fonctions reliées</h2><p class="fine">Avatar 3D, deux animations du corps, six expressions faciales, lecture audio synchronisée, saisie vocale et dialogue Mia. Le studio de création vidéo reste accessible depuis la navigation.</p><a class="link-button" href="../atelier.html">Ouvrir le studio vidéo</a></div>
+      <div class="panel"><h2>Fonctions reliées</h2><p class="fine">Tête 3D en GLB avec mouvement de pivot, six expressions faciales synchronisées au son, saisie vocale et dialogue Mia. Le studio de création vidéo reste accessible depuis la navigation.</p><a class="link-button" href="../atelier.html">Ouvrir le studio vidéo</a></div>
     </section>
   </main>
   <p class="footer"><a class="back" href="../index.html">← Retour à Mia Universe</a></p>
@@ -100,8 +100,9 @@
       try{
         spriteImage=new Image();spriteImage.src='avatar-expressions.webp';await spriteImage.decode();
         const gltf=await new GLTFLoader().loadAsync('avatar-personnel-yeux-marron.glb');avatar=gltf.scene;scene.add(avatar);
-        const bounds=new THREE.Box3().setFromObject(avatar);const size=bounds.getSize(new THREE.Vector3());const center=bounds.getCenter(new THREE.Vector3());avatarHeight=size.y||4;
-        controls.target.copy(center);camera.position.set(center.x,center.y,center.z+Math.max(5,avatarHeight*1.65));camera.lookAt(center);controls.update();
+        avatar.traverse(o=>{if(o.isMesh)o.visible=['tete_support','visage_photo_intacte'].includes(o.name)});
+        const bounds=new THREE.Box3().setFromObject(avatar);const size=bounds.getSize(new THREE.Vector3());const center=bounds.getCenter(new THREE.Vector3());avatarHeight=size.y||1.2;
+        controls.target.copy(center);camera.position.set(center.x,center.y,center.z+Math.max(1.8,avatarHeight*1.8));camera.lookAt(center);controls.minDistance=.8;controls.maxDistance=4;controls.update();
         mixer=new THREE.AnimationMixer(avatar);for(const clip of gltf.animations){const action=mixer.clipAction(clip);action.play();}
         avatar.traverse(o=>{if(o.isMesh&&o.name==='visage_photo_intacte'&&o.material){
           const material=o.material.clone();faceTexture=new THREE.CanvasTexture(faceCanvas);faceTexture.flipY=false;faceTexture.colorSpace=THREE.SRGBColorSpace;faceTexture.needsUpdate=true;material.map=faceTexture;material.transparent=true;material.needsUpdate=true;o.material=material;drawExpression(0);
@@ -112,7 +113,7 @@
     function resize(){const w=root.clientWidth,h=root.clientHeight;if(!w||!h||!renderer)return;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
     new ResizeObserver(resize).observe(root);resize();if(renderer)void loadModel();else $('avatar-fallback').hidden=false;
     $('rotate').onclick=()=>{if(!controls)return;rotating=!rotating;controls.autoRotate=rotating;controls.autoRotateSpeed=.7;$('rotate').textContent=rotating?'Arrêter la rotation':'Reprendre la rotation'};if(controls){controls.autoRotate=true;controls.autoRotateSpeed=.7}
-    $('recenter').onclick=()=>{if(!avatar||!controls)return;const b=new THREE.Box3().setFromObject(avatar);const c=b.getCenter(new THREE.Vector3());controls.target.copy(c);camera.position.set(c.x,c.y,c.z+Math.max(5,avatarHeight*1.65));controls.update()};
+    $('recenter').onclick=()=>{if(!avatar||!controls)return;const b=new THREE.Box3().setFromObject(avatar);const c=b.getCenter(new THREE.Vector3());controls.target.copy(c);camera.position.set(c.x,c.y,c.z+Math.max(1.8,avatarHeight*1.8));controls.update()};
     fetch('audio_levels.json',{credentials:'omit'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{levels=Array.isArray(d.levels)?d.levels:[];levelInterval=Number(d.interval_ms)||40;}).catch(()=>{voiceStatus.textContent='La voix reste disponible; synchronisation fine indisponible.'});
     sample.addEventListener('play',()=>voiceStatus.textContent='Lecture de ton enregistrement…');sample.addEventListener('pause',()=>{if(!sample.ended)voiceStatus.textContent='Lecture en pause.'});sample.addEventListener('ended',()=>{voiceStatus.textContent='Lecture terminée.';smileUntil=performance.now()+900});
     $('play-sample').onclick=()=>sample.play().catch(e=>voiceStatus.textContent='Lecture impossible : '+e.message);
