@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="preload" href="/mia-avatar-female.glb?v=head-only-fixed-43e7332" as="fetch" crossorigin fetchpriority="high">
+<link rel="preload" href="/mia-avatar-female.glb?v=contour-propre-20261208" as="fetch" crossorigin fetchpriority="high">
 <link rel="modulepreload" href="/mia-3d-bundle-v1.mjs">
 <title>Mia Universe — Mia, assistante personnelle</title>
 
@@ -635,7 +635,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          role="group"
          aria-label="Mia en direct">
 
-        <div class="live-top"><span class="live-pill">MIA EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Ouvrir le studio vidéo">STUDIO IA</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face.webp?v=head-only-2720fa4" alt="Mia, visage personnel stylisé aux yeux marron">
+        <div class="live-top"><span class="live-pill">MIA EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Ouvrir le studio vidéo">STUDIO IA</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face.webp?v=contour-propre-20261208" alt="Mia, visage personnel stylisé aux yeux marron">
         <button id="mia-user-voice-play" type="button" aria-pressed="false">Écouter ma voix</button>
         <audio id="mia-user-voice-sample" preload="none" src="/mia-voix-essai-4s.mp3?v=a115e82" aria-label="Essai de voix synthétique personnelle"></audio>
         <span id="mia-user-voice-status" role="status" aria-live="polite">Essai de voix synthétique · 4 secondes</span><div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Mia pour commencer…</div>
@@ -3375,7 +3375,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
   };
   async function downloadAvatar(){
     loading('Téléchargement du modèle 3D…');
-    const response=await fetch('/mia-avatar-female.glb?v=head-only-fixed-43e7332',{cache:'force-cache',priority:'high'});
+    const response=await fetch('/mia-avatar-female.glb?v=contour-propre-20261208',{cache:'force-cache',priority:'high'});
     if(!response.ok) throw new Error('Modèle Mia indisponible ('+response.status+')');
     const total=Number(response.headers.get('content-length'))||0;
     const reader=response.body?.getReader?.();
@@ -3429,7 +3429,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const faceTexture=new THREE.CanvasTexture(faceCanvas);faceTexture.flipY=false;faceTexture.colorSpace=THREE.SRGBColorSpace;
     let faceSprites=null,lastFaceFrame=-1,voiceLevels=[],voiceInterval=40,smileUntil=0;
     function drawMiaFace(frame){if(!faceSprites||frame===lastFaceFrame)return;const col=frame%3,row=Math.floor(frame/3);faceContext.clearRect(0,0,420,507);faceContext.drawImage(faceSprites,col*420,row*507,420,507,0,0,420,507);faceTexture.needsUpdate=true;lastFaceFrame=frame;}
-    const spriteImage=new Image();spriteImage.src='/mia-avatar-expressions.webp?v=head-only-2720fa4';spriteImage.decode().then(()=>{
+    const spriteImage=new Image();spriteImage.src='/mia-avatar-expressions.webp?v=contour-propre-20261208';spriteImage.decode().then(()=>{
       faceSprites=spriteImage;drawMiaFace(0);
       gltf.scene.traverse(node=>{if(node.isMesh&&node.name==='visage_photo_intacte'&&node.material){
         node.material=node.material.clone();node.material.map=faceTexture;node.material.transparent=true;node.material.needsUpdate=true;
