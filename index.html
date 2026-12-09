@@ -3672,13 +3672,13 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
     const torso=gltf.scene.getObjectByName('Buste_Marc');
     const profile=new URLSearchParams(location.search).get('profil');
     const view=profile==='gauche' ? -.57 : profile==='droite' ? .57 : 0;
-    function marcPose(time,talk,reduced,view=0){
-      if(reduced) return {bodyTurn:view, bodyTilt:0, breathe:0, headTurn:0, headNod:0};
+    function marcPose(time,thinking,reduced,view=0){
+      if(reduced||!thinking) return {bodyTurn:view, bodyTilt:0, breathe:0, headTurn:0, headNod:0};
       return {
-        bodyTurn:view+Math.sin(time/1860)*(talk?.072:.045),
+        bodyTurn:view+Math.sin(time/1860)*.045,
         bodyTilt:Math.sin(time/2650)*.023,
         breathe:Math.sin(time/1350)*.002,
-        headTurn:Math.sin(time/1940)*(talk?.074:.039),
+        headTurn:Math.sin(time/1940)*.039,
         headNod:Math.sin(time/2700)*.020
       };
     }
@@ -3695,7 +3695,7 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
       set('blink',reduceAvatarMotion.matches?0:blink);
       set('attention',root.dataset.state==='listening'?.15:.04);
       set('smile',talk?.08:.04);
-      const pose=marcPose(time,talk,reduceAvatarMotion.matches,view);
+      const pose=marcPose(time,!talk&&root.dataset.state==='thinking',reduceAvatarMotion.matches,view);
       if(torso){torso.rotation.y=pose.bodyTurn;torso.rotation.z=pose.bodyTilt;torso.position.y=pose.breathe;}
       const catTarget=(!reduceAvatarMotion.matches&&root.dataset.catLook==='left')?-.26:0;
       catAim+=(catTarget-catAim)*.075;
@@ -4667,5 +4667,53 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 @keyframes marcSiamoisAppelle{30%{transform:translateY(-3px) rotate(4deg) scale(1.05,1.02)}66%{transform:rotate(-3deg)}}
 @media(max-width:760px){#marc-siamois{left:.35rem;width:94px}}
 @media(prefers-reduced-motion:reduce){#marc-siamois span{animation:none!important;transition:none}}
-</style></body>
+</style>
+<style id="marc-portrait-photo-preview">
+#avatar.marc-photo-preview .mia-3d-host{visibility:hidden!important}
+#avatar .marc-photo-stage{position:absolute;inset:0;pointer-events:none;z-index:2;display:grid;place-items:end center;background:#192424}
+#avatar .marc-photo-stage[hidden]{display:none}
+#avatar .marc-photo-stage img,#avatar .marc-photo-stage video{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;object-position:center bottom}
+#avatar .marc-photo-stage video{opacity:0}
+#avatar .marc-photo-stage[data-moving="1"] video{opacity:1}
+#avatar .marc-photo-stage small{position:absolute;top:auto;bottom:1rem;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:96%;font:600 .75rem system-ui;color:#eee;background:#182020e8;padding:.35rem .7rem;border-radius:.4rem}
+</style>
+<script>
+(()=>{
+ if(new URLSearchParams(location.search).get('portrait')!=='photo')return;
+ const root=document.getElementById('avatar');
+ if(!root)return;
+ const stage=document.createElement('div');
+ stage.className='marc-photo-stage';stage.hidden=true;
+ const photo=new Image();photo.alt='Marc, portrait en sweat';photo.decoding='async';
+ const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='none';
+ video.setAttribute('aria-hidden','true');
+ const info=document.createElement('small');info.textContent='Essai photo · lèvres non synchronisées';
+ stage.append(photo,video,info);root.append(stage);
+ const reduction=matchMedia('(prefers-reduced-motion: reduce)');
+ const allowed=()=>root.dataset.state==='thinking'&&!root.classList.contains('speaking')&&!reduction.matches&&!document.hidden;
+ let played=false;
+ function sync(){
+  if(!allowed()){
+   video.pause();
+   if(video.readyState)video.currentTime=0;
+   stage.dataset.moving='0';played=false;return;
+  }
+  if(played)return;
+  played=true;
+  if(!video.getAttribute('src'))video.src='./marc-reflechit-apercu.mp4';
+  video.play().catch(()=>{stage.dataset.moving='0';});
+ }
+ video.addEventListener('playing',()=>{if(allowed())stage.dataset.moving='1';else video.pause();});
+ video.addEventListener('ended',()=>{stage.dataset.moving='0';});
+ video.addEventListener('error',()=>{stage.dataset.moving='0';});
+ photo.addEventListener('load',()=>{
+  stage.hidden=false;root.classList.add('marc-photo-preview');
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class','data-state']});
+  reduction.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
+ },{once:true});
+ photo.addEventListener('error',()=>stage.remove(),{once:true});
+ photo.src='./marc-portrait-apercu.webp';
+})();
+</script>
+</body>
 </html>
