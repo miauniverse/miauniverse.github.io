@@ -4595,11 +4595,11 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 </style>
 <script type="module" src="marc-voice-client-siamois.js?v=20261209b"></script>
 <script type="module" src="mia-auth-gate.js?v=marc-auth-3"></script>
-<aside id="marc-trial-toolbar" aria-label="Comparer les versions" style="position:fixed;z-index:250;left:.45rem;bottom:max(.45rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:calc(100vw - .9rem);padding:.38rem .55rem;border:1px solid #7594a6;border-radius:.75rem;background:#10202c;color:#fff;font:600 13px/1.35 system-ui"><span>Essai 3D · V4.4</span><a id="trial-original" href="?marc=original" style="color:#e2f0ff;padding:.25rem">Original</a><a id="trial-compact" href="?marc=compact" style="color:#e2f0ff;padding:.25rem">Compact</a><a href="/" style="color:#e2f0ff;padding:.25rem">Accueil</a></aside><script>document.getElementById(new URLSearchParams(location.search).get('marc')==='original'?'trial-original':'trial-compact').setAttribute('aria-current','page');</script><style>#marc-trial-toolbar a[aria-current=page]{background:#325574;border-radius:.35rem}body:has(#mia-dialog:modal) #marc-trial-toolbar{display:none!important}</style><style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style><style id="marc-siamois-scene">
-#marc-siamois{position:absolute;left:clamp(19px,10.2vw,176px);bottom:3.2rem;width:clamp(112px,17vw,224px);aspect-ratio:1.55;z-index:4;pointer-events:none;transform-origin:50% 95%;filter:drop-shadow(0 6px 9px #0009)}
+<style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style><style id="marc-siamois-scene">
+#marc-siamois{position:absolute;left:clamp(19px,10.2vw,176px);bottom:env(safe-area-inset-bottom,0px);width:clamp(112px,17vw,224px);aspect-ratio:1.55;z-index:4;pointer-events:none;transform-origin:50% 95%;filter:drop-shadow(0 6px 9px #0009)}
 #marc-siamois[hidden]{display:none}
 #marc-siamois::before{
-  content:"";position:absolute;z-index:0;left:1.6%;right:1.6%;bottom:-1%;height:28%;
+  content:"";position:absolute;z-index:0;left:1.6%;right:1.6%;bottom:0;height:28%;
   border-radius:56% 55% 48% 49% / 59% 59% 36% 41%;
   background:radial-gradient(ellipse at 42% 23%,#79664f 0%,#594937 53%,#3a3028 100%);
   border:1px solid #aa91706e;
@@ -4619,7 +4619,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 .marc-croquettes-paypal{opacity:.94;font-size:.81em}
 @keyframes marcChatRespire{50%{transform:scale(1.007,1.024)}}
 @keyframes marcSiamoisAppelle{30%{transform:translateY(-3px) rotate(4deg) scale(1.05,1.02)}66%{transform:rotate(-3deg)}}
-@media(max-width:760px){#marc-siamois{left:.35rem;bottom:3.1rem;width:94px}}
+@media(max-width:760px){#marc-siamois{left:.35rem;width:94px}}
 @media(prefers-reduced-motion:reduce){#marc-siamois span{animation:none!important;transition:none}}
 </style></body>
 </html>
