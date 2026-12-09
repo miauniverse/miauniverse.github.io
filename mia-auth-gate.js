@@ -11,11 +11,11 @@ overlay.innerHTML=`
  <div style="width:min(100%,620px);padding:clamp(22px,5vw,40px);border:1px solid #5b4b79;border-radius:22px;background:#15131f;box-shadow:0 20px 70px #0009">
   <p style="color:#cfadff;font-weight:700;letter-spacing:.08em">MIA UNIVERSE</p>
   <h1 id="mia-gate-title">Bonjour, je suis Mia.</h1>
-  <p>Je peux répondre à des questions, aider à écrire et programmer, et rechercher des informations. Pour utiliser ces services, crée un compte ou connecte-toi.</p>
-  <details style="margin:18px 0"><summary style="cursor:pointer">Que se passe-t-il après l’inscription ?</summary><p>Tu confirmes ton adresse e-mail pour déverrouiller la voix privée de Marc. Cette version ne conserve pas encore un historique en ligne.</p></details>
-  <details style="margin:18px 0"><summary style="cursor:pointer">Comment créer un compte ?</summary><p>Choisis « Créer un compte », saisis ton adresse e-mail et un mot de passe, puis confirme ton adresse.</p></details>
+  <p>Je peux répondre à des questions, aider à écrire et programmer, et rechercher des informations. Pour utiliser ces services, crée un compte Google ou connecte-toi avec le même compte.</p>
+  <details style="margin:18px 0"><summary style="cursor:pointer">Que se passe-t-il après l’inscription ?</summary><p>Google confirme ton adresse pour déverrouiller la voix privée de Marc. Cette version ne conserve pas encore un historique en ligne.</p></details>
+  <details style="margin:18px 0"><summary style="cursor:pointer">Comment créer un compte ?</summary><p>Choisis « Continuer avec Google » et autorise Mia Universe à utiliser ton compte Google.</p></details>
   <p id="mia-gate-status" role="status" aria-live="polite"></p>
-  <p><a href="compte.html" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#c9a7ff;color:#160c28;font-weight:700;text-decoration:none">Créer un compte / se connecter</a></p>
+  <p><a href="compte.html" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#c9a7ff;color:#160c28;font-weight:700;text-decoration:none">Continuer avec Google</a></p>
   <p><a href="conditions.html" style="color:#d8baff">Conditions</a> · <a href="confidentialite.html" style="color:#d8baff">Confidentialité</a></p>
  </div>`;
 document.body.append(overlay);
