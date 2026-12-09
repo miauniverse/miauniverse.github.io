@@ -3346,10 +3346,30 @@ function unlockVoiceOnInteraction(event) {
 }
 document.addEventListener("pointerdown", unlockVoiceOnInteraction, true);
 document.addEventListener("keydown", unlockVoiceOnInteraction, true);
+async function armMarcPreviouslyAllowedMic() {
+    if (!browserDialogue || visualMiaBubble || legacyVoiceBlocked ||
+        document.hidden || !SpeechRecognition || !navigator.permissions?.query ||
+        document.activeElement === byId("message") || byId("message").value || busy || session) return false;
+    try {
+        const permission = await navigator.permissions.query({name:"microphone"});
+        if (permission.state !== "granted" || legacyVoiceBlocked || document.hidden ||
+            document.activeElement === byId("message") || byId("message").value || busy || session) return false;
+        session = true;
+        refresh();
+        startListening();
+        return true;
+    } catch { return false; }
+}
+let marcMicOfferedAfterLogin = false;
+if (browserDialogue) window.addEventListener("mia-auth-ready", event => {
+    if (!event.detail?.user || marcMicOfferedAfterLogin) return;
+    marcMicOfferedAfterLogin = true;
+    void armMarcPreviouslyAllowedMic();
+});
 const bootMia = () => {
     if (visualMiaBubble) return;
     preloadModel();
-    // Essai public : attendre que le visiteur active le micro.
+    if (!browserDialogue) void activateMicrophoneOnArrival();
 };
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
