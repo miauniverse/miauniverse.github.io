@@ -1,10 +1,9 @@
-import { firebaseAuth, firestore } from "./firebase-config.js";
+import { firebaseAuth } from "./firebase-config.js";
 import {
   createUserWithEmailAndPassword, sendEmailVerification,
   signInWithEmailAndPassword, sendPasswordResetEmail,
-  signOut, onAuthStateChanged, reload, updateProfile
+  signOut, onAuthStateChanged, reload
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { doc, getDoc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const $ = id => document.getElementById(id);
 const signup = $("signup"), login = $("login"), verify = $("verify");
@@ -17,35 +16,16 @@ function show(which) {
 $("show-signup").onclick = () => show("signup");
 $("show-login").onclick = () => show("login");
 
-async function saveProfile(user, data) {
-  const ref = doc(firestore, "users", user.uid);
-  const old = await getDoc(ref);
-  if (!old.exists()) {
-    await setDoc(ref, {
-      firstName: data.firstName,
-      lastName: data.lastName,
-      country: data.country,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
-  }
-}
-
 signup.addEventListener("submit", async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(signup));
-  const firstName = String(data.firstName||"").trim();
-  const lastName = String(data.lastName||"").trim();
-  const country = String(data.country||"").trim();
   const email = String(data.email||"").trim();
   try {
     status("Création du compte…");
     const credential = await createUserWithEmailAndPassword(firebaseAuth, email, data.password);
-    await updateProfile(credential.user, {displayName: firstName + " " + lastName});
-    await saveProfile(credential.user, {firstName,lastName,country});
     await sendEmailVerification(credential.user, {url: location.origin + "/index.html"});
     show("verify");
-    status("Compte créé. Confirme ton adresse pour débloquer Mia.");
+    status("Compte créé. Confirme ton adresse pour débloquer la voix de Marc.");
   } catch (error) {
     status(error?.code === "auth/email-already-in-use" ? "Cette adresse possède déjà un compte. Connecte-toi." : "Création impossible. Vérifie les champs et réessaie.");
   }
