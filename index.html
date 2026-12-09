@@ -1619,7 +1619,7 @@ function firstMiaVoiceCut(text) {
 }
 function playStream() {
     if (legacyVoiceBlocked) { streamQueue = []; return; }
-    if (currentUtterance) { prefetchNextVoice(); return; }
+    if (currentUtterance) { if (byId("voice").checked && !voiceInterrupted) prefetchNextVoice(); return; }
     if (!streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
     const next = streamQueue.shift();
     let cut = next.length;
@@ -2168,6 +2168,7 @@ function silenceMia(keepBarge = false) {
     if (browserDialogue && currentUtterance && byId("avatar").classList.contains("speaking")) markMiaVoiceEnded(currentUtterance);
     if (!keepBarge) closeBargeRecognition();
  clearInterval(miaSpeechWatchdog); clearTimeout(miaSpeechTimer); miaSpeechRetry = 0;
+ remoteVoiceGenerated = false; remotePrefetchText = "";
  miaLiveCaption("");
 
     currentUtterance = null;
