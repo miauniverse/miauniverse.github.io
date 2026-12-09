@@ -2365,6 +2365,7 @@ function speak(content) {
     if (browserDialogue) {
         const remoteVoice = globalThis.miaMarcVoice;
         remoteVoiceGenerated = false;
+        if (remotePrefetchText === cleanText) remotePrefetchText = "";
         if (!remoteVoice) {
             utterance.miaRemote = true;
             recover("client Marc-Voix indisponible");
@@ -4467,7 +4468,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
   body>footer.site-legal-footer a{color:#c6e4ff!important;text-decoration:underline!important}
 }
 </style>
-<script type="module" src="marc-voice-client.js?v=marc-continuous-20261209"></script>
+<script type="module" src="marc-voice-client.js?v=marc-continuous-20261209b"></script>
 <script type="module" src="mia-auth-gate.js?v=marc-auth-3"></script>
 </body>
 </html>
