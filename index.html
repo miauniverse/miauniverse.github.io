@@ -854,7 +854,7 @@ let bargePartialCount = 0;
 let bargeResumeQueue = [];
 function handleLiveSpeech(kind, value) {
     const speaking = Boolean(currentUtterance);
-    if (!liveMicWanted || document.hidden || busy ||
+    if (!liveMicWanted || document.hidden ||
         (!speaking && (streamQueue.length || performance.now() - lastSpokenAt < 1200))) return;
     const heard = normalizeCommand(value).replace(/[^a-z0-9 ]/g, " ").trim();
     if (!heard) return;
@@ -892,11 +892,7 @@ function handleLiveSpeech(kind, value) {
     if (stop) return;
     const input = byId("message");
     if (document.activeElement === input && input.value.trim()) return;
-    if (busy) {
-        input.value = value.slice(0, 4000);
-        status("Question transcrite. Envoi possible à la fin de la réponse.");
-        return;
-    }
+    if (busy) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
     input.value = value.slice(0, 4000);
     byId("composer").requestSubmit();
 }
@@ -1027,7 +1023,7 @@ let responseTimer, preview = null, spoken = "", streamQueue = [], voiceInterrupt
 let history = [];
 const memoryKey = "mia.conversation.v1";
 // Visiteur sans historique persistant. Anciennes donnees preservees pour migration future.
-const guestMode = !nativeVoice && !liveVoice;
+let guestMode = !nativeVoice && !liveVoice;
 function saveHistory() {
     if (guestMode) return;
     try { localStorage.setItem(memoryKey, JSON.stringify(history)); }
@@ -1621,14 +1617,15 @@ function playStream() {
     if (currentUtterance || !streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
     const next = streamQueue.shift();
     let cut = next.length;
-    if (cut > 1150) {
-        const head = next.slice(0, 1150);
+    const segmentLimit = browserDialogue ? 260 : 1150;
+    if (cut > segmentLimit) {
+        const head = next.slice(0, segmentLimit);
         const sentences = [...head.matchAll(/[.!?…](?:[»”"])?(?=\s|$)/g)];
         const lastSentence = sentences.at(-1);
         if (lastSentence) cut = lastSentence.index + lastSentence[0].length;
         else {
             cut = head.lastIndexOf(" ");
-            if (cut < 1) cut = 1100;
+            if (cut < 1) cut = segmentLimit;
         }
     }
     if (cut < next.length) streamQueue.unshift(next.slice(cut).trim());
@@ -1784,11 +1781,22 @@ const voiceCatalog = [];
 const voiceBacklog = [];
 const browserDialogue = !/Mia(?:AndroidApp|NativeVoice|LiveVoice)\//.test(navigator.userAgent);
 // Sur le site public, aucune voix secondaire n’est autorisée.
-const legacyVoiceBlocked = browserDialogue;
+let legacyVoiceBlocked = browserDialogue;
 if (!legacyVoiceBlocked) {
     byId("voice").checked = true;
     byId("marc-voice-label").textContent = "Voix de Marc";
 }
+window.addEventListener("mia-auth-ready", event => {
+    if (!browserDialogue) return;
+    const connected = Boolean(event.detail?.user);
+    legacyVoiceBlocked = !connected;
+    if (connected) {
+        byId("voice").checked = true;
+        byId("marc-voice-label").textContent = "Voix de Marc";
+    }
+    refresh();
+    reportAvailability();
+});
 
 function renderVoiceCatalog() {
     if (!browserDialogue) return;
@@ -1959,6 +1967,7 @@ function selectVoiceChoice(action) {
         resumedAudio = null;
         nextEntry.state = "Réponse en cours";
         renderVoiceCatalog();
+        if (busy) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
         submitCatalogQuestion(nextEntry);
         return;
     }
@@ -2136,6 +2145,7 @@ function silenceMia(keepBarge = false) {
 
     currentUtterance = null;
     byId("mia-voice-stop-compact").hidden = true;
+    globalThis.miaMarcVoice?.stop();
     stopLocalMiaVoice();
 
     byId("avatar").classList.remove("speaking");
@@ -2162,7 +2172,7 @@ globalThis.speechSynthesis?.getVoices();
 function speak(content) {
     if (legacyVoiceBlocked || visualMiaBubble) return;
     if (
-        (!nativeVoice && !globalThis.speechSynthesis && !canUseLocalVoice) ||
+        (!nativeVoice && !globalThis.speechSynthesis && !canUseLocalVoice && !(browserDialogue && globalThis.miaMarcVoice)) ||
         !byId("voice").checked
     ) {
 
@@ -2267,7 +2277,7 @@ function speak(content) {
         byId("mia-voice-stop-compact").hidden = true;
         byId("avatar").classList.remove("speaking");
         resetLips();
-        if (!voiceInterrupted && byId("voice").checked && error !== "not-allowed" && miaSpeechRetry < 2) {
+        if (!utterance.miaRemote && !voiceInterrupted && byId("voice").checked && error !== "not-allowed" && miaSpeechRetry < 2) {
             miaSpeechRetry++;
             const offset = Math.max(0, utterance.miaIndex || 0);
             streamQueue.unshift(utterance.text.slice(offset).trim() || utterance.text);
@@ -2324,8 +2334,22 @@ function speak(content) {
         }, 500);
         speechSynthesis.speak(utterance);
     };
-    if (utterance.miaReply?.voiceEngine === "browser") playBrowserFrench();
-    else if (browserDialogue && canUseLocalVoice) void playPreferredMiaVoice(utterance, playBrowserFrench);
+    if (browserDialogue) {
+        const remoteVoice = globalThis.miaMarcVoice;
+        if (!remoteVoice) {
+            utterance.miaRemote = true;
+            recover("client Marc-Voix indisponible");
+        } else {
+            utterance.miaRemote = true;
+            remoteVoice.speak(cleanText, {onstart:() => utterance.onstart?.()})
+                .then(() => {
+                    if (currentUtterance !== utterance) return;
+                    utterance.miaIndex = utterance.text.length;
+                    utterance.onend?.();
+                })
+                .catch(error => recover(error?.message || "voix de Marc indisponible"));
+        }
+    } else if (utterance.miaReply?.voiceEngine === "browser") playBrowserFrench();
     else if (useNaturalVoice) playLocalMiaVoice(utterance, playBrowserFrench);
     else playBrowserFrench();
 }
@@ -2769,6 +2793,27 @@ function offlineAnswer(question) {
     return "J’ai gardé ta question. Je chercherai la réponse quand je serai reconnectée.";
 }
 
+function interruptPendingReply(reason) {
+    turnVersion++;
+    const stale = pending;
+    pending = null;
+    clearTimeout(responseTimer);
+    engine?.terminate();
+    engine = null;
+    ready = false;
+    loading = false;
+    if (preview) {
+        preview.lastChild.textContent = "Réponse interrompue.";
+        preview = null;
+    }
+    streamQueue = [];
+    voiceInterrupted = true;
+    silenceMia();
+    busy = false;
+    refresh();
+    stale?.reject(new Error(reason));
+}
+
 byId("composer").onsubmit = async event => {
 
     event.preventDefault();
@@ -2832,7 +2877,8 @@ byId("composer").onsubmit = async event => {
         }
         return;
     }
-    if (busy || listening || voiceChoice) return;
+    if (listening || voiceChoice) return;
+    if (busy) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
     webDraftNeedsConfirmation=false;
     if(browserDialogue)refresh();
     if (liveVoice && (!networkAllowed || !navigator.onLine)) {
@@ -2954,6 +3000,7 @@ byId("composer").onsubmit = async event => {
 
     } finally {
 
+        if (version !== turnVersion) return;
         busy = false;
 
         refresh();
@@ -4697,5 +4744,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
   body>footer.site-legal-footer a{color:#c6e4ff!important;text-decoration:underline!important}
 }
 </style>
+<script type="module" src="marc-voice-client.js?v=marc-pcm-1"></script>
+<script type="module" src="mia-auth-gate.js?v=marc-auth-1"></script>
 </body>
 </html>
