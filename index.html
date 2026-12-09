@@ -1756,9 +1756,20 @@ function playLocalMiaVoice(utterance, fallback) {
         localVoiceWorker = undefined;
         fallback();
     }
+    // Ne jamais changer de timbre pour une réponse dont la lecture a déjà commencé.
+    let canStartWithBrowser = false;
+    if (browserDialogue && !utterance.miaReply?.voiceEngine &&
+        globalThis.SpeechSynthesisUtterance && globalThis.speechSynthesis) {
+        try { canStartWithBrowser = Boolean(chooseMiaFrenchVoice()); } catch {}
+    }
+    const audioTimeout = canStartWithBrowser ? () => {
+        if (currentUtterance !== utterance || localVoiceJob?.id !== id) return;
+        stopLocalMiaVoice();
+        fallback();
+    } : fail;
     try {
         getMiaVoiceWorker();
-        localVoiceJob = {id, fail, timer: setTimeout(fail, 90000), receive(message) {
+        localVoiceJob = {id, fail, timer: setTimeout(audioTimeout, canStartWithBrowser ? 8000 : 90000), receive(message) {
             if (currentUtterance !== utterance) return;
             if (message.error || !(message.audio instanceof Float32Array) || !message.audio.length) { fail(); return; }
             clearTimeout(localVoiceJob.timer);
