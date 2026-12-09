@@ -24,6 +24,7 @@ function responseHeaders(origin) {
     headers.set("Access-Control-Allow-Origin", SITE);
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    headers.set("Access-Control-Expose-Headers", "X-Audio-Format");
     headers.set("Access-Control-Max-Age", "600");
   }
   return headers;
