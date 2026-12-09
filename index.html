@@ -3215,11 +3215,13 @@ async function activateMicrophoneOnArrival() {
     if (liveVoice) { syncLiveMic(); void replayOfflineQuestions(); return; }
     if (nativeVoice) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-        status("Micro automatique indisponible dans ce navigateur. Utilise le bouton microphone.");
+        if (browserDialogue) { webMicUnavailable = true; refresh(); }
+        status("Micro automatique indisponible. Tu peux écrire à Marc dans Messages.");
         return;
     }
     if (!SpeechRecognition) {
-        status("La reconnaissance vocale n'est pas prise en charge ici. Utilise le clavier ou un navigateur compatible.");
+        if (browserDialogue) { webMicUnavailable = true; refresh(); }
+        status("Ce navigateur ne reconnaît pas la parole. Tu peux écrire à Marc dans Messages.");
         return;
     }
     try {
@@ -4509,6 +4511,9 @@ main.mia-home #chat-toggle{
   box-shadow:0 0 18px #9a55ff75,0 6px 18px #0008!important;font-size:23px!important;
   cursor:pointer!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 }
+html.mia-web-first-view body:not(.mia-bubble) main.mia-home.chat-hidden>#chat-toggle{
+  width:auto!important;min-width:94px!important;min-height:44px!important;padding:8px 12px!important;font-size:15px!important;font-weight:700!important
+}
 main.mia-home #chat-toggle:hover{filter:brightness(1.18)}
 main.mia-home #chat-toggle:focus-visible{outline:3px solid #79dfff!important;outline-offset:3px!important}
 main.mia-home.chat-hidden:not(.deck-open){
@@ -4542,7 +4547,7 @@ main.mia-home.chat-hidden:not(.deck-open) #avatar:not(.mia-3d-active) .mia-fallb
     toggle.setAttribute("aria-expanded",String(!hidden));
     toggle.setAttribute("aria-label",label);
     toggle.setAttribute("title",label);
-    toggle.querySelector(".chat-toggle-icon").textContent=androidApp?(hidden?"Écrire":"Fermer"):(hidden?"☰":"×");
+    toggle.querySelector(".chat-toggle-icon").textContent=androidApp?(hidden?"Écrire":"Fermer"):(hidden?"Messages":"×");
     toggle.querySelector(".sr-only").textContent=label;
     if(hidden&&panel.contains(document.activeElement))toggle.focus();
   }
