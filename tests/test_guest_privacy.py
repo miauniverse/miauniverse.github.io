@@ -11,7 +11,9 @@ source = SITE.read_text(encoding="utf-8")
 
 class GuestPrivacyTests(unittest.TestCase):
     def test_guest_scope_excludes_android(self):
-        self.assertIn("const guestMode = !nativeVoice && !liveVoice;", source)
+        self.assertIn('const nativeVoice = navigator.userAgent.includes("MiaNativeVoice/1");', source)
+        self.assertIn('const liveVoice = navigator.userAgent.includes("MiaLiveVoice/1");', source)
+        self.assertRegex(source, r"(?:const|let) guestMode = !nativeVoice && !liveVoice;")
 
     def test_guest_does_not_save_history(self):
         self.assertRegex(source, r"function saveHistory\(\)\s*\{\s*if \(guestMode\) return;")
