@@ -2,12 +2,12 @@
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs";
 import {createPiperPhonemize} from "https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/dist/piper-o91UDS6e.js";
 
-const voiceBase = "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx";
+const voiceBase = "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx";
 const piperBase = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
 ort.env.wasm.numThreads = 1;
 const runtimeBase = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
 ort.env.wasm.wasmPaths = runtimeBase;
-const cacheName = "mia-piper-siwis-9642c3d";
+const cacheName = "marc-piper-tom-9642c3d";
 const runtimeCacheName = "mia-piper-runtime-ort122-v1";
 async function getAsset(url, cacheModel = false, cacheRuntime = false) {
     let cache;
@@ -49,7 +49,7 @@ async function loadModel(cachedModel, earlyRuntime = false) {
             getAsset(piperBase + ".wasm",false,earlyRuntime), getAsset(piperBase + ".data",false,earlyRuntime), earlyRuntime ? prepareRuntime() : undefined])
             .then(async ([model, config, wasmBinary, data]) => ({
                 session: await ort.InferenceSession.create(model, { executionProviders: ["wasm"] }),
-                config: JSON.parse(new TextDecoder().decode(config)),
+                config: (() => { const settings = JSON.parse(new TextDecoder().decode(config)); if (settings.inference) settings.inference.length_scale = Math.min(1, Number(settings.inference.length_scale) || 1) * 0.96; return settings; })(),
                 wasmBinary,
                 data
             })).catch(error => { pendingModel = undefined; throw error; });
