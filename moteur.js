@@ -16,7 +16,7 @@ self.onmessage=async ({data})=>{
  last.content = [
    guidance,
    "Pour une demande de code, adapte les étapes au niveau de la personne. Donne le chemin du fichier, un exemple copiable et un test simple. Une hypothèse doit être signalée. Ne prétends pas avoir exécuté le test.",
-   "Message de la personne : " + last.content
+   "Question : " + last.content
  ].join("\n\n");
  const send = turns => fetch(endpoint, {
    method: "POST",
@@ -55,10 +55,7 @@ self.onmessage=async ({data})=>{
    if (buffer.trim()) consume(buffer);
    return answer;
  };
- let response = await send(messages);
- if ([502, 503, 504].includes(response.status)) {
-   response = await send(messages);
- }
+ const response = await send(messages);
  if(!response.ok)throw Error("Service Cloudflare indisponible (HTTP "+response.status+").");
  const contentType = response.headers.get("content-type") || "";
  const result = contentType.includes("text/event-stream")
