@@ -10,7 +10,6 @@ const status = message => $("status").textContent = message;
 const googleProvider = new GoogleAuthProvider();
 let pendingGoogleCredential = null;
 let pendingGoogleEmail = "";
-const googleEmailIsConfirmed = user => user?.providerData?.some(provider => provider.providerId === "google.com");
 
 function errorMessage(error) {
   switch (error?.code) {
@@ -53,7 +52,9 @@ function showLegacyRecovery(error) {
 
 async function finishSignIn(user) {
   await reload(user);
-  if (user.emailVerified || googleEmailIsConfirmed(user)) {
+  if (firebaseAuth.currentUser !== user) return;
+  const claims = (await user.getIdTokenResult()).claims;
+  if (claims.email_verified === true) {
     location.replace("index.html");
     return;
   }
@@ -142,6 +143,11 @@ getRedirectResult(firebaseAuth)
 onAuthStateChanged(firebaseAuth, async user => {
   if (!user) return;
   try { await reload(user); } catch {}
-  if (user.emailVerified || googleEmailIsConfirmed(user)) location.replace("index.html");
-  else $("verify").classList.remove("hidden");
+  if (firebaseAuth.currentUser !== user) return;
+  try {
+    const result = await user.getIdTokenResult();
+    if (firebaseAuth.currentUser !== user) return;
+    if (result.claims.email_verified === true) location.replace("index.html");
+    else $("verify").classList.remove("hidden");
+  } catch (error) {status(errorMessage(error));}
 });

@@ -29,23 +29,45 @@ accountButton.hidden=true;
 accountButton.onclick=async()=>{ await signOut(firebaseAuth); };
 document.body.append(accountButton);
 
+const gateStatus=overlay.querySelector("#mia-gate-status");
+function setConversationAccess(allowed){
+ setGateVisible(!allowed);
+ if(main){
+  main.inert=!allowed;
+  if(allowed)main.removeAttribute("aria-hidden");else main.setAttribute("aria-hidden","true");
+ }
+ accountButton.hidden=!allowed;
+}
+let sessionRevision=0;
+let grantedUid=null;
 window.miaFirebaseIdToken="";
+gateStatus.textContent="Vérification de ta connexion…";
 onIdTokenChanged(firebaseAuth,async user=>{
-  if(!user){ window.miaFirebaseIdToken=""; setGateVisible(true); if(main){main.inert=true;main.setAttribute("aria-hidden","true");} accountButton.hidden=true; window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:null}})); return; }
-  try { await user.reload(); } catch {}
-  if(!user.emailVerified){
-    window.miaFirebaseIdToken="";
-    overlay.hidden=false;
-    overlay.querySelector("#mia-gate-status").textContent="Confirme ton adresse e-mail pour déverrouiller la voix de Marc.";
-    if(main){main.inert=true;main.setAttribute("aria-hidden","true");}
-    accountButton.hidden=true;
-    window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:null}}));
+ const revision=++sessionRevision;
+ const current=()=>revision===sessionRevision&&firebaseAuth.currentUser===user;
+ function locked(message){
+  grantedUid=null;
+  window.miaFirebaseIdToken="";
+  setConversationAccess(false);
+  gateStatus.textContent=message;
+  window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:null}}));
+ }
+ if(!user){if(current())locked("Aucune session Google n’a été retrouvée sur cette page.");return;}
+ if(grantedUid!==user.uid)locked("Vérification de ta connexion…");
+ try{
+  const result=await user.getIdTokenResult();
+  if(!current())return;
+  if(result.claims.email_verified!==true){
+    locked("Connexion reconnue, mais ton adresse e-mail n’est pas encore vérifiée.");
     return;
   }
-  window.miaFirebaseIdToken=await user.getIdToken();
-  setGateVisible(false);
-  if(main){main.inert=false;main.removeAttribute("aria-hidden");}
+  grantedUid=user.uid;
+  window.miaFirebaseIdToken=result.token;
+  setConversationAccess(true);
+  gateStatus.textContent="";
   accountButton.textContent=(user.displayName||user.email||"Mon compte")+" · Déconnexion";
-  accountButton.hidden=false;
   window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:{uid:user.uid,email:user.email}}}));
+ }catch(error){
+  if(current())locked(error?.code==="auth/network-request-failed"?"La vérification Google n’a pas pu joindre le réseau. Réessaie.":"Google n’a pas pu vérifier cette session. Reconnecte-toi depuis la page Compte.");
+ }
 });
