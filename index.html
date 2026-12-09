@@ -4598,6 +4598,18 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 <aside id="marc-trial-toolbar" aria-label="Comparer les versions" style="position:fixed;z-index:250;left:.45rem;bottom:max(.45rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:calc(100vw - .9rem);padding:.38rem .55rem;border:1px solid #7594a6;border-radius:.75rem;background:#10202c;color:#fff;font:600 13px/1.35 system-ui"><span>Essai 3D · V4.4</span><a id="trial-original" href="?marc=original" style="color:#e2f0ff;padding:.25rem">Original</a><a id="trial-compact" href="?marc=compact" style="color:#e2f0ff;padding:.25rem">Compact</a><a href="/" style="color:#e2f0ff;padding:.25rem">Accueil</a></aside><script>document.getElementById(new URLSearchParams(location.search).get('marc')==='original'?'trial-original':'trial-compact').setAttribute('aria-current','page');</script><style>#marc-trial-toolbar a[aria-current=page]{background:#325574;border-radius:.35rem}body:has(#mia-dialog:modal) #marc-trial-toolbar{display:none!important}</style><style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style><style id="marc-siamois-scene">
 #marc-siamois{position:absolute;left:clamp(19px,10.2vw,176px);bottom:3.2rem;width:clamp(112px,17vw,224px);aspect-ratio:1.55;z-index:4;pointer-events:none;transform-origin:50% 95%;filter:drop-shadow(0 6px 9px #0009)}
 #marc-siamois[hidden]{display:none}
+#marc-siamois::before{
+  content:"";position:absolute;z-index:0;left:1.6%;right:1.6%;bottom:-1%;height:28%;
+  border-radius:56% 55% 48% 49% / 59% 59% 36% 41%;
+  background:radial-gradient(ellipse at 42% 23%,#79664f 0%,#594937 53%,#3a3028 100%);
+  border:1px solid #aa91706e;
+  box-shadow:inset 0 2px 6px #b19d7761,inset 0 -7px 10px #22190c99,0 6px 9px #020508a8;
+}
+#marc-siamois::after{
+  content:"";position:absolute;z-index:0;left:6.5%;right:6.5%;bottom:3.3%;height:17%;
+  border-bottom:1px dashed #c3a5827a;border-radius:49%;pointer-events:none;
+}
+#marc-siamois span{z-index:1}
 #marc-siamois span{position:absolute;inset:0;background-size:contain;background-position:center bottom;background-repeat:no-repeat;transition:opacity .20s ease}
 #marc-siamois .marc-chat-dort{background-image:url('./marc-siamois-dort.webp');opacity:1;animation:marcChatRespire 4.8s ease-in-out infinite;transform-origin:60% 100%}
 #marc-siamois .marc-chat-reveille{background-image:url('./marc-siamois-reveille.webp');opacity:0}
