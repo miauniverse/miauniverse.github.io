@@ -80,16 +80,27 @@ function pcmToBuffer(context, bytes) {
   return buffer;
 }
 
+function getAudioContext() {
+  const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!AudioContext) throw new Error("La lecture audio n’est pas prise en charge par ce navigateur.");
+  if (!sharedContext || sharedContext.state === "closed") sharedContext = new AudioContext();
+  return sharedContext;
+}
+
+export function unlockMarcVoice() {
+  try {
+    const context = getAudioContext();
+    return context.state === "running" ? Promise.resolve(true) : context.resume().then(() => context.state === "running", () => false);
+  } catch { return Promise.resolve(false); }
+}
+
 export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal } = {}) {
   if (activeSession) { const previous = activeSession; activeSession = null; stopSession(previous); }
   const token = globalThis.miaFirebaseIdToken;
   if (typeof token !== "string" || !token) throw new Error("Compte confirmé requis pour la voix de Marc.");
   const clean = String(text || "").trim();
   if (!clean || clean.length > 280) throw new Error("Segment vocal invalide.");
-  const AudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
-  if (!AudioContext) throw new Error("La lecture audio n’est pas prise en charge par ce navigateur.");
-  if (!sharedContext || sharedContext.state === "closed") sharedContext = new AudioContext();
-  const context = sharedContext;
+  const context = getAudioContext();
   const meter = context.createAnalyser();
   meter.fftSize = 1024;
   meter.connect(context.destination);
@@ -113,7 +124,14 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
     startLevelMeter();
   });
   try {
-    await context.resume();
+    if (context.state !== "running") {
+      let timer;
+      try {
+        await Promise.race([context.resume(), new Promise((_,reject) => {
+          timer = setTimeout(() => reject(new Error("Le navigateur bloque la lecture audio : touche Micro ou Envoi puis réessaie.")), 2200);
+        })]);
+      } finally { clearTimeout(timer); }
+    }
     let cached = prefetchedPcm.get(clean);
     if (!cached && prefetchJobs.has(clean)) {
       await prefetchJobs.get(clean);
@@ -221,4 +239,4 @@ function sampleVoiceLevel(session, now = performance.now()) {
   session.levelRaf = requestAnimationFrame(() => sampleVoiceLevel(session));
 }
 
-globalThis.miaMarcVoice = { speak: speakMarcVoice, prefetch: prefetchMarcVoice, stop: stopMarcVoice };
+globalThis.miaMarcVoice = { speak: speakMarcVoice, prefetch: prefetchMarcVoice, stop: stopMarcVoice, unlock: unlockMarcVoice };
