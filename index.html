@@ -3478,7 +3478,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
   async function downloadAvatar(){
     loading('Téléchargement du modèle 3D…');
     const choice=new URLSearchParams(location.search).get('marc');
-    const variant=choice==='original'?'marc-essai33-original-20261209':'marc-essai33-compact-20261209';
+    const variant=choice==='original'?'marc-essai34-original-20261209':'marc-essai34-compact-20261209';
     const response=await fetch(new URL('./'+variant+'.glb',location.href.split('?')[0]),{cache:'no-store'});
     if(!response.ok) throw new Error('Modèle de Marc indisponible ('+response.status+')');
     const total=Number(response.headers.get('content-length'))||0;
@@ -3524,7 +3524,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     
     scene.add(new THREE.HemisphereLight(0xffffff,0x888888,2));
     const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,2,4);scene.add(light);
-    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*1.08,size.x*1.12/camera.aspect,.05);camera.position.set(focus.x,focus.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(focus);camera.updateProjectionMatrix();};
+    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*.91,.05);const look=focus.clone();look.y=bounds.max.y-span*.40;const profileSide=new URLSearchParams(location.search).get('profil');look.x+=profileSide==='droite'?-.044:profileSide==='gauche'?.044:0;camera.position.set(look.x,look.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(look);camera.updateProjectionMatrix();};
     new ResizeObserver(resize).observe(host);resize();
     let running=true;
     const rig=gltf.scene.getObjectByName('Tete_Marc_Pivot');
@@ -4497,5 +4497,5 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 </style>
 <script type="module" src="marc-voice-client.js?v=marc-unlock-20261209c"></script>
 <script type="module" src="mia-auth-gate.js?v=marc-auth-3"></script>
-<aside id="marc-trial-toolbar" aria-label="Comparer les versions" style="position:fixed;z-index:250;left:.45rem;bottom:max(.45rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:calc(100vw - .9rem);padding:.38rem .55rem;border:1px solid #7594a6;border-radius:.75rem;background:#10202c;color:#fff;font:600 13px/1.35 system-ui"><span>Essai 3D · V3.3</span><a id="trial-original" href="?marc=original" style="color:#e2f0ff;padding:.25rem">Original</a><a id="trial-compact" href="?marc=compact" style="color:#e2f0ff;padding:.25rem">Compact</a><a href="/" style="color:#e2f0ff;padding:.25rem">Accueil</a></aside><script>document.getElementById(new URLSearchParams(location.search).get('marc')==='original'?'trial-original':'trial-compact').setAttribute('aria-current','page');</script><style>#marc-trial-toolbar a[aria-current=page]{background:#325574;border-radius:.35rem}body:has(#mia-dialog:modal) #marc-trial-toolbar{display:none!important}</style></body>
+<aside id="marc-trial-toolbar" aria-label="Comparer les versions" style="position:fixed;z-index:250;left:.45rem;bottom:max(.45rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:calc(100vw - .9rem);padding:.38rem .55rem;border:1px solid #7594a6;border-radius:.75rem;background:#10202c;color:#fff;font:600 13px/1.35 system-ui"><span>Essai 3D · V3.4</span><a id="trial-original" href="?marc=original" style="color:#e2f0ff;padding:.25rem">Original</a><a id="trial-compact" href="?marc=compact" style="color:#e2f0ff;padding:.25rem">Compact</a><a href="/" style="color:#e2f0ff;padding:.25rem">Accueil</a></aside><script>document.getElementById(new URLSearchParams(location.search).get('marc')==='original'?'trial-original':'trial-compact').setAttribute('aria-current','page');</script><style>#marc-trial-toolbar a[aria-current=page]{background:#325574;border-radius:.35rem}body:has(#mia-dialog:modal) #marc-trial-toolbar{display:none!important}</style></body>
 </html>
