@@ -627,7 +627,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          aria-label="Marc en direct">
 
         <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face-realistic.webp?v=marc-realiste-20261209" alt="Marc, portrait réaliste personnel">
-        <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="marc-siamois" role="img" aria-label="Le chat siamois de Marc" hidden><span class="marc-chat-dort"></span><span class="marc-chat-reveille"></span></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
+        <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="marc-siamois" role="img" aria-label="Le chat siamois de Marc" hidden><span class="marc-chat-dort"></span><span class="marc-chat-reveille"></span></div><div id="marc-cat-preview" hidden><button type="button" id="marc-cat-preview-play">Jouer la scène du siamois</button><span id="marc-cat-preview-status" role="status"></span></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
         
         
         <div id="mia-3d-status" class="mia-3d-status"><span id="mia-3d-status-text" role="status" aria-live="polite">Marc se prépare…</span><progress id="mia-3d-progress" max="100"></progress><span id="mia-3d-percent">Chargement du modèle…</span><div id="mia-load-screen"><span>Chargement de Marc…</span><span id="mia-load-clock" aria-hidden="true">0 s</span></div></div>
@@ -3401,7 +3401,10 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
     const SCOLD='Tu vas fermer ta gueule, oui !', APOLOGY='Excusez-moi, je suis désolé. Je me suis énervé, je suis pas contre vous. C’est le chat, il voulait ses croquettes.';
     const CALLS=[0,6100,12200,18300,22900], COMPLAIN_AFTER=25000;
     let due=Date.now()+HOUR, phase='', audio=null, clip=null, timer=0, generation=0, oldTurn=0;
-    let startedAt=0,nextCall=0;
+    let startedAt=0,nextCall=0,lastPreview=0,previewRunning=false;
+    const previewPanel=byId('marc-cat-preview'),previewButton=byId('marc-cat-preview-play'),previewStatus=byId('marc-cat-preview-status');
+    const previewRequested=new URLSearchParams(location.search).get('essai-chat')==='1';
+    function previewMessage(message){if(previewRequested&&previewStatus)previewStatus.textContent=message;}
     function petAwake(value){
       if(value)pet.dataset.awake='true';else delete pet.dataset.awake;
     }
@@ -3414,6 +3417,7 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
     const visible=()=>document.visibilityState==='visible'&&!document.querySelector('#mia-dialog[open]');
     function cancel(){
       generation++;phase='';delete avatar.dataset.catLook;
+      if(previewRunning){previewRunning=false;previewButton.disabled=false;previewMessage('Essai terminé ou interrompu.');}
       pet.classList.remove('miaule');
       petAwake(false);
       if(audio){try{audio.stop();}catch{}audio=null;}
@@ -3452,6 +3456,28 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
       };
       source.start();
     }
+    async function startScene(manual=false){
+      if(phase)return;
+      phase='loading';oldTurn=turnVersion;const ticket=++generation;
+      try{
+        clip??=await fetch('./marc-siamois-miaulement.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('miaulement');return r.arrayBuffer();}).then(a=>voiceContext.decodeAudioData(a));
+        if(ticket!==generation)return;
+        if(!enabled()||!visible()||oldTurn!==turnVersion){cancel();return;}
+        startedAt=Date.now();
+        if(!manual){
+          due=startedAt+HOUR;
+          try{sessionStorage.setItem(KEY,String(due));}catch{}
+        }
+        phase='awake';petAwake(true);nextCall=1;playMeow(ticket,0);
+        if(manual)previewMessage('Le siamois se réveille…');
+      } catch {
+        if(ticket===generation){
+          cancel();
+          if(!manual)due=Date.now()+HOUR;
+          else previewMessage('Le miaulement n’a pas pu être chargé.');
+        }
+      }
+    }
     async function tick(){
       if(phase==='waiting'){between();return;}
       if(phase==='awake'){
@@ -3468,20 +3494,39 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
       // Begin during Marc's actual answer, not while the visitor speaks.
       if(!currentUtterance||currentUtterance.miaReply===undefined||!avatar.classList.contains('speaking')||
         performance.now()-lastHeard<1600||byId('message').value.trim()||voiceInterrupted)return;
-      phase='loading';oldTurn=turnVersion;const ticket=++generation;
-      try{
-        clip??=await fetch('./marc-siamois-miaulement.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('miaulement');return r.arrayBuffer();}).then(a=>voiceContext.decodeAudioData(a));
-        if(ticket!==generation||!enabled()||!visible()||oldTurn!==turnVersion){cancel();return;}
-        startedAt=Date.now();due=startedAt+HOUR;
-        try{sessionStorage.setItem(KEY,String(due));}catch{}
-        phase='awake';petAwake(true);nextCall=1;playMeow(ticket,0);
-      } catch {
-        if(ticket===generation){cancel();due=Date.now()+HOUR;}
-      }
+      await startScene();
     }
     pet.hidden=false;
     const run=()=>{void tick().finally(()=>{timer=setTimeout(run,phase==='awake'?240:phase==='waiting'?550:5000);});};
     timer=setTimeout(run,5000);
+    if(previewRequested&&previewPanel&&previewButton&&previewStatus){
+      previewPanel.hidden=false;
+      previewButton.addEventListener('click',async ()=>{
+        if(phase)return;
+        if(!enabled()){
+          previewMessage('Connecte-toi et active la voix de Marc pour jouer la scène.');
+          return;
+        }
+        if(!visible()||(busy&&!currentUtterance)||performance.now()-lastHeard<1600||byId('message').value.trim()){
+          previewMessage('Attends la fin de ta phrase ou de la préparation de la réponse.');
+          return;
+        }
+        if(lastPreview&&Date.now()-lastPreview<45000){
+          previewMessage('Patiente quelques secondes avant de relancer la scène.');return;
+        }
+        const audioContext=enableMiaVoice();
+        if(!audioContext){previewMessage('Lecture audio indisponible sur ce navigateur.');return;}
+        if(!busy&&!currentUtterance)voiceInterrupted=false;
+        if(voiceInterrupted){previewMessage('Attends que Marc soit prêt à parler.');return;}
+        previewRunning=true;previewButton.disabled=true;lastPreview=Date.now();
+        try{if(audioContext.state!=='running')await audioContext.resume();}
+        catch{cancel();previewMessage('Le navigateur n’a pas autorisé le son.');return;}
+        if(!previewRunning)return;
+        await startScene(true);
+        clearTimeout(timer);
+        timer=setTimeout(run,240);
+      });
+    }
     window.addEventListener('pagehide',()=>{clearTimeout(timer);cancel();},{once:true});
     return {between,cancel};
   })();
@@ -4597,7 +4642,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 <script type="module" src="mia-auth-gate.js?v=marc-auth-3"></script>
 <style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style><style id="marc-siamois-scene">
 #marc-siamois{position:absolute;left:clamp(19px,10.2vw,176px);bottom:env(safe-area-inset-bottom,0px);width:clamp(112px,17vw,224px);aspect-ratio:1.55;z-index:4;pointer-events:none;transform-origin:50% 95%;filter:drop-shadow(0 6px 9px #0009)}
-#marc-siamois[hidden]{display:none}
+#marc-siamois[hidden],#marc-cat-preview[hidden]{display:none}#marc-cat-preview{position:absolute;z-index:7;right:.7rem;bottom:max(4.4rem,env(safe-area-inset-bottom));display:grid;gap:.3rem;justify-items:end;max-width:min(230px,65vw);color:white;text-align:right;font-size:.8rem}#marc-cat-preview button{border:1px solid #9bddff;border-radius:20px;padding:.5rem .7rem;background:#11263d;color:white;cursor:pointer}#marc-cat-preview-status:not(:empty){border-radius:8px;padding:.3rem .5rem;background:#11263d}
 #marc-siamois::before{
   content:"";position:absolute;z-index:0;left:1.6%;right:1.6%;bottom:0;height:28%;
   border-radius:56% 55% 48% 49% / 59% 59% 36% 41%;
