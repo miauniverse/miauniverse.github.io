@@ -1763,7 +1763,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
 }
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
-        localVoiceWorker = new Worker(browserDialogue ? "./mia-voice-worker.mjs?v=marc-tom-natural-20261209" : "./mia-voice-worker.mjs?v=marc-tom-natural-20261209", { type: "module", name: "mia-siwis" });
+        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=marc-tom-natural-20261209", { type: "module", name: "mia-siwis" });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
         };
@@ -1773,30 +1773,6 @@ function getMiaVoiceWorker() {
         };
     }
     return localVoiceWorker;
-}
-function canPrepareMiaVoiceAhead() {
-    return !legacyVoiceBlocked && browserDialogue && canUseLocalVoice && !visualMiaBubble && !document.hidden &&
-        navigator.onLine && byId("voice").checked && !navigator.connection?.saveData &&
-        !/^(slow-)?2g$/.test(navigator.connection?.effectiveType || "");
-}
-function prepareMiaVoiceForReply() {
-    if (!canPrepareMiaVoiceAhead() || localVoiceWorker) return;
-    try { getMiaVoiceWorker().postMessage({type:"prepare"}); } catch {}
-}
-async function prepareCachedMiaVoice(requireRuntimeCache = false) {
-    if (!canPrepareMiaVoiceAhead() || localVoiceWorker || !globalThis.caches) return;
-    // Le premier affichage ne force jamais le téléchargement du modèle vocal.
-    const url = "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx";
-    try {
-        if (requireRuntimeCache === true) {
-            const cacheName="mia-piper-runtime-ort122-v1";
-            if (!(await caches.has(cacheName)) || (await (await caches.open(cacheName)).keys()).length < 4) return;
-        }
-        const hit = await caches.match(url,{cacheName:"mia-piper-siwis-9642c3d"});
-        if (hit && canPrepareMiaVoiceAhead() && !localVoiceWorker) {
-            getMiaVoiceWorker().postMessage({type:"prepare-cached"});
-        }
-    } catch {}
 }
 function playLocalMiaVoice(utterance, fallback) {
     const cached = resumedAudio;
@@ -2228,7 +2204,7 @@ function chooseMiaFrenchVoice() {
     return miaFrenchVoice;
     function rank(v) { return 20*Number(/hortense|julie|audrey|amélie|amelie|google français|google french/i.test(v.name)) + 10*Number(v.localService) + Number(v.default); }
 }
-globalThis.speechSynthesis?.getVoices();
+if (!browserDialogue) globalThis.speechSynthesis?.getVoices();
 
 function speak(content) {
     if (legacyVoiceBlocked || visualMiaBubble) return;
@@ -2259,7 +2235,7 @@ function speak(content) {
     }
 
     const useNaturalVoice = canUseLocalVoice && Date.now() >= localVoiceRetryAfter && Boolean(voiceContext);
-    const utterance = nativeVoice || !globalThis.SpeechSynthesisUtterance
+    const utterance = browserDialogue || nativeVoice || !globalThis.SpeechSynthesisUtterance
         ? {text: cleanText} : new SpeechSynthesisUtterance(cleanText);
     utterance.lang = "fr-FR";
     utterance.rate = 0.96;
@@ -2702,9 +2678,6 @@ function startListening() {
                 .join(" ").trim();
         }
 
-        if (!voiceChoice && transcript.split(/\s+/).filter(Boolean).length >= 2) {
-            prepareMiaVoiceForReply();
-        }
         if (!voiceChoice) byId("message").value = transcript.slice(0, 4000);
         status("Marc a entendu : " + transcript.slice(0, 90));
 
@@ -3013,7 +2986,6 @@ byId("composer").onsubmit = async event => {
         const prompt = documentText ? question + "\n\nTexte à transformer :\n" + documentText : question;
         if (documentText && prompt.length > 3000) throw Error("Raccourcis la consigne ou le texte joint.");
         const reply = answerQuestion(prompt);
-        prepareMiaVoiceForReply();
         const answer = await reply;
         if (!guestMode) history = [...history.slice(-98), {role:"user", content:question}, {role:"assistant", content:answer}];
         saveHistory();
@@ -3369,16 +3341,6 @@ const bootMia = () => {
     if (visualMiaBubble) return;
     preloadModel();
     void activateMicrophoneOnArrival();
-    // Laisser le premier affichage se faire. Ne rien télécharger de lourd
-    // en parallèle du visage si cette voix n’est pas déjà prête dans le cache.
-    if (browserDialogue) requestAnimationFrame(() => requestAnimationFrame(() => {
-        void prepareCachedMiaVoice(true);
-        const warmVoice = () => {
-            if (byId("voice").checked) prepareMiaVoiceForReply();
-        };
-        if (typeof requestIdleCallback === "function") requestIdleCallback(warmVoice, {timeout:2000});
-        else setTimeout(warmVoice, 1000);
-    }));
 };
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
@@ -3597,10 +3559,6 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     // Afficher le modèle seulement après sa première image dans le canvas.
     try { if(head.renderer && head.scene && head.camera) head.renderer.render(head.scene,head.camera); } catch(error) { console.warn('Rendu initial différé',error); }
     root.classList.add('mia-3d-active');
-    if (browserDialogue && !visualMiaBubble) {
-      if (typeof requestIdleCallback === 'function') requestIdleCallback(()=>{try{prepareCachedMiaVoice();}catch(error){console.warn(error);}},{timeout:1500});
-      else setTimeout(prepareCachedMiaVoice,350);
-    }
     if(root.classList.contains('speaking')) { try { head.lookAtCamera(700); head.speakWithHands?.(); } catch {} }
     document.addEventListener('visibilitychange',()=>{try{if(document.hidden)head.stop();else head.start();}catch{}});
   }catch(error){
