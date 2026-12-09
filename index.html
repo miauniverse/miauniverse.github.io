@@ -1327,8 +1327,8 @@ function answerQuestion(question) {
         if (!networkAllowed || !navigator.onLine) return Promise.resolve('La recherche nécessite une connexion Internet.');
         return miaWebSearch(question).catch(error=>{
             console.warn('Mia recherche Web',error.message);
-            if (/actualités|dernières nouvelles|aujourd['’]hui|actuellement|temps réel|cette semaine/i.test(question)) return 'Je suis connectée, mais le moteur de recherche Web est indisponible. Je ne peux pas vérifier cette information actuelle.';
-            return miaSourcedSearch(question).catch(()=> 'Je suis connectée, mais les services de recherche ne répondent pas.');
+            if (/actualités|dernières nouvelles|aujourd['’]hui|actuellement|temps réel|cette semaine/i.test(question)) return 'Je suis connecté, mais le moteur de recherche Web est indisponible. Je ne peux pas vérifier cette information actuelle.';
+            return miaSourcedSearch(question).catch(()=> 'Je suis connecté, mais les services de recherche ne répondent pas.');
         });
     }
 
@@ -2817,12 +2817,12 @@ function offlineAnswer(question) {
     if (/\b(video|scenario|storyboard|clip)\b/.test(request)) {
         return "Pour une vidéo de cinq secondes : ouvre avec un plan qui montre le sujet, présente une seule idée au milieu et termine par un plan lisible avec un texte court à l’écran.";
     }
-    if (/^(mia )?(bonjour|salut|bonsoir)$/.test(request)) {
+    if (/^(marc )?(bonjour|salut|bonsoir)$/.test(request)) {
         return "Bonjour ! Je suis en mode local. Je peux retrouver tes échanges, mais pas effectuer de recherches sur Internet sans connexion.";
     }
     if (offlineQueue.length >= 20) return "La file locale contient déjà vingt questions. Reconnecte-moi pour les envoyer.";
     if (!persistOfflineQueue([...offlineQueue, question])) return "Je n’ai pas pu enregistrer ta question. Note-la pour réessayer après la reconnexion.";
-    return "J’ai gardé ta question. Je chercherai la réponse quand je serai reconnectée.";
+    return "J’ai gardé ta question. Je chercherai la réponse quand je serai reconnecté.";
 }
 
 function interruptPendingReply(reason) {
