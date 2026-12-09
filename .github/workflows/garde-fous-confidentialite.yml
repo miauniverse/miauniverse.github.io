@@ -57,8 +57,9 @@ jobs:
           if "mia.conversation.v1" not in site:
               errors.append("Cle historique inattendue: verifier migration avant changement")
           # Controle statique du prototype visiteur : aucun stockage ou restauration active.
+          if not re.search(r"\b(?:const|let)\s+guestMode\s*=\s*!nativeVoice\s*&&\s*!liveVoice\s*;", site):
+              errors.append("Mode visiteur non protege : guestMode doit exclure les modes vocaux natifs")
           required = [
-              'const guestMode = !nativeVoice && !liveVoice;',
               'if (guestMode) return;',
               'if (liveVoice && !guestMode)',
               'if (guestMode) return false;',
