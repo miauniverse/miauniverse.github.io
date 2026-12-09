@@ -1139,7 +1139,8 @@ function createEngine() {
             }
             preview.lastChild.textContent = data.text;
             byId("conversation").scrollTop = byId("conversation").scrollHeight;
-            const rest = data.text.slice(spoken.length);
+            const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0];
+            const rest = spokenText.slice(spoken.length);
             const sentence = rest.match(/^[\s\S]*?[.!?…](?=\s|$)/);
             if (sentence && byId("voice").checked && !voiceInterrupted) {
                 spoken += sentence[0];
@@ -1407,6 +1408,40 @@ function answerQuestion(question) {
    CONVERSATION ET AFFICHAGE
    ========================================= */
 
+function appendSafeLinks(parent, content) {
+    const value = String(content || "");
+    const pattern = /https?:\/\/[^\s<>"']+/gi;
+    let cursor = 0;
+    let match;
+    while ((match = pattern.exec(value))) {
+        const raw = match[0];
+        let linkEnd = raw.length;
+        while (linkEnd > 0 && /[.,!?;:)\]]/.test(raw[linkEnd - 1])) linkEnd--;
+        const href = raw.slice(0, linkEnd);
+        parent.append(document.createTextNode(value.slice(cursor, match.index)));
+        let safeUrl = "";
+        try {
+            const parsed = new URL(href);
+            if (parsed.protocol === "https:" || parsed.protocol === "http:") safeUrl = parsed.href;
+        } catch {}
+        if (safeUrl) {
+            const link = document.createElement("a");
+            link.href = safeUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = href;
+            link.style.color = "var(--accent)";
+            link.style.textDecoration = "underline";
+            parent.append(link);
+        } else {
+            parent.append(document.createTextNode(href));
+        }
+        parent.append(document.createTextNode(raw.slice(linkEnd)));
+        cursor = match.index + raw.length;
+    }
+    parent.append(document.createTextNode(value.slice(cursor)));
+}
+
 function addMessage(role, content) {
 
     byId("welcome").hidden = true;
@@ -1420,10 +1455,8 @@ function addMessage(role, content) {
     label.textContent =
         role === "user" ? "Toi" : "Marc";
 
-    bubble.append(
-        label,
-        document.createTextNode(content)
-    );
+    bubble.append(label);
+    appendSafeLinks(bubble, content);
 
     byId("conversation").append(bubble);
 
@@ -3004,7 +3037,8 @@ byId("composer").onsubmit = async event => {
 
         if (byId("voice").checked) {
 
-            if (!voiceInterrupted) { const rest = spoken ? (answer.startsWith(spoken.trim()) ? answer.slice(spoken.trim().length).trim() : "") : answer; if(rest) streamQueue.push(rest); if (bargeResumeQueue.length) streamQueue.push(...bargeResumeQueue.splice(0)); playStream(); if (!currentUtterance && !finishCatalogReply()) scheduleListening(); } else if (!finishCatalogReply()) scheduleListening();
+            const speechAnswer = answer.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
+            if (!voiceInterrupted) { const rest = spoken ? (speechAnswer.startsWith(spoken.trim()) ? speechAnswer.slice(spoken.trim().length).trim() : "") : speechAnswer; if(rest) streamQueue.push(rest); if (bargeResumeQueue.length) streamQueue.push(...bargeResumeQueue.splice(0)); playStream(); if (!currentUtterance && !finishCatalogReply()) scheduleListening(); } else if (!finishCatalogReply()) scheduleListening();
 
         } else {
 
