@@ -1128,7 +1128,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20261208", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc-natural-20261209", {type:"module"});
 
     engine.onmessage = ({ data }) => {
         if (data.type === "status") { status(data.message); return; }
@@ -1730,7 +1730,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
 }
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
-        localVoiceWorker = new Worker(browserDialogue ? "./mia-voice-worker.mjs?v=siwis2-continuous2" : "./mia-voice-worker.mjs?v=siwis2", { type: "module", name: "mia-siwis" });
+        localVoiceWorker = new Worker(browserDialogue ? "./mia-voice-worker.mjs?v=marc-tom-natural-20261209" : "./mia-voice-worker.mjs?v=marc-tom-natural-20261209", { type: "module", name: "mia-siwis" });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
         };
@@ -4466,7 +4466,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
   body>footer.site-legal-footer a{color:#c6e4ff!important;text-decoration:underline!important}
 }
 </style>
-<script type="module" src="marc-voice-client.js?v=marc-pcm-1"></script>
-<script type="module" src="mia-auth-gate.js?v=marc-auth-2"></script>
+<script type="module" src="marc-voice-client.js?v=marc-continuous-20261209"></script>
+<script type="module" src="mia-auth-gate.js?v=marc-auth-3"></script>
 </body>
 </html>
