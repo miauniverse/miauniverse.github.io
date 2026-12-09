@@ -3534,7 +3534,19 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*1.08,size.x*1.12/camera.aspect,.05);camera.position.set(focus.x,focus.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(focus);camera.updateProjectionMatrix();};
     new ResizeObserver(resize).observe(host);resize();
     let running=true;
-    const mixer=new THREE.AnimationMixer(gltf.scene);for(const clip of gltf.animations)mixer.clipAction(clip).play();
+    const mixer=new THREE.AnimationMixer(gltf.scene);
+    const pivot=gltf.scene.getObjectByName('Tete_pivot') || headBone || null;
+    const pivotBase=pivot?.quaternion.clone();
+    const inversePivotWorld=pivot?.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const axes=inversePivotWorld ? [[1,0,0],[0,1,0],[0,0,1]].map(axis=>
+      new THREE.Vector3(...axis).applyQuaternion(inversePivotWorld).normalize()) : [];
+    const movementQuaternion=new THREE.Quaternion();
+    const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+    for(const clip of gltf.animations){
+      const movesPivot=pivot && clip.tracks.some(track=>track.name.startsWith(pivot.name+'.') &&
+        /\.(quaternion|rotation)$/.test(track.name));
+      if(!movesPivot) mixer.clipAction(clip).play();
+    }
     const animationClock=new THREE.Clock();
     const faceCanvas=document.createElement('canvas');faceCanvas.width=420;faceCanvas.height=507;const faceContext=faceCanvas.getContext('2d',{alpha:true});
     const faceTexture=new THREE.CanvasTexture(faceCanvas);faceTexture.flipY=false;faceTexture.colorSpace=THREE.SRGBColorSpace;
@@ -3548,52 +3560,88 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     }).catch(()=>{});
     const personalSupport=gltf.scene.getObjectByName('tete_support');
     if(personalSupport&&gltf.scene.getObjectByName('visage_photo_intacte'))personalSupport.visible=false;
-    let mouthSpriteOpen=false;
-    function updateMiaFace(){
-      let frame=0,now=performance.now();
-      if(root.classList.contains('speaking')){
-        const level=lipAmount;
-        if(mouthSpriteOpen ? level < .045 : level > .085) mouthSpriteOpen=!mouthSpriteOpen;
-        frame=mouthSpriteOpen?4:1;
-      } else {
-        mouthSpriteOpen=false;
-        const blink=now%5200;frame=blink>4580&&blink<4750?2:0;
-      }
-      drawMiaFace(frame);
-    }
-    renderer.setAnimationLoop(()=>{if(running){mixer.update(animationClock.getDelta());updateMiaFace();renderer.render(scene,camera);}});
-    const head={scene,renderer,camera,stop(){running=false;},start(){running=true;},lookAtCamera(){}};
-    window.miaTalkingHead=head;
 
-    const setMiaFaceMorphs = weights => {
-      const scene=head.scene||head.avatar||head.model;
-      if(!scene?.traverse)return;
-      scene.traverse(node=>{
-        if(!node.morphTargetDictionary||!node.morphTargetInfluences)return;
-        for(const [name,index] of Object.entries(node.morphTargetDictionary)){
-          if(Object.prototype.hasOwnProperty.call(weights,name)) node.morphTargetInfluences[index]=weights[name];
-        }
-      });
-    };
-    const updateMiaFaceExpression = () => {
-      const state=root.classList.contains('speaking')?'speaking':String(root.dataset.state||'').toLowerCase();
-      const expression={browInnerUp:0,eyeWideLeft:0,eyeWideRight:0,eyeLookUpLeft:0,eyeLookUpRight:0,mouthSmileLeft:0,mouthSmileRight:0};
-      if(state==='listening') Object.assign(expression,{browInnerUp:.07,eyeWideLeft:.05,eyeWideRight:.05});
-      else if(state==='thinking') Object.assign(expression,{browInnerUp:.05,eyeLookUpLeft:.06,eyeLookUpRight:.06});
-      else if(state==='speaking') Object.assign(expression,{browInnerUp:.025,mouthSmileLeft:.035,mouthSmileRight:.035});
-      setMiaFaceMorphs(expression);
-    };
-    const expressionObserver=new MutationObserver(updateMiaFaceExpression);
-    expressionObserver.observe(root,{attributes:true,attributeFilter:['class','data-state']});
-    const scheduleMiaBlink=()=>setTimeout(()=>{
-      if(!document.hidden){
-        setMiaFaceMorphs({eyeBlinkLeft:.88,eyeBlinkRight:.88});
-        setTimeout(()=>setMiaFaceMorphs({eyeBlinkLeft:0,eyeBlinkRight:0}),125);
+function createMarcMotion(random = Math.random) {
+  let phase = 'idle', age = 0, clock = 0, blinkAt = 3.2 + random() * 2.4, mouthOpen = false;
+  const angles = { pitch: 0, yaw: 0, roll: 0 };
+  return (dt, state, level, reduced = false) => {
+    dt = Math.max(0, Math.min(.05, Number.isFinite(dt) ? dt : 0));
+    if (state !== phase) { phase = state; age = 0; }
+    age += dt;
+    clock += dt;
+    if (phase === 'speaking') {
+      if (mouthOpen ? level < .045 : level > .085) mouthOpen = !mouthOpen;
+    } else mouthOpen = false;
+    const blinkAge = clock - blinkAt;
+    if (blinkAge >= .145) blinkAt = clock + 2.8 + random() * 3.1;
+    const blink = !reduced && blinkAge >= 0 && blinkAge < .145 &&
+      (phase !== 'speaking' || !mouthOpen);
+    let pitch = 0, yaw = 0, roll = 0;
+    if (!reduced) {
+      // Tiny angles: the crop, face geometry and camera stay unchanged.
+      if (phase === 'listening') {
+        pitch = -.019 - (age < .66 ? .013 * Math.sin(Math.PI * age / .66) ** 2 : 0);
+        roll = .015;
+      } else if (phase === 'thinking') {
+        pitch = -.008;
+        yaw = -.023 * Math.min(age / .35, 1) * Math.max(.25, 1 - age / 3);
+        roll = -.010;
+      } else if (phase === 'speaking') {
+        const emphasis = Math.max(0, Math.min(1, (level || 0) * 2.1));
+        pitch = -.009 - emphasis * .012;
+        yaw = .008 * Math.sin(age * 1.7);
+        roll = .005 * Math.sin(age * 2.2);
+      } else {
+        pitch = .005 * Math.sin(clock * 1.35);
+        yaw = .007 * Math.sin(clock * .71);
       }
-      scheduleMiaBlink();
-    },3200+Math.random()*2800);
-    scheduleMiaBlink();
-    updateMiaFaceExpression();
+    }
+    const gain = reduced ? 1 : 1 - Math.exp(-7 * dt);
+    angles.pitch += (pitch - angles.pitch) * gain;
+    angles.yaw += (yaw - angles.yaw) * gain;
+    angles.roll += (roll - angles.roll) * gain;
+    return { ...angles, blink, frame: blink ? 2 : phase === 'speaking' ? (mouthOpen ? 4 : 1) : 0 };
+  };
+}
+
+    const updateMotion=createMarcMotion();
+    const morphNames=new Set(['browInnerUp','eyeWideLeft','eyeWideRight','eyeLookUpLeft','eyeLookUpRight','eyeBlinkLeft','eyeBlinkRight']);
+    const morphs=[];
+    gltf.scene.traverse(node=>{
+      if(!node.morphTargetDictionary||!node.morphTargetInfluences)return;
+      for(const [name,index] of Object.entries(node.morphTargetDictionary)){
+        if(morphNames.has(name))morphs.push([node.morphTargetInfluences,index,name]);
+      }
+    });
+    function updateMiaFace(dt){
+      const state=root.classList.contains('speaking')?'speaking':String(root.dataset.state||'idle');
+      const pose=updateMotion(dt,state,lipAmount,reducedMotion.matches);
+      if(pivot){
+        pivot.quaternion.copy(pivotBase);
+        for(const [i,angle] of [pose.pitch,pose.yaw,pose.roll].entries()){
+          if(angle) pivot.quaternion.multiply(movementQuaternion.setFromAxisAngle(axes[i],angle));
+        }
+      }
+      if(morphs.length){
+        const weights={
+          browInnerUp: state==='listening'?.07:state==='thinking'?.045:0,
+          eyeWideLeft:state==='listening'?.05:0, eyeWideRight:state==='listening'?.05:0,
+          eyeLookUpLeft:state==='thinking'?.04:0, eyeLookUpRight:state==='thinking'?.04:0,
+          eyeBlinkLeft:pose.blink?.88:0,eyeBlinkRight:pose.blink?.88:0
+        };
+        for(const [influences,index,name] of morphs)influences[index]=weights[name];
+      }
+      drawMiaFace(pose.frame);
+    }
+    renderer.setAnimationLoop(()=>{
+      if(!running)return;
+      const dt=Math.min(.05,animationClock.getDelta());
+      if(!reducedMotion.matches)mixer.update(dt);
+      updateMiaFace(dt);
+      renderer.render(scene,camera);
+    });
+    const head={scene,renderer,camera,stop(){running=false;},start(){animationClock.getDelta();running=true;},lookAtCamera(){}};
+    window.miaTalkingHead=head;
     // Afficher le modèle seulement après sa première image dans le canvas.
     try { if(head.renderer && head.scene && head.camera) head.renderer.render(head.scene,head.camera); } catch(error) { console.warn('Rendu initial différé',error); }
     root.classList.add('mia-3d-active');
