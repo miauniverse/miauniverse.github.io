@@ -597,7 +597,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
 </header>
 
-<div class="mia-support-bar"><a href="https://www.paypal.me/MarcMaureau960" target="_blank" rel="noopener noreferrer">Soutenir Marc IA Universe · Faire un don</a></div><style>.mia-support-bar{position:fixed;z-index:100;top:76px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}.mia-support-bar a{display:inline-block;pointer-events:auto;background:#e6b9b1;color:#291c24;border-radius:999px;padding:10px 20px;font-weight:750;text-decoration:none;box-shadow:0 5px 20px #0008;white-space:nowrap}@media(max-width:760px){.mia-support-bar{top:56px}.mia-support-bar a{font-size:12px;padding:7px 12px}}</style>
+<div class="mia-support-bar"><a href="https://www.paypal.me/MarcMaureau960" target="_blank" rel="noopener noreferrer" aria-label="Donner des croquettes au chat : don facultatif sur PayPal">Donner des croquettes au chat <small class="marc-croquettes-paypal">· PayPal</small></a></div><style>.mia-support-bar{position:fixed;z-index:100;top:76px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}.mia-support-bar a{display:inline-block;pointer-events:auto;background:#e6b9b1;color:#291c24;border-radius:999px;padding:10px 20px;font-weight:750;text-decoration:none;box-shadow:0 5px 20px #0008;white-space:nowrap}@media(max-width:760px){.mia-support-bar{top:56px}.mia-support-bar a{font-size:12px;padding:7px 12px}}</style>
 <div class="bridge-label">Marc IA Universe / PASSERELLE DE COMMANDE · STUDIO CRÉATEURS</div><section id="mia-barge-choice" role="dialog" aria-labelledby="mia-barge-title" hidden>
  <p id="mia-barge-title">Marc est en pause. Quelle réponse veux-tu d’abord ?</p>
  <label for="mia-barge-question">Nouvelle question</label>
@@ -627,7 +627,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          aria-label="Marc en direct">
 
         <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face-realistic.webp?v=marc-realiste-20261209" alt="Marc, portrait réaliste personnel">
-        <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><img id="marc-siamois" src="./marc-siamois.svg" width="146" height="164" alt="Le chat siamois de Marc" hidden><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
+        <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="marc-siamois" role="img" aria-label="Le chat siamois de Marc" hidden><span class="marc-chat-dort"></span><span class="marc-chat-reveille"></span></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
         
         
         <div id="mia-3d-status" class="mia-3d-status"><span id="mia-3d-status-text" role="status" aria-live="polite">Marc se prépare…</span><progress id="mia-3d-progress" max="100"></progress><span id="mia-3d-percent">Chargement du modèle…</span><div id="mia-load-screen"><span>Chargement de Marc…</span><span id="mia-load-clock" aria-hidden="true">0 s</span></div></div>
@@ -3398,18 +3398,24 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
     const avatar=byId('avatar'), pet=byId('marc-siamois');
     if(!avatar||!pet)return null;
     const HOUR=3600000, KEY='marc-siamois-next-v1';
-    const SCOLD='Ta gueule !', APOLOGY='Excusez-moi, je suis désolé. Je me suis énervé, je suis pas contre vous. C’est le chat, il voulait ses croquettes.';
+    const SCOLD='Tu vas fermer ta gueule, oui !', APOLOGY='Excusez-moi, je suis désolé. Je me suis énervé, je suis pas contre vous. C’est le chat, il voulait ses croquettes.';
+    const CALLS=[0,6100,12200,18300,22900], COMPLAIN_AFTER=25000;
     let due=Date.now()+HOUR, phase='', audio=null, clip=null, timer=0, generation=0, oldTurn=0;
+    let startedAt=0,nextCall=0;
+    function petAwake(value){
+      if(value)pet.dataset.awake='true';else delete pet.dataset.awake;
+    }
     try {
       const n=Number(sessionStorage.getItem(KEY));
       if(n>0&&n<=due)due=n;
       sessionStorage.setItem(KEY,String(due));
     } catch {}
     const enabled=()=>!legacyVoiceBlocked&&byId('voice').checked&&typeof globalThis.miaFirebaseIdToken==='string'&&Boolean(globalThis.miaFirebaseIdToken&&globalThis.miaMarcVoice&&globalThis.miaTalkingHead);
-    const visible=()=>document.visibilityState==='visible'&&!document.querySelector('#mia-donation-overlay:not([hidden]), #mia-dialog[open]');
+    const visible=()=>document.visibilityState==='visible'&&!document.querySelector('#mia-dialog[open]');
     function cancel(){
       generation++;phase='';delete avatar.dataset.catLook;
       pet.classList.remove('miaule');
+      petAwake(false);
       if(audio){try{audio.stop();}catch{}audio=null;}
     }
     function finish(ok){
@@ -3431,34 +3437,50 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
       if(!currentUtterance){cancel();return false;}
       return true;
     }
+    function playMeow(ticket,number){
+      if(ticket!==generation||!clip||!visible()||audio)return;
+      pet.classList.add('miaule');
+      audio=voiceContext.createBufferSource();
+      audio.buffer=clip;audio.playbackRate.value=.93+.046*number;
+      const gain=voiceContext.createGain();gain.gain.value=.45+.075*number;
+      audio.connect(gain);gain.connect(voiceContext.destination);
+      const source=audio;
+      source.onended=()=>{
+        try{source.disconnect();gain.disconnect();}catch{}
+        if(ticket!==generation)return;
+        audio=null;pet.classList.remove('miaule');
+      };
+      source.start();
+    }
     async function tick(){
       if(phase==='waiting'){between();return;}
+      if(phase==='awake'){
+        if(!enabled()||!visible()||turnVersion!==oldTurn||voiceInterrupted){cancel();return;}
+        const elapsed=Date.now()-startedAt;
+        if(elapsed>=COMPLAIN_AFTER){
+          phase='waiting';
+          between();return;
+        }
+        if(nextCall<CALLS.length&&elapsed>=CALLS[nextCall])playMeow(generation,nextCall++);
+        return;
+      }
       if(phase||Date.now()<due||!enabled()||!visible()||!voiceContext||voiceContext.state!=='running')return;
-      if(performance.now()-lastHeard<1600||byId('message').value.trim()||voiceInterrupted)return;
-      phase='meow';oldTurn=turnVersion;const ticket=++generation;
-      // Let the cat interrupt an ongoing answer, but keep the queued words.
+      // Begin during Marc's actual answer, not while the visitor speaks.
+      if(!currentUtterance||currentUtterance.miaReply===undefined||!avatar.classList.contains('speaking')||
+        performance.now()-lastHeard<1600||byId('message').value.trim()||voiceInterrupted)return;
+      phase='loading';oldTurn=turnVersion;const ticket=++generation;
       try{
         clip??=await fetch('./marc-siamois-miaulement.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('miaulement');return r.arrayBuffer();}).then(a=>voiceContext.decodeAudioData(a));
         if(ticket!==generation||!enabled()||!visible()||oldTurn!==turnVersion){cancel();return;}
-        due=Date.now()+HOUR;try{sessionStorage.setItem(KEY,String(due));}catch{}
-        pet.classList.add('miaule');avatar.dataset.catLook='left';
-        audio=voiceContext.createBufferSource();
-        audio.buffer=clip;
-        const gain=voiceContext.createGain();gain.gain.value=.64;audio.connect(gain);gain.connect(voiceContext.destination);
-        const source=audio;
-        source.onended=()=>{
-          try{source.disconnect();gain.disconnect();}catch{}
-          if(ticket!==generation)return;
-          audio=null;pet.classList.remove('miaule');phase='waiting';
-          between();
-        };
-        source.start();
+        startedAt=Date.now();due=startedAt+HOUR;
+        try{sessionStorage.setItem(KEY,String(due));}catch{}
+        phase='awake';petAwake(true);nextCall=1;playMeow(ticket,0);
       } catch {
         if(ticket===generation){cancel();due=Date.now()+HOUR;}
       }
     }
     pet.hidden=false;
-    const run=()=>{void tick().finally(()=>{timer=setTimeout(run,phase==='waiting'?1000:5000);});};
+    const run=()=>{void tick().finally(()=>{timer=setTimeout(run,phase==='awake'?240:phase==='waiting'?550:5000);});};
     timer=setTimeout(run,5000);
     window.addEventListener('pagehide',()=>{clearTimeout(timer);cancel();},{once:true});
     return {between,cancel};
@@ -3517,22 +3539,6 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
 }
 #welcome{display:none!important}
 </style>
-<div id="mia-donation-overlay" hidden>
-<section id="mia-donation-dialog" role="dialog" aria-modal="true" aria-labelledby="mia-donation-title">
-<button id="mia-donation-close" type="button" aria-label="Fermer la fenêtre">×</button>
-<h2 id="mia-donation-title">Soutenir Marc IA Universe</h2>
-<p>Votre soutien est entièrement volontaire. Il contribue au développement de Marc, sans abonnement ni contrepartie.</p>
-<a id="mia-donation-link" href="https://www.paypal.me/MarcMaureau960" target="_blank" rel="noopener noreferrer">Faire un don avec PayPal</a>
-<p style="font-size:.75rem">Le paiement s'effectue sur PayPal, qui peut afficher le nom du bénéficiaire.</p>
-</section></div>
-<script>
-(()=>{const overlay=document.getElementById('mia-donation-overlay'),close=document.getElementById('mia-donation-close');let previous=null;
-function hide(){overlay.remove();previous?.focus?.()}
-close.addEventListener('click',hide);overlay.addEventListener('click',e=>{if(e.target===overlay)hide()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('mia-donation-overlay')&&!overlay.hidden)hide()});
-setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-donation-overlay'))return;const busy=!!document.querySelector('#avatar.speaking, #avatar[data-state="listening"]');if(busy)return;previous=document.activeElement;overlay.hidden=false;close.focus()},5000);
-})();
-</script>
 <script type="module">
 (async()=>{
   const root=document.getElementById('avatar'),host=document.getElementById('mia-3d-host');
@@ -4587,14 +4593,21 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
   body>footer.site-legal-footer a{color:#c6e4ff!important;text-decoration:underline!important}
 }
 </style>
-<script type="module" src="marc-voice-client-siamois.js?v=20261209a"></script>
+<script type="module" src="marc-voice-client-siamois.js?v=20261209b"></script>
 <script type="module" src="mia-auth-gate.js?v=marc-auth-3"></script>
 <aside id="marc-trial-toolbar" aria-label="Comparer les versions" style="position:fixed;z-index:250;left:.45rem;bottom:max(.45rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:calc(100vw - .9rem);padding:.38rem .55rem;border:1px solid #7594a6;border-radius:.75rem;background:#10202c;color:#fff;font:600 13px/1.35 system-ui"><span>Essai 3D · V4.4</span><a id="trial-original" href="?marc=original" style="color:#e2f0ff;padding:.25rem">Original</a><a id="trial-compact" href="?marc=compact" style="color:#e2f0ff;padding:.25rem">Compact</a><a href="/" style="color:#e2f0ff;padding:.25rem">Accueil</a></aside><script>document.getElementById(new URLSearchParams(location.search).get('marc')==='original'?'trial-original':'trial-compact').setAttribute('aria-current','page');</script><style>#marc-trial-toolbar a[aria-current=page]{background:#325574;border-radius:.35rem}body:has(#mia-dialog:modal) #marc-trial-toolbar{display:none!important}</style><style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style><style id="marc-siamois-scene">
-#marc-siamois{position:absolute;left:clamp(16px,13vw,230px);bottom:3.2rem;width:clamp(80px,11vw,138px);height:auto;z-index:4;pointer-events:none;transform-origin:50% 95%;filter:drop-shadow(0 6px 9px #0009)}
+#marc-siamois{position:absolute;left:clamp(19px,10.2vw,176px);bottom:3.2rem;width:clamp(112px,17vw,224px);aspect-ratio:1.55;z-index:4;pointer-events:none;transform-origin:50% 95%;filter:drop-shadow(0 6px 9px #0009)}
 #marc-siamois[hidden]{display:none}
-#marc-siamois.miaule{animation:marcSiamoisAppelle .53s ease-in-out 3}
+#marc-siamois span{position:absolute;inset:0;background-size:contain;background-position:center bottom;background-repeat:no-repeat;transition:opacity .20s ease}
+#marc-siamois .marc-chat-dort{background-image:url('./marc-siamois-dort.webp');opacity:1;animation:marcChatRespire 4.8s ease-in-out infinite;transform-origin:60% 100%}
+#marc-siamois .marc-chat-reveille{background-image:url('./marc-siamois-reveille.webp');opacity:0}
+#marc-siamois[data-awake] .marc-chat-dort{opacity:0}
+#marc-siamois[data-awake] .marc-chat-reveille{opacity:1}
+#marc-siamois.miaule .marc-chat-reveille{animation:marcSiamoisAppelle .53s ease-in-out 3}
+.marc-croquettes-paypal{opacity:.94;font-size:.81em}
+@keyframes marcChatRespire{50%{transform:scale(1.007,1.024)}}
 @keyframes marcSiamoisAppelle{30%{transform:translateY(-3px) rotate(4deg) scale(1.05,1.02)}66%{transform:rotate(-3deg)}}
-@media(max-width:760px){#marc-siamois{left:.35rem;bottom:3.1rem;width:70px}}
-@media(prefers-reduced-motion:reduce){#marc-siamois.miaule{animation:none}}
+@media(max-width:760px){#marc-siamois{left:.35rem;bottom:3.1rem;width:94px}}
+@media(prefers-reduced-motion:reduce){#marc-siamois span{animation:none!important;transition:none}}
 </style></body>
 </html>

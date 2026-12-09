@@ -103,7 +103,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   const context = getAudioContext();
   const meter = context.createAnalyser();
   meter.fftSize = 1024;
-  const acting = style === 'agace' ? [1.10,1.16] : style === 'calme' ? [.93,.85] : null;
+  const acting = style === 'agace' ? [1.15,1.25] : style === 'calme' ? [.93,.85] : null;
   let actingGain, actingLimiter;
   if(acting){
     actingGain=context.createGain();actingGain.gain.value=acting[1];
