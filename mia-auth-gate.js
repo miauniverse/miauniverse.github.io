@@ -19,6 +19,7 @@ overlay.innerHTML=`
   <p><a href="conditions.html" style="color:#d8baff">Conditions</a> · <a href="confidentialite.html" style="color:#d8baff">Confidentialité</a></p>
  </div>`;
 document.body.append(overlay);
+function setGateVisible(visible){ overlay.hidden=!visible; overlay.style.display=visible?"grid":"none"; }
 if (main) { main.inert=true; main.setAttribute("aria-hidden","true"); }
 
 const accountButton=document.createElement("button");
@@ -30,7 +31,7 @@ document.body.append(accountButton);
 
 window.miaFirebaseIdToken="";
 onIdTokenChanged(firebaseAuth,async user=>{
-  if(!user){ window.miaFirebaseIdToken=""; overlay.hidden=false; if(main){main.inert=true;main.setAttribute("aria-hidden","true");} accountButton.hidden=true; window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:null}})); return; }
+  if(!user){ window.miaFirebaseIdToken=""; setGateVisible(true); if(main){main.inert=true;main.setAttribute("aria-hidden","true");} accountButton.hidden=true; window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:null}})); return; }
   try { await user.reload(); } catch {}
   if(!user.emailVerified){
     window.miaFirebaseIdToken="";
@@ -42,7 +43,7 @@ onIdTokenChanged(firebaseAuth,async user=>{
     return;
   }
   window.miaFirebaseIdToken=await user.getIdToken();
-  overlay.hidden=true;
+  setGateVisible(false);
   if(main){main.inert=false;main.removeAttribute("aria-hidden");}
   accountButton.textContent=(user.displayName||user.email||"Mon compte")+" · Déconnexion";
   accountButton.hidden=false;
