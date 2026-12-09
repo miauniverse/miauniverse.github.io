@@ -458,14 +458,14 @@ main.mia-home:not(.deck-open)>#avatar{min-height:0!important;height:100%!importa
 main.mia-home:not(.deck-open)>.studio{min-height:0!important;height:100%!important}
 }
 </style>
-<meta name="description" content="Découvre Marc, ton assistant personnel. Le moteur vidéo LTX-2.5 Fast est préparé ; la génération reste désactivée en attente de confirmation du coût.">
+<meta name="description" content="Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
 <link rel="canonical" href="https://miauniverse.github.io/">
 <meta property="og:title" content="Marc IA Universe — Marc, assistant personnel et studio vidéo IA">
-<meta property="og:description" content="Découvre Marc, ton assistant personnel. Le moteur vidéo LTX-2.5 Fast est préparé ; la génération reste désactivée en attente de confirmation du coût.">
+<meta property="og:description" content="Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
 <meta property="og:image" content="https://miauniverse.github.io/mia-site-logo.webp">
 <meta name="theme-color" content="#07101f">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Marc IA Universe","url":"https://miauniverse.github.io/","description":"Découvre Marc, ton assistant personnel. Le moteur vidéo LTX-2.5 Fast est préparé ; la génération reste désactivée en attente de confirmation du coût.","inLanguage":"fr-FR"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Marc IA Universe","url":"https://miauniverse.github.io/","description":"Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.","inLanguage":"fr-FR"}</script>
 <style id="mia-neon-ui-inline">
 /* Thème intégré depuis mia-neon-ui.css : pas de requête bloquant l’accueil. */
 /* Identité visuelle commune M’IA : panneaux clairs, fond nuit, accents néon. */
@@ -536,7 +536,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 <meta property="og:site_name" content="Marc IA Universe">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:title" content="Marc IA Universe — Marc, assistant personnel et studio vidéo IA">
-<meta name="twitter:description" content="Découvre Marc, ton assistant personnel. Le moteur vidéo LTX-2.5 Fast est préparé ; la génération reste désactivée en attente de confirmation du coût.">
+<meta name="twitter:description" content="Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
 <meta name="twitter:image" content="https://miauniverse.github.io/mia-site-logo.webp">
 <meta property="al:android:app_name" content="SURVIVOR 2.0">
 <style id="mia-home-nav-fix">
@@ -589,7 +589,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
     <nav class="site-nav" aria-label="Menu principal">
         <a href="index.html" aria-current="page">Accueil</a>
-        <a href="atelier.html">Créer une vidéo</a>
+        <a href="atelier.html">Atelier vidéo en pause</a>
         <a href="outils.html">Outils</a>
         <a href="decouverte.html">Mes créations</a>
         <details class="nav-group"><summary>Infos</summary><div class="nav-menu"><a href="conditions.html">Conditions d’utilisation</a><a href="confidentialite.html">Confidentialité</a></div></details>
@@ -626,7 +626,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          role="group"
          aria-label="Marc en direct">
 
-        <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Ouvrir le studio vidéo">STUDIO IA</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face.webp?v=contour-propre-20261208" alt="Marc, visage personnel stylisé aux yeux marron">
+        <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face.webp?v=contour-propre-20261208" alt="Marc, visage personnel stylisé aux yeux marron">
         <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
         
         <div class="mia-cockpit" aria-hidden="true" hidden>
@@ -714,7 +714,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
                     aujourd’hui ?
                 </p>
 
-                <p class="video-readiness-note"><strong>Moteur vidéo en préparation.</strong> Le studio LTX-2.5 Fast (720p, avec audio) reste désactivé en attente de confirmation du coût. Détails sur <a href="atelier.html">Créer une vidéo</a>. Marc reste disponible comme assistant personnel.</p>
+                <p class="video-readiness-note"><strong>Atelier vidéo en pause.</strong> Tu peux toujours discuter avec Marc ici.</p>
 
 
             </div>
@@ -2847,23 +2847,16 @@ byId("composer").onsubmit = async event => {
 
     if (handleVoiceCommand(question)) return;
 
-    // Une demande explicite est transmise à l'atelier vidéo gratuit, sans clé ni service payant.
+    // L’atelier est en pause : répondre dans la conversation, sans quitter l’accueil.
     const videoRequest = !attachedText && (
         /^(?:(?:marc|mia)[, ]*)?(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+(?:me\s+)?(?:créer|générer|fabriquer|produire|faire|réaliser)\b[\s\S]{0,80}\b(?:vidéo|clip|film)\b/i.test(question) ||
         /\b(?:crée|génère|fabrique|produis|fais|réalise)(?:[\s-]*moi)?\b[\s\S]{0,80}\b(?:vidéo|clip|film)\b/i.test(question)
     );
     if (videoRequest) {
-        try {
-            sessionStorage.setItem("mia-video-request", JSON.stringify({
-                prompt: question,
-                createdAt: Date.now()
-            }));
-        } catch {
-            addMessage("user", question);
-            addMessage("assistant", "Ce navigateur bloque le stockage temporaire nécessaire pour transmettre ta demande à l’atelier vidéo.");
-            return;
-        }
-        window.location.assign("atelier.html");
+        addMessage("user", question);
+        addMessage("assistant", "L’atelier vidéo est en pause. Tu peux continuer à poser tes questions à Marc ici.");
+        status("Atelier vidéo en pause.");
+        if (session) scheduleListening();
         return;
     }
 
