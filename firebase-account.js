@@ -13,40 +13,95 @@ function show(which) {
   login.classList.toggle("hidden", which !== "login");
   verify.classList.toggle("hidden", which !== "verify");
 }
+function errorMessage(error, action = "email") {
+  switch (error?.code) {
+    case "auth/unauthorized-continue-uri":
+    case "auth/invalid-continue-uri":
+      return "Firebase refuse l’adresse de retour. Dans Firebase Console, ajoute miauniverse.github.io aux domaines autorisés, puis réessaie.";
+    case "auth/unauthorized-domain":
+      return "Ce site n’est pas autorisé dans Firebase. Ajoute miauniverse.github.io dans Authentication > Paramètres > Domaines autorisés.";
+    case "auth/too-many-requests":
+      return "Trop de tentatives. Attends un peu avant de réessayer.";
+    case "auth/network-request-failed":
+      return "Connexion réseau impossible. Vérifie Internet puis réessaie.";
+    case "auth/operation-not-allowed":
+      return "La connexion par e-mail est désactivée dans Firebase Authentication.";
+    case "auth/invalid-email":
+      return "Cette adresse e-mail n’est pas valide.";
+    case "auth/weak-password":
+      return "Choisis un mot de passe plus long.";
+    case "auth/email-already-in-use":
+      return "Cette adresse possède déjà un compte. Connecte-toi.";
+    case "auth/invalid-credential":
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+      return "Adresse e-mail ou mot de passe invalide.";
+    default:
+      return action === "verification"
+        ? "Firebase n’a pas pu envoyer le lien. Vérifie les domaines autorisés et réessaie."
+        : "Une erreur est survenue. Réessaie dans un instant.";
+  }
+}
+async function sendVerification(user) {
+  const settings = { url: new URL("index.html", location.href).href };
+  try {
+    await sendEmailVerification(user, settings);
+    return "Lien de confirmation envoyé. Vérifie aussi les courriers indésirables.";
+  } catch (error) {
+    // A GitHub Pages host may be missing from Firebase's authorized domains.
+    // Retry without a continue URL so Firebase's standard action page can handle the link.
+    if (["auth/unauthorized-continue-uri", "auth/invalid-continue-uri"].includes(error?.code)) {
+      await sendEmailVerification(user);
+      return "Lien envoyé via la page de confirmation Firebase. Après validation, reviens sur Mia Universe et vérifie ton adresse.";
+    }
+    throw error;
+  }
+}
 $("show-signup").onclick = () => show("signup");
 $("show-login").onclick = () => show("login");
 
 signup.addEventListener("submit", async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(signup));
-  const email = String(data.email||"").trim();
+  const email = String(data.email || "").trim();
+  status("Création du compte…");
   try {
-    status("Création du compte…");
     const credential = await createUserWithEmailAndPassword(firebaseAuth, email, data.password);
-    await sendEmailVerification(credential.user, {url: location.origin + "/index.html"});
     show("verify");
-    status("Compte créé. Confirme ton adresse pour débloquer la voix de Marc.");
+    status("Compte créé. Envoi du lien de confirmation…");
+    try {
+      status(await sendVerification(credential.user));
+    } catch (error) {
+      status("Compte créé, mais le lien n’a pas été envoyé. " + errorMessage(error, "verification"));
+    }
   } catch (error) {
-    status(error?.code === "auth/email-already-in-use" ? "Cette adresse possède déjà un compte. Connecte-toi." : "Création impossible. Vérifie les champs et réessaie.");
+    status(errorMessage(error, "signup"));
   }
 });
 
 login.addEventListener("submit", async event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(login));
+  status("Connexion…");
+  let user;
   try {
-    status("Connexion…");
-    const credential = await signInWithEmailAndPassword(firebaseAuth, String(data.email||"").trim(), data.password);
-    await reload(credential.user);
-    if (!credential.user.emailVerified) {
-      await sendEmailVerification(credential.user, {url: location.origin + "/index.html"});
-      show("verify");
-      status("Adresse non confirmée. Un nouveau lien vient d’être envoyé.");
+    const credential = await signInWithEmailAndPassword(firebaseAuth, String(data.email || "").trim(), data.password);
+    user = credential.user;
+  } catch (error) {
+    status(errorMessage(error, "login"));
+    return;
+  }
+  try {
+    await reload(user);
+    if (user.emailVerified) {
+      location.href = "index.html";
       return;
     }
-    location.href = "index.html";
-  } catch {
-    status("Adresse e-mail ou mot de passe invalide.");
+    show("verify");
+    status("Adresse non confirmée. Envoi d’un nouveau lien…");
+    status(await sendVerification(user));
+  } catch (error) {
+    status(errorMessage(error, "verification"));
   }
 });
 
@@ -56,26 +111,55 @@ $("reset-password").onclick = async () => {
   try {
     await sendPasswordResetEmail(firebaseAuth, email);
     status("Si un compte correspond à cette adresse, un lien de réinitialisation a été envoyé.");
-  } catch {
-    status("Envoi impossible pour le moment. Réessaie plus tard.");
+  } catch (error) {
+    status(errorMessage(error));
   }
 };
 $("check-verified").onclick = async () => {
   const user = firebaseAuth.currentUser;
   if (!user) return show("login");
-  await reload(user);
-  if (user.emailVerified) location.href = "index.html";
-  else status("L’adresse n’est pas encore confirmée. Ouvre le lien reçu par e-mail.");
+  try {
+    await reload(user);
+    if (user.emailVerified) location.href = "index.html";
+    else status("L’adresse n’est pas encore confirmée. Ouvre le lien reçu, puis réessaie.");
+  } catch (error) {
+    status(errorMessage(error));
+  }
 };
-$("resend-verification").onclick = async () => {
-  try { await sendEmailVerification(firebaseAuth.currentUser, {url: location.origin + "/index.html"}); status("Lien renvoyé."); }
-  catch { status("Impossible de renvoyer le lien pour le moment."); }
+$("resend-verification").onclick = async event => {
+  const button = event.currentTarget;
+  const user = firebaseAuth.currentUser;
+  if (!user) {
+    show("login");
+    status("Reconnecte-toi pour renvoyer le lien de confirmation.");
+    return;
+  }
+  button.disabled = true;
+  status("Envoi du lien…");
+  try {
+    status(await sendVerification(user));
+  } catch (error) {
+    status(errorMessage(error, "verification"));
+  } finally {
+    button.disabled = false;
+  }
 };
-$("verify-signout").onclick = async () => { await signOut(firebaseAuth); show("login"); status(""); };
+$("verify-signout").onclick = async () => {
+  await signOut(firebaseAuth);
+  show("login");
+  status("");
+};
 
 onAuthStateChanged(firebaseAuth, async user => {
   if (!user) return;
-  await reload(user);
-  if (user.emailVerified) { location.href = "index.html"; return; }
-  show("verify");
+  try {
+    await reload(user);
+    if (user.emailVerified) {
+      location.href = "index.html";
+      return;
+    }
+    show("verify");
+  } catch (error) {
+    status(errorMessage(error));
+  }
 });
