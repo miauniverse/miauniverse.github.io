@@ -1,6 +1,6 @@
 import { firebaseAuth } from "./firebase-config.js";
 import {
-  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  GoogleAuthProvider, signInWithPopup, getRedirectResult,
   signInWithEmailAndPassword, linkWithCredential, sendEmailVerification,
   onAuthStateChanged, reload
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
@@ -17,11 +17,13 @@ function errorMessage(error) {
     case "auth/operation-not-allowed":
       return "La connexion Google n’est pas encore activée dans Firebase Authentication.";
     case "auth/unauthorized-domain":
-      return "Ajoute miauniverse.github.io aux domaines autorisés dans Firebase Authentication.";
+      return "Le site actuel n’est pas autorisé pour la connexion Google. Contacte l’équipe d’Interstelliarc.";
     case "auth/too-many-requests":
       return "Google/Firebase bloque temporairement les tentatives. Attends avant de réessayer.";
     case "auth/network-request-failed":
       return "Connexion réseau impossible. Vérifie Internet puis réessaie.";
+    case "auth/popup-blocked":
+      return "Chrome a bloqué la fenêtre Google. Ouvre Interstelliarc directement dans Chrome et réessaie avec le bouton Continuer avec Google.";
     case "auth/popup-closed-by-user":
       return "Connexion Google annulée.";
     case "auth/account-exists-with-different-credential":
@@ -74,21 +76,10 @@ async function startGoogleSignIn() {
   button.disabled = true;
   status("Ouverture de Google…");
   try {
-    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-      await signInWithRedirect(firebaseAuth, googleProvider);
-      return;
-    }
     await handleGoogleResult(await signInWithPopup(firebaseAuth, googleProvider));
   } catch (error) {
     if (error?.code === "auth/account-exists-with-different-credential") {
       showLegacyRecovery(error);
-    } else if (error?.code === "auth/popup-blocked") {
-      try {
-        await signInWithRedirect(firebaseAuth, googleProvider);
-        return;
-      } catch (redirectError) {
-        status(errorMessage(redirectError));
-      }
     } else {
       status(errorMessage(error));
     }
