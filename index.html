@@ -1017,6 +1017,8 @@ let loading = false;
 let busy = false;
 let pending = null;
 let responseTimer, preview = null, spoken = "", streamQueue = [], voiceInterrupted = false;
+let remoteVoiceGenerated = false;
+let remotePrefetchText = "";
 let history = [];
 const memoryKey = "mia.conversation.v1";
 // Visiteur sans historique persistant. Anciennes donnees preservees pour migration future.
@@ -1143,6 +1145,7 @@ function createEngine() {
                 spoken += sentence[0];
                 streamQueue.push(sentence[0].trim());
                 playStream();
+                prefetchNextVoice();
             }
             return;
         }
@@ -1439,6 +1442,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let voiceContext;
 let voiceMeter;
 let sampleBuffer;
+let speakingLevel = 0;
 let lipFrame = 0;
 let lipAmount = 0;
 let lipLast = 0;
@@ -1459,6 +1463,7 @@ function setAvatarMouth(amount) {
 function resetLips() {
     cancelAnimationFrame(lipFrame);
     lipFrame = 0;
+    speakingLevel = 0;
     setAvatarMouth(0);
 }
 function animateAvatar3D() {
@@ -1477,17 +1482,20 @@ function animateLips(utterance, isCurrent = () => currentUtterance === utterance
         }
         if (now - lipLast > 40) {
             lipLast = now;
-            let index = (utterance.miaIndex || 0) + Math.floor((now - (wordTime || voiceStart)) / 85);
-                    const letter = utterance.text[Math.max(0, Math.min(index, utterance.text.length - 1))] || " ";
-            const paused = false;
-            let opening = paused || /[mbp\s.,!?]/i.test(letter) ? 0 : (/[aàâoô]/i.test(letter) ? .75 : .42);
-            if (voiceMeter && voiceContext?.state === "running") {
+            let opening = 0;
+            if (utterance.miaRemote) {
+                opening = speakingLevel;
+            } else if (voiceMeter && voiceContext?.state === "running") {
                 voiceMeter.getByteTimeDomainData(sampleBuffer);
                 let energy = 0;
                 for (const value of sampleBuffer) energy += ((value - 128) / 128) ** 2;
-                opening = paused ? 0 : Math.min(1, Math.sqrt(energy / sampleBuffer.length) * 6);
+                opening = Math.min(1, Math.sqrt(energy / sampleBuffer.length) * 6);
+            } else {
+                const index = (utterance.miaIndex || 0) + Math.floor((now - (wordTime || voiceStart)) / 110);
+                const letter = utterance.text[Math.max(0, Math.min(index, utterance.text.length - 1))] || " ";
+                opening = /[mbp\\s.,!?;:]/i.test(letter) ? 0 : (/[aàâeéèêëiîïoôuùûü]/i.test(letter) ? .55 : .32);
             }
-            setAvatarMouth(reduceMotion.matches ? 0 : opening * (.85 + .15 * Math.sin(now / 75)));
+            setAvatarMouth(reduceMotion.matches ? 0 : opening);
         }
         lipFrame = requestAnimationFrame(tick);
     }
@@ -1611,10 +1619,11 @@ function firstMiaVoiceCut(text) {
 }
 function playStream() {
     if (legacyVoiceBlocked) { streamQueue = []; return; }
-    if (currentUtterance || !streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
+    if (currentUtterance) { prefetchNextVoice(); return; }
+    if (!streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
     const next = streamQueue.shift();
     let cut = next.length;
-    const segmentLimit = browserDialogue ? 260 : 1150;
+    const segmentLimit = browserDialogue ? 280 : 1150;
     if (cut > segmentLimit) {
         const head = next.slice(0, segmentLimit);
         const sentences = [...head.matchAll(/[.!?…](?:[»”"])?(?=\s|$)/g)];
@@ -1627,6 +1636,27 @@ function playStream() {
     }
     if (cut < next.length) streamQueue.unshift(next.slice(cut).trim());
     speak(next.slice(0, cut).trim());
+}
+function nextVoiceSegmentText() {
+    const text = streamQueue[0] || "";
+    if (!text) return "";
+    if (text.length <= 280) return text.trim();
+    const head = text.slice(0, 280);
+    const sentences = [...head.matchAll(/[.!?…](?:[»”"])?(?=\\s|$)/g)];
+    const sentence = sentences.at(-1);
+    let cut = sentence ? sentence.index + sentence[0].length : head.lastIndexOf(" ");
+    if (cut < 1) cut = 280;
+    return text.slice(0, cut).trim();
+}
+function prefetchNextVoice() {
+    if (!browserDialogue || !remoteVoiceGenerated || !streamQueue.length) return;
+    const text = nextVoiceSegmentText();
+    if (!text || text === remotePrefetchText) return;
+    remoteVoiceGenerated = false;
+    remotePrefetchText = text;
+    globalThis.miaMarcVoice?.prefetch?.(text).then(ok => {
+        if (!ok && remotePrefetchText === text) remotePrefetchText = "";
+    }).catch(() => { if (remotePrefetchText === text) remotePrefetchText = ""; });
 }
 function miaLiveCaption(text){const el=document.getElementById("mia-live-subtitles");if(el)el.textContent=String(text||"").trim().slice(0,240)||"Parle à Marc pour commencer…";}
 // Défaut web : la même voix française que la vidéo. Le moteur Android natif reste inchangé.
@@ -2333,12 +2363,17 @@ function speak(content) {
     };
     if (browserDialogue) {
         const remoteVoice = globalThis.miaMarcVoice;
+        remoteVoiceGenerated = false;
         if (!remoteVoice) {
             utterance.miaRemote = true;
             recover("client Marc-Voix indisponible");
         } else {
             utterance.miaRemote = true;
-            remoteVoice.speak(cleanText, {onstart:() => utterance.onstart?.()})
+            remoteVoice.speak(cleanText, {
+                onstart:() => utterance.onstart?.(),
+                onlevel:level => { speakingLevel = level; },
+                onbuffered:() => { remoteVoiceGenerated = true; prefetchNextVoice(); }
+            })
                 .then(() => {
                     if (currentUtterance !== utterance) return;
                     utterance.miaIndex = utterance.text.length;
@@ -3477,7 +3512,19 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     }).catch(()=>{});
     const personalSupport=gltf.scene.getObjectByName('tete_support');
     if(personalSupport&&gltf.scene.getObjectByName('visage_photo_intacte'))personalSupport.visible=false;
-    function updateMiaFace(){let frame=0,now=performance.now();if(root.classList.contains('speaking'))frame=Math.floor(now/150)%2?4:1;else{const blink=now%5200;frame=blink>4580&&blink<4750?2:0;}drawMiaFace(frame);}
+    let mouthSpriteOpen=false;
+    function updateMiaFace(){
+      let frame=0,now=performance.now();
+      if(root.classList.contains('speaking')){
+        const level=lipAmount;
+        if(mouthSpriteOpen ? level < .045 : level > .085) mouthSpriteOpen=!mouthSpriteOpen;
+        frame=mouthSpriteOpen?4:1;
+      } else {
+        mouthSpriteOpen=false;
+        const blink=now%5200;frame=blink>4580&&blink<4750?2:0;
+      }
+      drawMiaFace(frame);
+    }
     renderer.setAnimationLoop(()=>{if(running){mixer.update(animationClock.getDelta());updateMiaFace();renderer.render(scene,camera);}});
     const head={scene,renderer,camera,stop(){running=false;},start(){running=true;},lookAtCamera(){}};
     window.miaTalkingHead=head;
