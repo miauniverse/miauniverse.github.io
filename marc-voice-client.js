@@ -94,7 +94,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   meter.fftSize = 1024;
   meter.connect(context.destination);
   const controller = new AbortController();
-  const session = { context, meter, controller, sources: new Set(), started: false, level: 0, levelRaf: 0, lastLevelAt: 0, onlevel };
+  const session = { context, meter, levelSamples: new Float32Array(meter.fftSize), controller, sources: new Set(), started: false, level: 0, levelRaf: 0, lastLevelAt: 0, onlevel };
   activeSession = session;
   const forwardAbort = () => controller.abort(signal.reason);
   if (signal?.aborted) forwardAbort();
@@ -209,7 +209,7 @@ function sampleVoiceLevel(session, now = performance.now()) {
   if (activeSession !== session || session.stopped || session.context.state !== "running") return;
   if (now - session.lastLevelAt >= 40) {
     session.lastLevelAt = now;
-    const samples = new Float32Array(session.meter.fftSize);
+    const samples = session.levelSamples;
     session.meter.getFloatTimeDomainData(samples);
     let energy = 0;
     for (const value of samples) energy += value * value;
