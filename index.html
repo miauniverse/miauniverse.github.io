@@ -1650,36 +1650,39 @@ function firstMiaVoiceCut(text) {
     const wordBoundary = text.lastIndexOf(" ", 115);
     return wordBoundary >= 64 ? wordBoundary : text.length;
 }
+function splitMarcVoiceSegment(text, segmentLimit) {
+    if (text.length <= segmentLimit && cleanMarcVoiceSegment(text).length <= segmentLimit) return [text.trim(), ""];
+    const head = text.slice(0, segmentLimit);
+    const sentence = [...head.matchAll(/[.!?…](?:[»”"])?(?=\s|$)/g)].at(-1);
+    let cut = sentence ? sentence.index + sentence[0].length : head.lastIndexOf(" ");
+    if (cut < 1) {
+        cut = segmentLimit;
+        if (/[\uD800-\uDBFF]/.test(text.charAt(cut - 1))) cut--;
+    }
+    while (cut > 1 && cleanMarcVoiceSegment(text.slice(0, cut)).length > segmentLimit) {
+        const wordEnd = text.lastIndexOf(" ", cut - 1);
+        cut = wordEnd > 0 ? wordEnd : cut - 1;
+    }
+    if (/[\uD800-\uDBFF]/.test(text.charAt(cut - 1))) cut--;
+    return [text.slice(0, cut).trim(), text.slice(cut).trim()];
+}
+function cleanMarcVoiceSegment(content) {
+    return content
+        .replace(/(\d)\s*\*\s*(?=\d)/g, "$1 fois ")
+        .replace(/[*#`]/g, "")
+        .trim();
+}
 function playStream() {
     if (legacyVoiceBlocked) { streamQueue = []; return; }
     if (currentUtterance) { if (byId("voice").checked && !voiceInterrupted) prefetchNextVoice(); return; }
     if (!streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
-    const next = streamQueue.shift();
-    let cut = next.length;
-    const segmentLimit = browserDialogue ? 280 : 1150;
-    if (cut > segmentLimit) {
-        const head = next.slice(0, segmentLimit);
-        const sentences = [...head.matchAll(/[.!?…](?:[»”"])?(?=\s|$)/g)];
-        const lastSentence = sentences.at(-1);
-        if (lastSentence) cut = lastSentence.index + lastSentence[0].length;
-        else {
-            cut = head.lastIndexOf(" ");
-            if (cut < 1) cut = segmentLimit;
-        }
-    }
-    if (cut < next.length) streamQueue.unshift(next.slice(cut).trim());
-    speak(next.slice(0, cut).trim());
+    const [queued, rest] = splitMarcVoiceSegment(streamQueue.shift(), browserDialogue ? 280 : 1150);
+    if (rest) streamQueue.unshift(rest);
+    speak(queued);
 }
 function nextVoiceSegmentText() {
     const text = streamQueue[0] || "";
-    if (!text) return "";
-    if (text.length <= 280) return text.trim();
-    const head = text.slice(0, 280);
-    const sentences = [...head.matchAll(/[.!?…](?:[»”"])?(?=\\s|$)/g)];
-    const sentence = sentences.at(-1);
-    let cut = sentence ? sentence.index + sentence[0].length : head.lastIndexOf(" ");
-    if (cut < 1) cut = 280;
-    return text.slice(0, cut).trim();
+    return cleanMarcVoiceSegment(splitMarcVoiceSegment(text, 280)[0]);
 }
 function prefetchNextVoice() {
     if (!browserDialogue || !remoteVoiceGenerated || !streamQueue.length) return;
@@ -2221,10 +2224,7 @@ function speak(content) {
     // Do not cancel the speech engine between completed segments.
     if (currentUtterance) return;
     clearTimeout(listenTimer);
-    const cleanText = content
-        .replace(/(\d)\s*\*\s*(?=\d)/g, "$1 fois ")
-        .replace(/[*#`]/g, "")
-        .trim();
+    const cleanText = cleanMarcVoiceSegment(content);
 
     if (!cleanText) {
 
