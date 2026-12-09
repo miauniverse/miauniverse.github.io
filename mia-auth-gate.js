@@ -13,7 +13,7 @@ overlay.innerHTML=`
   <h1 id="mia-gate-title">Bonjour, je suis Mia.</h1>
   <p>Je peux répondre à des questions, aider à écrire et programmer, et rechercher des informations. Pour utiliser ces services, crée un compte ou connecte-toi.</p>
   <details style="margin:18px 0"><summary style="cursor:pointer">Que se passe-t-il après l’inscription ?</summary><p>Tu confirmes ton adresse e-mail pour déverrouiller la voix privée de Marc. Cette version ne conserve pas encore un historique en ligne.</p></details>
-  <details style="margin:18px 0"><summary style="cursor:pointer">Comment créer un compte ?</summary><p>Choisis « Créer un compte », indique ton nom, prénom, pays, e-mail et mot de passe, puis confirme ton adresse.</p></details>
+  <details style="margin:18px 0"><summary style="cursor:pointer">Comment créer un compte ?</summary><p>Choisis « Créer un compte », saisis ton adresse e-mail et un mot de passe, puis confirme ton adresse.</p></details>
   <p id="mia-gate-status" role="status" aria-live="polite"></p>
   <p><a href="compte.html" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#c9a7ff;color:#160c28;font-weight:700;text-decoration:none">Créer un compte / se connecter</a></p>
   <p><a href="conditions.html" style="color:#d8baff">Conditions</a> · <a href="confidentialite.html" style="color:#d8baff">Confidentialité</a></p>
@@ -35,7 +35,7 @@ onIdTokenChanged(firebaseAuth,async user=>{
   if(!user.emailVerified){
     window.miaFirebaseIdToken="";
     overlay.hidden=false;
-    overlay.querySelector("#mia-gate-status").textContent="Confirme ton adresse e-mail pour utiliser les services de Mia.";
+    overlay.querySelector("#mia-gate-status").textContent="Confirme ton adresse e-mail pour déverrouiller la voix de Marc.";
     if(main){main.inert=true;main.setAttribute("aria-hidden","true");}
     accountButton.hidden=true;
     window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:null}}));
