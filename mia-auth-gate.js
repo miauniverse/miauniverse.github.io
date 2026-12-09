@@ -10,7 +10,7 @@ overlay.style.cssText="position:fixed;inset:0;z-index:10000;display:grid;place-i
 overlay.innerHTML=`
  <div style="width:min(100%,620px);padding:clamp(22px,5vw,40px);border:1px solid #5b4b79;border-radius:22px;background:#15131f;box-shadow:0 20px 70px #0009">
   <p style="color:#cfadff;font-weight:700;letter-spacing:.08em">Interstelliarc</p>
-  <h1 id="mia-gate-title">Bonjour, je suis Marc.</h1>
+  <h1 id="mia-gate-title">Bonjour, je suis Marc 2.0.</h1>
   <p>Je peux répondre à des questions, aider à écrire et programmer, et rechercher des informations. Pour utiliser ces services, crée un compte Google ou connecte-toi avec le même compte.</p>
   <details style="margin:18px 0"><summary style="cursor:pointer">Que se passe-t-il après l’inscription ?</summary><p>Google confirme ton adresse pour déverrouiller la voix privée de Marc. Cette version ne conserve pas encore un historique en ligne.</p></details>
   <details style="margin:18px 0"><summary style="cursor:pointer">Comment créer un compte ?</summary><p>Choisis « Continuer avec Google » et autorise Interstelliarc à utiliser ton compte Google.</p></details>
