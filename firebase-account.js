@@ -1,165 +1,154 @@
 import { firebaseAuth } from "./firebase-config.js";
 import {
-  createUserWithEmailAndPassword, sendEmailVerification,
-  signInWithEmailAndPassword, sendPasswordResetEmail,
-  signOut, onAuthStateChanged, reload
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
+  signInWithEmailAndPassword, linkWithCredential, sendEmailVerification,
+  onAuthStateChanged, reload
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 const $ = id => document.getElementById(id);
-const signup = $("signup"), login = $("login"), verify = $("verify");
 const status = message => $("status").textContent = message;
-function show(which) {
-  signup.classList.toggle("hidden", which !== "signup");
-  login.classList.toggle("hidden", which !== "login");
-  verify.classList.toggle("hidden", which !== "verify");
-}
-function errorMessage(error, action = "email") {
+const googleProvider = new GoogleAuthProvider();
+let pendingGoogleCredential = null;
+let pendingGoogleEmail = "";
+
+function errorMessage(error) {
   switch (error?.code) {
-    case "auth/unauthorized-continue-uri":
-    case "auth/invalid-continue-uri":
-      return "Firebase refuse l’adresse de retour. Dans Firebase Console, ajoute miauniverse.github.io aux domaines autorisés, puis réessaie.";
+    case "auth/operation-not-allowed":
+      return "La connexion Google n’est pas encore activée dans Firebase Authentication.";
     case "auth/unauthorized-domain":
-      return "Ce site n’est pas autorisé dans Firebase. Ajoute miauniverse.github.io dans Authentication > Paramètres > Domaines autorisés.";
+      return "Ajoute miauniverse.github.io aux domaines autorisés dans Firebase Authentication.";
     case "auth/too-many-requests":
-      return "Trop de tentatives. Attends un peu avant de réessayer.";
+      return "Google/Firebase bloque temporairement les tentatives. Attends avant de réessayer.";
     case "auth/network-request-failed":
       return "Connexion réseau impossible. Vérifie Internet puis réessaie.";
-    case "auth/operation-not-allowed":
-      return "La connexion par e-mail est désactivée dans Firebase Authentication.";
-    case "auth/invalid-email":
-      return "Cette adresse e-mail n’est pas valide.";
-    case "auth/weak-password":
-      return "Choisis un mot de passe plus long.";
-    case "auth/email-already-in-use":
-      return "Cette adresse possède déjà un compte. Connecte-toi.";
+    case "auth/popup-closed-by-user":
+      return "Connexion Google annulée.";
+    case "auth/account-exists-with-different-credential":
+      return "Cette adresse a déjà un ancien compte. Utilise le formulaire de récupération affiché.";
     case "auth/invalid-credential":
-    case "auth/user-not-found":
     case "auth/wrong-password":
-      return "Adresse e-mail ou mot de passe invalide.";
+    case "auth/user-not-found":
+      return "Le mot de passe de l’ancien compte est incorrect.";
+    case "auth/credential-already-in-use":
+      return "Ce compte Google est déjà lié à un compte Mia différent.";
     default:
-      return action === "verification"
-        ? "Firebase n’a pas pu envoyer le lien. Vérifie les domaines autorisés et réessaie."
-        : "Une erreur est survenue. Réessaie dans un instant.";
+      return "Connexion Google impossible pour le moment. Réessaie dans un instant.";
   }
 }
-async function sendVerification(user) {
-  const settings = { url: new URL("index.html", location.href).href };
-  try {
-    await sendEmailVerification(user, settings);
-    return "Lien de confirmation envoyé. Vérifie aussi les courriers indésirables.";
-  } catch (error) {
-    // A GitHub Pages host may be missing from Firebase's authorized domains.
-    // Retry without a continue URL so Firebase's standard action page can handle the link.
-    if (["auth/unauthorized-continue-uri", "auth/invalid-continue-uri"].includes(error?.code)) {
-      await sendEmailVerification(user);
-      return "Lien envoyé via la page de confirmation Firebase. Après validation, reviens sur Mia Universe et vérifie ton adresse.";
-    }
-    throw error;
-  }
-}
-$("show-signup").onclick = () => show("signup");
-$("show-login").onclick = () => show("login");
 
-signup.addEventListener("submit", async event => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(signup));
-  const email = String(data.email || "").trim();
-  status("Création du compte…");
-  try {
-    const credential = await createUserWithEmailAndPassword(firebaseAuth, email, data.password);
-    show("verify");
-    status("Compte créé. Envoi du lien de confirmation…");
-    try {
-      status(await sendVerification(credential.user));
-    } catch (error) {
-      status("Compte créé, mais le lien n’a pas été envoyé. " + errorMessage(error, "verification"));
-    }
-  } catch (error) {
-    status(errorMessage(error, "signup"));
-  }
-});
-
-login.addEventListener("submit", async event => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(login));
-  status("Connexion…");
-  let user;
-  try {
-    const credential = await signInWithEmailAndPassword(firebaseAuth, String(data.email || "").trim(), data.password);
-    user = credential.user;
-  } catch (error) {
-    status(errorMessage(error, "login"));
+function showLegacyRecovery(error) {
+  pendingGoogleCredential = GoogleAuthProvider.credentialFromError(error);
+  pendingGoogleEmail = error?.customData?.email || "";
+  if (!pendingGoogleCredential || !pendingGoogleEmail) {
+    status(errorMessage(error));
     return;
   }
+  $("legacy-email").value = pendingGoogleEmail;
+  $("legacy-link").classList.remove("hidden");
+  status("Relie une seule fois ton ancien compte à Google pour conserver l’accès.");
+}
+
+async function finishSignIn(user) {
+  await reload(user);
+  if (user.emailVerified) {
+    location.replace("index.html");
+    return;
+  }
+  $("verify").classList.remove("hidden");
+  status("Compte Google reconnu. Firebase demande une confirmation supplémentaire pour cette adresse.");
+}
+
+async function handleGoogleResult(result) {
+  if (!result?.user) return;
+  $("legacy-link").classList.add("hidden");
+  await finishSignIn(result.user);
+}
+
+async function startGoogleSignIn() {
+  if (!$("accept-terms").checked) {
+    status("Accepte les conditions et la politique de confidentialité pour continuer.");
+    return;
+  }
+  const button = $("google-signin");
+  button.disabled = true;
+  status("Ouverture de Google…");
   try {
-    await reload(user);
-    if (user.emailVerified) {
-      location.href = "index.html";
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      await signInWithRedirect(firebaseAuth, googleProvider);
       return;
     }
-    show("verify");
-    status("Adresse non confirmée. Envoi d’un nouveau lien…");
-    status(await sendVerification(user));
+    await handleGoogleResult(await signInWithPopup(firebaseAuth, googleProvider));
   } catch (error) {
-    status(errorMessage(error, "verification"));
-  }
-});
-
-$("reset-password").onclick = async () => {
-  const email = login.elements.email.value.trim();
-  if (!email) return status("Saisis ton adresse e-mail pour recevoir un lien.");
-  try {
-    await sendPasswordResetEmail(firebaseAuth, email);
-    status("Si un compte correspond à cette adresse, un lien de réinitialisation a été envoyé.");
-  } catch (error) {
-    status(errorMessage(error));
-  }
-};
-$("check-verified").onclick = async () => {
-  const user = firebaseAuth.currentUser;
-  if (!user) return show("login");
-  try {
-    await reload(user);
-    if (user.emailVerified) location.href = "index.html";
-    else status("L’adresse n’est pas encore confirmée. Ouvre le lien reçu, puis réessaie.");
-  } catch (error) {
-    status(errorMessage(error));
-  }
-};
-$("resend-verification").onclick = async event => {
-  const button = event.currentTarget;
-  const user = firebaseAuth.currentUser;
-  if (!user) {
-    show("login");
-    status("Reconnecte-toi pour renvoyer le lien de confirmation.");
-    return;
-  }
-  button.disabled = true;
-  status("Envoi du lien…");
-  try {
-    status(await sendVerification(user));
-  } catch (error) {
-    status(errorMessage(error, "verification"));
+    if (error?.code === "auth/account-exists-with-different-credential") {
+      showLegacyRecovery(error);
+    } else if (error?.code === "auth/popup-blocked") {
+      try {
+        await signInWithRedirect(firebaseAuth, googleProvider);
+        return;
+      } catch (redirectError) {
+        status(errorMessage(redirectError));
+      }
+    } else {
+      status(errorMessage(error));
+    }
   } finally {
     button.disabled = false;
   }
-};
-$("verify-signout").onclick = async () => {
-  await signOut(firebaseAuth);
-  show("login");
-  status("");
-};
+}
 
-onAuthStateChanged(firebaseAuth, async user => {
-  if (!user) return;
+$("google-signin").addEventListener("click", startGoogleSignIn);
+
+$("legacy-link").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!pendingGoogleCredential) return status("Relance la connexion Google pour récupérer cet ancien compte.");
+  const email = $("legacy-email").value.trim();
+  const password = $("legacy-password").value;
+  status("Association sécurisée des comptes…");
   try {
-    await reload(user);
-    if (user.emailVerified) {
-      location.href = "index.html";
-      return;
+    const { user } = await signInWithEmailAndPassword(firebaseAuth, email, password);
+    try {
+      const result = await linkWithCredential(user, pendingGoogleCredential);
+      pendingGoogleCredential = null;
+      await finishSignIn(result.user);
+    } catch (error) {
+      if (error?.code === "auth/credential-already-in-use") {
+        const { signInWithCredential } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js");
+        const result = await signInWithCredential(firebaseAuth, pendingGoogleCredential);
+        pendingGoogleCredential = null;
+        await finishSignIn(result.user);
+      } else {
+        status(errorMessage(error));
+      }
     }
-    show("verify");
   } catch (error) {
     status(errorMessage(error));
   }
+});
+
+$("resend-verification").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const user = firebaseAuth.currentUser;
+  if (!user) return status("Reconnecte-toi avec Google avant de demander un lien.");
+  button.disabled = true;
+  try {
+    await sendEmailVerification(user, {url: new URL("index.html", location.href).href});
+    status("Lien Firebase envoyé. Vérifie aussi les courriers indésirables.");
+  } catch (error) {
+    status(errorMessage(error));
+  } finally {
+    button.disabled = false;
+  }
+});
+
+getRedirectResult(firebaseAuth)
+  .then(handleGoogleResult)
+  .catch(error => {
+    if (error?.code === "auth/account-exists-with-different-credential") showLegacyRecovery(error);
+    else status(errorMessage(error));
+  });
+
+onAuthStateChanged(firebaseAuth, user => {
+  if (!user) return;
+  if (user.emailVerified) location.replace("index.html");
+  else $("verify").classList.remove("hidden");
 });
