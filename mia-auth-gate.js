@@ -1,6 +1,5 @@
 import { firebaseAuth } from "./firebase-config.js";
 import { onIdTokenChanged, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { loadConversation, saveConversation, clearConversation } from "./firebase-memory.js";
 
 const main = document.querySelector("main");
 const overlay = document.createElement("section");
@@ -13,7 +12,7 @@ overlay.innerHTML=`
   <p style="color:#cfadff;font-weight:700;letter-spacing:.08em">MIA UNIVERSE</p>
   <h1 id="mia-gate-title">Bonjour, je suis Mia.</h1>
   <p>Je peux répondre à des questions, aider à écrire et programmer, et rechercher des informations. Pour utiliser ces services, crée un compte ou connecte-toi.</p>
-  <details style="margin:18px 0"><summary style="cursor:pointer">Que se passe-t-il après l’inscription ?</summary><p>Tu confirmes ton adresse e-mail. Ton profil et ton historique sont enregistrés dans ton espace Firestore privé associé à ton compte.</p></details>
+  <details style="margin:18px 0"><summary style="cursor:pointer">Que se passe-t-il après l’inscription ?</summary><p>Tu confirmes ton adresse e-mail pour déverrouiller la voix privée de Marc. Cette version ne conserve pas encore un historique en ligne.</p></details>
   <details style="margin:18px 0"><summary style="cursor:pointer">Comment créer un compte ?</summary><p>Choisis « Créer un compte », indique ton nom, prénom, pays, e-mail et mot de passe, puis confirme ton adresse.</p></details>
   <p id="mia-gate-status" role="status" aria-live="polite"></p>
   <p><a href="compte.html" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#c9a7ff;color:#160c28;font-weight:700;text-decoration:none">Créer un compte / se connecter</a></p>
@@ -29,7 +28,6 @@ accountButton.hidden=true;
 accountButton.onclick=async()=>{ await signOut(firebaseAuth); };
 document.body.append(accountButton);
 
-window.miaFirebaseMemory={loadConversation,saveConversation,clearConversation};
 window.miaFirebaseIdToken="";
 onIdTokenChanged(firebaseAuth,async user=>{
   if(!user){ window.miaFirebaseIdToken=""; overlay.hidden=false; if(main){main.inert=true;main.setAttribute("aria-hidden","true");} accountButton.hidden=true; window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:null}})); return; }
