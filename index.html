@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
-<title>Marc IA Universe</title>
+<title>Interstelliarc</title>
 
 <style>
 :root {
@@ -460,12 +460,12 @@ main.mia-home:not(.deck-open)>.studio{min-height:0!important;height:100%!importa
 </style>
 <meta name="description" content="Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
 <link rel="canonical" href="https://miauniverse.github.io/">
-<meta property="og:title" content="Marc IA Universe — Marc, assistant personnel et studio vidéo IA">
+<meta property="og:title" content="Interstelliarc — Marc, assistant personnel et studio vidéo IA">
 <meta property="og:description" content="Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
 <meta property="og:image" content="https://miauniverse.github.io/mia-site-logo.webp">
 <meta name="theme-color" content="#07101f">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Marc IA Universe","url":"https://miauniverse.github.io/","description":"Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.","inLanguage":"fr-FR"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Interstelliarc","url":"https://miauniverse.github.io/","description":"Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.","inLanguage":"fr-FR"}</script>
 <style id="mia-neon-ui-inline">
 /* Thème intégré depuis mia-neon-ui.css : pas de requête bloquant l’accueil. */
 /* Identité visuelle commune M’IA : panneaux clairs, fond nuit, accents néon. */
@@ -533,9 +533,9 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 </style>
 <link rel="icon" href="/mia-site-logo.webp" type="image/webp" sizes="512x512">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Marc IA Universe">
+<meta property="og:site_name" content="Interstelliarc">
 <meta property="og:locale" content="fr_FR">
-<meta name="twitter:title" content="Marc IA Universe — Marc, assistant personnel et studio vidéo IA">
+<meta name="twitter:title" content="Interstelliarc — Marc, assistant personnel et studio vidéo IA">
 <meta name="twitter:description" content="Discute avec Marc, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
 <meta name="twitter:image" content="https://miauniverse.github.io/mia-site-logo.webp">
 <meta property="al:android:app_name" content="SURVIVOR 2.0">
@@ -584,7 +584,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
     <a class="brand" href="index.html">
         <img class="portrait-mark" src="mia-site-logo.webp" alt="">
-        Marc IA<span class="accent"> Universe</span>
+        <span class="accent">Interstelliarc</span>
     </a>
 
     <nav class="site-nav" aria-label="Menu principal">
@@ -598,7 +598,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 </header>
 
 <div class="mia-support-bar"><a href="https://www.paypal.me/MarcMaureau960" target="_blank" rel="noopener noreferrer" aria-label="Donner des croquettes au chat : don facultatif sur PayPal">Donner des croquettes au chat <small class="marc-croquettes-paypal">· PayPal</small></a></div><style>.mia-support-bar{position:fixed;z-index:100;top:76px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}.mia-support-bar a{display:inline-block;pointer-events:auto;background:#e6b9b1;color:#291c24;border-radius:999px;padding:10px 20px;font-weight:750;text-decoration:none;box-shadow:0 5px 20px #0008;white-space:nowrap}@media(max-width:760px){.mia-support-bar{top:56px}.mia-support-bar a{font-size:12px;padding:7px 12px}}</style>
-<div class="bridge-label">Marc IA Universe / PASSERELLE DE COMMANDE · STUDIO CRÉATEURS</div><section id="mia-barge-choice" role="dialog" aria-labelledby="mia-barge-title" hidden>
+<div class="bridge-label">Interstelliarc / PASSERELLE DE COMMANDE · STUDIO CRÉATEURS</div><section id="mia-barge-choice" role="dialog" aria-labelledby="mia-barge-title" hidden>
  <p id="mia-barge-title">Marc est en pause. Quelle réponse veux-tu d’abord ?</p>
  <label for="mia-barge-question">Nouvelle question</label>
  <textarea id="mia-barge-question" rows="2" maxlength="4000"></textarea>
@@ -802,7 +802,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 "use strict";
 
 /* =========================================
-   TIKTAKBOOST — MIA-01
+   Interstelliarc — moteur conversationnel
    Moteur conversationnel Cloudflare
    ========================================= */
 
@@ -829,7 +829,7 @@ function showFiles(connected) {
         : "Marc est hors ligne";
     byId("android-connection-toggle").textContent = networkAllowed ? "Passer hors ligne" : "Se reconnecter";
     byId("avatar").querySelector(".live-pill").textContent = miaConnected && available
-        ? "MARC CONNECTÉ" : "Marc IA Universe";
+        ? "MARC CONNECTÉ" : "Interstelliarc";
 }
 let liveMicWanted = true;
 let liveMicReady = false;
@@ -1338,7 +1338,7 @@ function answerQuestion(question) {
     createEngine();
 
     let instructions =
-        "Tu es Marc, l’assistant IA polyvalent de Marc IA Universe. Si on te demande ton nom, réponds que tu t’appelles Marc. " +
+        "Tu es Marc, l’assistant IA polyvalent d’Interstelliarc. Si on te demande ton nom, réponds que tu t’appelles Marc. " +
         "Tu réponds en français naturel, avec une personnalité chaleureuse, stable, curieuse et attentive. " +
         "Écoute les mots, les hésitations et les émotions exprimées, sans supposer ni diagnostiquer. " +
         "Accueille les sujets sensibles avec respect et nuance, sans jugement ni moquerie. " +
@@ -3860,7 +3860,7 @@ main.mia-home:not(.deck-open) > #avatar::after {
 
 
 <style id="mia-android-full-mobile-shell-20261130">
-/* Coque mobile complète Mia Universe : logo, navigation, scène copilote et conversation. */
+/* Coque mobile complète Interstelliarc : logo, navigation, scène copilote et conversation. */
 html,body{width:100%;min-height:100%;overflow-x:hidden}
 .site-header{
  position:sticky!important;top:0!important;z-index:80!important;
@@ -3962,7 +3962,7 @@ main.mia-home:not(.deck-open)>aside{display:none!important}
 
   <style id="mia-visual-inline">
 /* Copie du thème de l’accueil (mia-universe-visual.css). Intégrée pour éviter une requête bloquant le premier affichage. */
-/* Mia Universe — rafraîchissement visuel inspiré de la maquette forêt/cosmos */
+/* Interstelliarc — rafraîchissement visuel inspiré de la maquette forêt/cosmos */
 :root{
   --mia-night:#07101b;--mia-blue:#101b32;--mia-violet:#bd82ff;
   --mia-cyan:#78e7ef;--mia-gold:#f3d9a1;--mia-paper:#f6f3ff;

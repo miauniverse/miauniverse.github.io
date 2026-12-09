@@ -676,7 +676,7 @@
 
   function saveProject() {
     const project = {
-      app: "Mia Universe Studio",
+      app: "Interstelliarc Studio",
       version: 1,
       aspect: $("output-aspect").value,
       resolution: $("output-resolution").value,
@@ -696,7 +696,7 @@
   async function loadProject(file) {
     try {
       const data = JSON.parse(await file.text());
-      if (data.app !== "Mia Universe Studio" || data.version !== 1 || !Array.isArray(data.scenes)) throw new Error("Fichier projet Mia non reconnu.");
+      if (data.app !== "Interstelliarc Studio" || data.version !== 1 || !Array.isArray(data.scenes)) throw new Error("Fichier projet Mia non reconnu.");
       const byName = new Map();
       sceneList.forEach(scene => { if (scene.fileName) byName.set(scene.fileName, scene); });
       const rebuilt = [];
