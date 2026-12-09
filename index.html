@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
 <style>html.mia-web-first-view main.mia-home:not([data-mia-chat-ready]):not(.deck-open)>#mia-conversation-panel{display:none!important}</style>
-<script>if(!/Mia(?:AndroidApp|NativeVoice|LiveVoice)\//.test(navigator.userAgent))document.documentElement.classList.add('mia-web-first-view');</script>
+<script>if(!/Mia(?:NativeVoice|LiveVoice)\//.test(navigator.userAgent))document.documentElement.classList.add('mia-web-first-view');</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -629,10 +629,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
         <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face.webp?v=contour-propre-20261208" alt="Marc, visage personnel stylisé aux yeux marron">
         <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
         
-        <div class="mia-cockpit" aria-hidden="true" hidden>
-            <div class="mia-cockpit-wheel"></div>
-            <div class="mia-cockpit-console"></div>
-        </div>
+        
         <div id="mia-3d-status" class="mia-3d-status"><span id="mia-3d-status-text" role="status" aria-live="polite">Marc se prépare…</span><progress id="mia-3d-progress" max="100"></progress><span id="mia-3d-percent">Chargement du modèle…</span><div id="mia-load-screen"><span>Chargement de Marc…</span><span id="mia-load-clock" aria-hidden="true">0 s</span></div></div>
     </div>
 
@@ -3201,8 +3198,8 @@ if (!browserDialogue) {
     byId("greeting").textContent = greetingText;
 }
 function greet() {
-    // Sur le site, le micro démarre sans salutation. Garder le comportement des applis existantes.
-    if (greetingAttempted || !(nativeVoice || liveVoice || /MiaAndroidApp\//.test(navigator.userAgent))) return;
+    // Sur le site, le micro démarre sans salutation. Garder le comportement des modes vocaux natifs.
+    if (greetingAttempted || !(nativeVoice || liveVoice)) return;
     greetingAttempted = true;
     speak(greetingText);
 }
@@ -3785,283 +3782,9 @@ main.mia-home:not(.deck-open)>aside{display:none!important}
 </style>
 
 
-<style id="mia-android-home-only-20261130">
-/* Dans l'APK Android : accueil Mia uniquement. Le site web complet reste inchangé. */
-body.mia-android-app .site-header{min-height:0!important;padding:10px 12px!important;display:flex!important;align-items:center!important;justify-content:center!important}
-body.mia-android-app .site-header .brand{margin:0 auto!important;justify-content:center!important}
-body.mia-android-app .site-nav,
-body.mia-android-app .mia-support-bar,
-body.mia-android-app .bridge-label,
-body.mia-android-app main.mia-home>aside,
-body.mia-android-app>footer{display:none!important}
-body.mia-android-app main.mia-home:not(.deck-open){
- display:grid!important;grid-template-columns:minmax(0,1fr)!important;
- grid-template-rows:minmax(190px,40svh) minmax(220px,1fr)!important;
- gap:8px!important;width:100%!important;
- height:calc(100svh - 58px)!important;min-height:420px!important;
- margin:0!important;padding:8px!important;overflow:hidden!important;
-}
-body.mia-android-app main.mia-home:not(.deck-open)>#avatar{
- grid-column:1!important;grid-row:1!important;width:100%!important;
- height:100%!important;min-height:0!important;max-height:none!important;
-}
-body.mia-android-app main.mia-home:not(.deck-open)>.studio{
- grid-column:1!important;grid-row:2!important;display:flex!important;
- width:100%!important;height:100%!important;min-height:0!important;
- max-height:none!important;overflow:hidden!important;
-}
-body.mia-android-app main.mia-home:not(.deck-open)>.studio>#conversation{
- flex:1 1 0!important;min-height:0!important;max-height:none!important;
- overflow-y:auto!important;overscroll-behavior:contain!important;
-}
-body.mia-android-app main.mia-home:not(.deck-open)>.studio>.controls{flex:0 0 auto!important}
-body.mia-android-app main.mia-home:not(.deck-open)>.studio #message{font-size:16px!important}
-@media(max-height:700px){
- body.mia-android-app main.mia-home:not(.deck-open){
-  grid-template-rows:minmax(145px,34svh) minmax(210px,1fr)!important;
-  height:calc(100svh - 54px)!important;
- }
-}
-#avatar .mia-android-portrait[hidden]{display:none}
-body.mia-android-app #avatar .mia-android-portrait{
- display:block;z-index:2;object-position:70% 40%;filter:drop-shadow(0 10px 24px #000b)
-}
-body.mia-android-app #avatar .mia-3d-host{left:10%;width:90%}
-body.mia-android-app #avatar::before{
- background:
-   radial-gradient(ellipse at 68% 61%,#28394a 0 25%,transparent 26%),
-   linear-gradient(106deg,transparent 11%,#0a111d 11.5% 14%,transparent 15%),
-   linear-gradient(180deg,#141f31,#334b64 52%,#1a2636 53%);
-}
-body.mia-android-app #avatar::after{
- height:20%;
- background:linear-gradient(180deg,#80bdd0 0 1px,#202d3b 2px,#0b111c 45%,#111b29);
-}
-body.mia-android-app .studio>.controls{background:#121c2c}
-body.mia-android-app .studio>.bar{border-bottom:1px solid #8ec9ef2e}
-#android-connection:not([hidden]){
- display:flex;align-items:center;justify-content:space-between;gap:8px;
- margin-bottom:5px;font-size:12px;color:#c5dcef;
-}
-#android-connection button{padding:6px 9px;border-radius:8px;font-size:12px}
-#mia-files:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
-#mia-files button{padding:6px 8px;font-size:12px;border-radius:8px}
-#attachment-info{font-size:12px}
-body.mia-android-app {
- color-scheme:dark;
- background:#0a0f18!important;
- color:#f2f6fc;
- font-family:system-ui,sans-serif;
- --mia-surface:#141e2d;
- --mia-line:#2c3d53;
- --mia-accent:#92e7e1;
-}
-body.mia-android-app .site-header {
- background:#101824!important;
- border-bottom:1px solid var(--mia-line)!important;
- box-shadow:none;
-}
-body.mia-android-app .site-header::before{display:none}
-body.mia-android-app .brand .accent{color:var(--mia-accent)}
-body.mia-android-app .brand .portrait-mark{
- border:1px solid #67b7b7;
- background:radial-gradient(circle at 34% 30%,#bbfaf1,#32646f 54%,#142c44 73%);
-}
-body.mia-android-app main.mia-home:not(.deck-open){
- max-width:860px;
- margin-inline:auto!important;
- padding:10px!important;
- gap:10px!important;
- grid-template-rows:minmax(145px,36svh) minmax(250px,1fr)!important;
-}
-body.mia-android-app #avatar .live-pill{
- background:#111e2be8;
- border:1px solid #6faeac70;
- color:#bef3ee;
- font-size:10px;
- letter-spacing:.08em;
-}
-body.mia-android-app #avatar .live-name{display:none}
-body.mia-android-app #avatar .live-subtitles{
- background:#101825e8;
- border-color:#60758d;
- color:#f0f7ff;
-}
-body.mia-android-app .mia-home .studio{
- background:#101824;
- border:1px solid var(--mia-line);
- box-shadow:0 12px 30px #0004;
-}
-body.mia-android-app .studio .bubble{
- background:#1b2a3e;
- color:#eaf1f9;
- border:1px solid #2d435f;
- border-radius:14px 14px 14px 4px;
- overflow-wrap:anywhere;
-}
-body.mia-android-app .studio .bubble.user{
- background:#1f414a;
- border-color:#38616a;
- border-radius:14px 14px 4px 14px;
-}
-body.mia-android-app .studio .bubble strong{color:#b4d7e5}
-body.mia-android-app .studio button,
-body.mia-android-app .studio textarea{
- background:#1a293b;
- color:#edf5fd;
- border:1px solid #3b5068;
- border-radius:10px;
-}
-body.mia-android-app .studio #send{
- background:var(--mia-accent);
- color:#10272d;
- border-color:transparent;
- font-weight:750;
-}
-body.mia-android-app .studio #mic{
- background:#213c51;
- border-color:#507589;
- color:#d5f8fa;
- font-weight:650;
-}
-body.mia-android-app .studio #status{color:#acbed1}
-body.mia-android-app .studio .voice-settings{color:#b7c9dc;margin:3px 0 7px}
-body.mia-android-app .studio input[type=checkbox]{accent-color:var(--mia-accent)}
-body.mia-android-app .studio button:disabled{opacity:.48}
-body.mia-android-app .studio button:focus-visible,
-body.mia-android-app .studio textarea:focus-visible{outline-color:var(--mia-accent)}
-body.mia-android-app:has(#message:focus) main.mia-home:not(.deck-open){
- grid-template-rows:minmax(82px,24svh) minmax(250px,1fr)!important;
-}
-@media (max-height:560px){
- body.mia-android-app main.mia-home:not(.deck-open){
-  grid-template-rows:minmax(72px,19svh) minmax(250px,1fr)!important;
-  padding:5px!important;gap:5px!important;
- }
-}
-/* The Android live view gives Mia and her captions priority over the transcript. */
-body.mia-android-app {
- background:#070a12!important;
- --mia-accent:#91f0e2;
- --mia-line:#2b384d;
-}
-body.mia-android-app .site-header {
- background:#090e18!important;
- min-height:50px!important;
- flex-basis:50px!important;
-}
-body.mia-android-app .site-header .brand{font-size:16px!important;letter-spacing:.13em!important}
-body.mia-android-app main.mia-home:not(.deck-open){
- height:calc(100dvh - 50px)!important;
- min-height:0!important;
- grid-template-rows:minmax(0,1.35fr) minmax(205px,1fr)!important;
- padding:6px 8px 8px!important;
- gap:8px!important;
-}
-body.mia-android-app main.mia-home:not(.deck-open)>#avatar{
- border-radius:20px!important;
- background:#11192a!important;
-}
-body.mia-android-app main.mia-home:not(.deck-open)>#avatar::before{
- border:0;
- background:
-   linear-gradient(72deg,#090e19 0 11%,#293546 11.6%,transparent 13% 89%,#2d384c 90%,#0a0e17 92%),
-   linear-gradient(180deg,#0b0e18 0%,transparent 24%),
-   radial-gradient(ellipse at 18% 68%,#45c7dc66,transparent 33%),
-   radial-gradient(ellipse at 80% 47%,#6e82c66b,transparent 52%),
-   linear-gradient(180deg,#10172a,#283950 64%,#101521 65%);
-}
-body.mia-android-app main.mia-home:not(.deck-open)>#avatar::after{
- height:14%;
- background:linear-gradient(180deg,#70eeeb 0 1px,#142534 2px,#0b121d 31%,#091019);
- clip-path:polygon(0 26%,26% 3%,73% 10%,100% 0,100% 100%,0 100%);
-}
-body.mia-android-app #avatar .mia-cockpit{
- display:block;
- position:absolute;
- inset:0;
- z-index:4;
- pointer-events:none;
- overflow:hidden;
-}
-.mia-cockpit-wheel{
- position:absolute;
- width:32%;
- aspect-ratio:1;
- left:-4%;
- bottom:-12%;
- border:clamp(7px,2.1vw,17px) solid #172231;
- border-radius:50%;
- box-shadow:inset 0 0 0 1px #6f9bb293,0 0 0 1px #020508,0 4px 15px #000b;
- transform:rotate(-13deg) scaleY(.66);
-}
-.mia-cockpit-console{
- position:absolute;
- width:16%;
- height:7%;
- left:30%;
- bottom:0;
- border:1px solid #5ccdcc88;
- border-radius:6px 6px 0 0;
- background:repeating-linear-gradient(90deg,transparent 0 15%,#7cece92b 16% 18%),#0a1726;
- transform:skewX(-11deg);
-}
-body.mia-android-app #avatar .mia-3d-host{left:16%;width:84%}
-body.mia-android-app #avatar .mia-android-portrait{object-fit:cover;object-position:68% 32%;left:17%;width:83%}
-body.mia-android-app #avatar .live-pill{
- background:#151b2ce8;
- border:1px solid #ed829060;
- color:#fbdde4;
-}
-body.mia-android-app #avatar .live-pill::before{
- content:"";
- display:inline-block;
- width:6px;
- height:6px;
- margin-right:6px;
- border-radius:50%;
- background:#f49ca8;
-}
-body.mia-android-app #avatar .live-subtitles{
- left:50%!important;
- right:auto!important;
- transform:translateX(-50%);
- bottom:15%!important;
- width:max-content;
- max-width:94%!important;
- max-height:5.5em!important;
- padding:6px 9px;
- text-align:center;
- font-size:clamp(14px,4vw,20px)!important;
- line-height:1.25;
-}
-body.mia-android-app .mia-home .studio{border-radius:16px!important}
-body.mia-android-app .mia-home .studio>.controls{max-height:70%;overflow:auto}
-body.mia-android-app .studio #mic{width:auto!important;min-height:32px!important;margin:0 6px 5px 0!important;font-size:12px}
-body.mia-android-app .studio #mic[aria-pressed=true]{border-color:#5ac9ba;color:#9cf4e2}
-body.mia-android-app .studio .voice-settings{display:inline-block}
-body.mia-android-app .studio #mia-local-guide{font-size:12px;color:#c1d9e8;margin:0 0 6px}
-body.mia-android-app .studio #mia-local-guide p{margin:4px 0}
-body.mia-android-app:has(#message:focus) main.mia-home:not(.deck-open){
- grid-template-rows:minmax(70px,1fr) minmax(205px,2fr)!important;
-}
-@media (max-height:420px) {
- body.mia-android-app main.mia-home:not(.deck-open){
-  grid-template-rows:minmax(70px,1fr) minmax(175px,2fr)!important;
- }
-}
-</style>
-<style id="mia-essai6-handsfree">body.mia-android-app #mic,body.mia-android-app #android-connection,body.mia-android-app #mia-local-guide,body.mia-android-app .voice-settings{display:none!important}</style>
-<script id="mia-android-app-detection-20261130">
-(function(){
-  if (navigator.userAgent.indexOf("MiaAndroidApp/1.0") !== -1) {
-    document.documentElement.classList.add("mia-android-app");
-    document.addEventListener("DOMContentLoaded",function(){
-      document.body.classList.add("mia-android-app");
-    },{once:true});
-  }
-})();
-</script>
+
+
+
 
   <style id="mia-visual-inline">
 /* Copie du thème de l’accueil (mia-universe-visual.css). Intégrée pour éviter une requête bloquant le premier affichage. */
@@ -4588,22 +4311,21 @@ main.mia-home.chat-hidden:not(.deck-open) #avatar:not(.mia-3d-active) .mia-fallb
 </style>
 <script id="mia-collapsible-conversation-script">
 (()=>{
-  const androidApp=navigator.userAgent.includes("MiaAndroidApp/1.0");
   const main=document.querySelector("main.mia-home");
   const panel=document.getElementById("mia-conversation-panel");
   const toggle=document.getElementById("chat-toggle");
   if(!main||!panel||!toggle)return;
   function setChatHidden(hidden){
     main.classList.toggle("chat-hidden",hidden);
-    const label=androidApp?(hidden?"Ouvrir l’écriture":"Fermer la conversation"):(hidden?"Ouvrir les messages":"Revenir à Marc");
+    const label=hidden?"Ouvrir les messages":"Revenir à Marc";
     toggle.setAttribute("aria-expanded",String(!hidden));
     toggle.setAttribute("aria-label",label);
     toggle.setAttribute("title",label);
-    toggle.querySelector(".chat-toggle-icon").textContent=androidApp?(hidden?"Écrire":"Fermer"):(hidden?"Messages":"×");
+    toggle.querySelector(".chat-toggle-icon").textContent=hidden?"Messages":"×";
     toggle.querySelector(".sr-only").textContent=label;
     if(hidden&&panel.contains(document.activeElement))toggle.focus();
   }
-  setChatHidden(document.documentElement.classList.contains("mia-web-first-view")||androidApp);
+  setChatHidden(document.documentElement.classList.contains("mia-web-first-view"));
   main.dataset.miaChatReady = "true";
   toggle.addEventListener("click",()=>{
     const opening=main.classList.contains("chat-hidden");
@@ -4616,54 +4338,7 @@ main.mia-home.chat-hidden:not(.deck-open) #avatar:not(.mia-3d-active) .mia-fallb
   });
 })();
 </script>
-<style id="mia-android-easy-interface">
-/* Application : Mia reste en plein écran ; l’écriture s’ouvre en volet clair et compact. */
-body.mia-android-app .site-header{height:48px!important;min-height:48px!important;flex:0 0 48px!important;padding:4px 12px!important}
-body.mia-android-app .site-header .brand{font-size:15px!important;letter-spacing:.1em!important}
-body.mia-android-app .site-nav,body.mia-android-app .mia-support-bar,body.mia-android-app>footer{display:none!important}
-body.mia-android-app main.mia-home:not(.deck-open){
- position:relative!important;display:block!important;width:100%!important;max-width:none!important;
- height:calc(100dvh - 48px)!important;min-height:0!important;max-height:none!important;
- margin:0!important;padding:0!important;overflow:hidden!important
-}
-body.mia-android-app main.mia-home:not(.deck-open)>#avatar{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
- min-height:0!important;max-height:none!important;border:0!important;border-radius:0!important
-}
-body.mia-android-app main.mia-home:not(.deck-open)>.studio{
- position:fixed!important;z-index:10000!important;top:56px!important;right:52px!important;
- bottom:max(10px,env(safe-area-inset-bottom))!important;left:auto!important;
- display:flex!important;flex-direction:column!important;width:min(440px,calc(100vw - 62px))!important;
- height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;
- padding:10px!important;overflow:hidden!important;border:1px solid #7188b9!important;
- border-radius:18px!important;background:#10172df5!important;
- box-shadow:0 14px 40px #000b!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
-}
-body.mia-android-app main.mia-home.chat-hidden:not(.deck-open)>.studio{display:none!important}
-body.mia-android-app .mia-home .studio>.bar{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;padding:0 0 8px!important}
-body.mia-android-app .mia-home .studio #reset{display:none!important}
-body.mia-android-app .mia-home .studio #conversation{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow:auto!important;padding:8px!important}
-body.mia-android-app .mia-home .studio>.controls{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;gap:6px!important;max-height:46%!important;overflow:auto!important;padding:4px 0 0!important}
-body.mia-android-app .mia-home .studio #status{margin:0!important;font-size:12px!important}
-body.mia-android-app .mia-home .studio #composer{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:end!important}
-body.mia-android-app .mia-home .studio textarea{min-height:48px!important;max-height:96px!important;padding:12px!important;font-size:16px!important;resize:vertical!important}
-body.mia-android-app .mia-home .studio #send{min-width:64px!important;min-height:48px!important;padding:10px 12px!important}
-body.mia-android-app .mia-home .studio .privacy-note{display:none!important}
-body.mia-android-app main.mia-home #chat-toggle{
- position:fixed!important;z-index:10001!important;top:50%!important;right:0!important;bottom:auto!important;
- transform:translateY(-50%)!important;width:44px!important;min-height:88px!important;padding:9px 6px!important;
- display:grid!important;place-items:center!important;border:1px solid #aeb8ff!important;border-right:0!important;
- border-radius:16px 0 0 16px!important;background:linear-gradient(180deg,#7665dd,#334c78)!important;
- color:#fff!important;font-size:13px!important;font-weight:700!important;box-shadow:0 5px 20px #0009!important;
- writing-mode:vertical-rl!important;letter-spacing:.04em!important
-}
-body.mia-android-app main.mia-home #chat-toggle .chat-toggle-icon{writing-mode:vertical-rl!important}
-@media(max-height:460px){
- body.mia-android-app main.mia-home:not(.deck-open){height:calc(100dvh - 42px)!important}
- body.mia-android-app .site-header{height:42px!important;min-height:42px!important;flex-basis:42px!important}
- body.mia-android-app main.mia-home:not(.deck-open)>.studio{top:48px!important}
-}
-</style>
+
 <style id="mia-web-load-clock-css">
 #mia-load-screen{display:none}
 html.mia-web-first-view body:not(.mia-bubble) #avatar:not(.mia-3d-active):not(.mia-3d-error) #mia-3d-preview{visibility:visible}
