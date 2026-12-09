@@ -626,7 +626,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          role="group"
          aria-label="Marc en direct">
 
-        <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face.webp?v=contour-propre-20261208" alt="Marc, visage personnel stylisé aux yeux marron">
+        <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face-realistic.webp?v=marc-realiste-20261209" alt="Marc, portrait réaliste personnel">
         <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
         
         
@@ -3539,8 +3539,8 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     const faceCanvas=document.createElement('canvas');faceCanvas.width=420;faceCanvas.height=507;const faceContext=faceCanvas.getContext('2d',{alpha:true});
     const faceTexture=new THREE.CanvasTexture(faceCanvas);faceTexture.flipY=false;faceTexture.colorSpace=THREE.SRGBColorSpace;
     let faceSprites=null,lastFaceFrame=-1;
-    function drawMiaFace(frame){if(!faceSprites||frame===lastFaceFrame)return;const col=frame%3,row=Math.floor(frame/3);faceContext.clearRect(0,0,420,507);faceContext.drawImage(faceSprites,col*420,row*507,420,507,0,0,420,507);faceTexture.needsUpdate=true;lastFaceFrame=frame;}
-    const spriteImage=new Image();spriteImage.src='/mia-avatar-expressions.webp?v=contour-propre-20261208';spriteImage.decode().then(()=>{
+    function drawMiaFace(frame){if(!faceSprites||frame===lastFaceFrame)return;const col=frame%3,row=Math.floor(frame/3);faceContext.clearRect(0,0,420,507);const cellW=faceSprites.naturalWidth/3,cellH=faceSprites.naturalHeight/2;faceContext.drawImage(faceSprites,col*cellW,row*cellH,cellW,cellH,0,0,420,507);faceTexture.needsUpdate=true;lastFaceFrame=frame;}
+    const spriteImage=new Image();spriteImage.src='/mia-avatar-expressions-realistic.webp?v=marc-realiste-20261209';spriteImage.decode().then(()=>{
       faceSprites=spriteImage;drawMiaFace(0);
       gltf.scene.traverse(node=>{if(node.isMesh&&node.name==='visage_photo_intacte'&&node.material){
         node.material=node.material.clone();node.material.map=faceTexture;node.material.transparent=true;node.material.needsUpdate=true;
