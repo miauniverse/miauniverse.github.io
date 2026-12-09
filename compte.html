@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compte Mia Universe</title>
+  <link rel="stylesheet" href="ambiance.css">
+  <style>
+    body{min-height:100vh;display:grid;place-items:center;padding:20px;background:#090c14;color:#f7f6fc;font:16px system-ui,sans-serif}
+    main{width:min(100%,520px);padding:clamp(20px,5vw,36px);border:1px solid #48405d;border-radius:22px;background:#14131d;box-shadow:0 20px 70px #0008}
+    h1{margin-top:0}p{line-height:1.55;color:#d4cede}form{display:grid;gap:12px}label{display:grid;gap:6px}input{font:inherit;padding:12px;border:1px solid #665d78;border-radius:10px;background:#0f0e17;color:inherit}button,.button{font:inherit;border:0;border-radius:10px;padding:12px 16px;background:#c9a7ff;color:#160c28;font-weight:700;cursor:pointer}button.secondary{background:#292433;color:#fff;border:1px solid #655b75}.row{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}.notice{min-height:1.5em;color:#e5d7ff}a{color:#d8baff}.check{display:flex;align-items:flex-start;gap:9px}.check input{margin-top:5px}.hidden{display:none!important}.subtle{font-size:.9rem;color:#aaa3b6}
+  </style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Retour à Mia</a></p>
+  <h1>Ton espace Mia</h1>
+  <p>Crée un compte pour utiliser Mia. Ton profil et ton historique sont enregistrés dans ton espace Firestore privé.</p>
+  <div class="row">
+    <button id="show-signup" type="button">Créer un compte</button>
+    <button id="show-login" class="secondary" type="button">Me connecter</button>
+  </div>
+  <form id="signup">
+    <label>Prénom<input name="firstName" autocomplete="given-name" maxlength="80" required></label>
+    <label>Nom<input name="lastName" autocomplete="family-name" maxlength="80" required></label>
+    <label>Pays<input name="country" autocomplete="country-name" maxlength="80" required></label>
+    <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+    <label>Mot de passe<input name="password" type="password" autocomplete="new-password" minlength="12" required><span class="subtle">12 caractères minimum.</span></label>
+    <label class="check"><input name="consent" type="checkbox" required><span>J’accepte les <a href="conditions.html">conditions générales</a> et la <a href="confidentialite.html">politique de confidentialité</a>. Je comprends que mon historique Mia sera conservé dans mon espace de compte et que je pourrai le supprimer.</span></label>
+    <button type="submit">Créer mon compte</button>
+  </form>
+  <form id="login" class="hidden">
+    <label>E-mail<input name="email" type="email" autocomplete="email" required></label>
+    <label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Me connecter</button>
+    <button id="reset-password" class="secondary" type="button">Mot de passe oublié</button>
+  </form>
+  <section id="verify" class="hidden">
+    <h2>Confirme ton adresse e-mail</h2>
+    <p>Ouvre le message envoyé par Firebase, puis reviens ici.</p>
+    <div class="row"><button id="check-verified" type="button">J’ai confirmé</button><button id="resend-verification" class="secondary" type="button">Renvoyer le lien</button></div>
+    <button id="verify-signout" class="secondary" type="button">Changer de compte</button>
+  </section>
+  <p id="status" class="notice" role="status" aria-live="polite"></p>
+</main>
+<script type="module" src="firebase-account.js"></script>
+</body>
+</html>
