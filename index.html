@@ -2850,7 +2850,8 @@ byId("composer").onsubmit = async event => {
         }
         return;
     }
-    if (busy || listening || voiceChoice) return;
+    if (listening || voiceChoice) return;
+    if (busy) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
     webDraftNeedsConfirmation=false;
     if(browserDialogue)refresh();
     if (liveVoice && (!networkAllowed || !navigator.onLine)) {
