@@ -627,7 +627,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          aria-label="Marc en direct">
 
         <div class="live-top"><span class="live-pill">MARC EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face-realistic.webp?v=marc-realiste-20261209" alt="Marc, portrait réaliste personnel">
-        <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
+        <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><img id="marc-siamois" src="./marc-siamois.svg" width="146" height="164" alt="Le chat siamois de Marc" hidden><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc pour commencer…</div>
         
         
         <div id="mia-3d-status" class="mia-3d-status"><span id="mia-3d-status-text" role="status" aria-live="polite">Marc se prépare…</span><progress id="mia-3d-progress" max="100"></progress><span id="mia-3d-percent">Chargement du modèle…</span><div id="mia-load-screen"><span>Chargement de Marc…</span><span id="mia-load-clock" aria-hidden="true">0 s</span></div></div>
@@ -1054,6 +1054,7 @@ let wordTime = 0;
 let voiceStart = 0;
 let lastHeard = -Infinity;
 let currentUtterance = null;
+let marcCatController = null;
 
 const SILENCE_DELAY = 1500;
 const RESTART_DELAY = 300;
@@ -1675,6 +1676,7 @@ function cleanMarcVoiceSegment(content) {
 function playStream() {
     if (legacyVoiceBlocked) { streamQueue = []; return; }
     if (currentUtterance) { if (byId("voice").checked && !voiceInterrupted) prefetchNextVoice(); return; }
+    if (marcCatController?.between(true)) return;
     if (!streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
     const [queued, rest] = splitMarcVoiceSegment(streamQueue.shift(), browserDialogue ? 280 : 1150);
     if (rest) streamQueue.unshift(rest);
@@ -2178,6 +2180,7 @@ function markMiaVoiceEnded(utterance) {
 }
 function silenceMia(keepBarge = false) {
     if (browserDialogue && currentUtterance && byId("avatar").classList.contains("speaking")) markMiaVoiceEnded(currentUtterance);
+    marcCatController?.cancel();
     if (!keepBarge) closeBargeRecognition();
  clearInterval(miaSpeechWatchdog); clearTimeout(miaSpeechTimer); miaSpeechRetry = 0;
  remoteVoiceGenerated = false; remotePrefetchText = "";
@@ -2209,7 +2212,7 @@ function chooseMiaFrenchVoice() {
 }
 if (!browserDialogue) globalThis.speechSynthesis?.getVoices();
 
-function speak(content) {
+function speak(content, sceneCue = null) {
     if (legacyVoiceBlocked || visualMiaBubble) return;
     if (
         (!nativeVoice && !globalThis.speechSynthesis && !canUseLocalVoice && !(browserDialogue && globalThis.miaMarcVoice)) ||
@@ -2241,7 +2244,7 @@ function speak(content) {
     utterance.rate = 0.96;
     utterance.pitch = 1.0;
     utterance.volume = 1;
-    utterance.miaReply = browserDialogue ? spokenReply : null;
+    utterance.miaReply = !sceneCue && browserDialogue ? spokenReply : null;
     utterance.miaTranscriptFragment = content;
 
     currentUtterance = utterance;
@@ -2298,6 +2301,8 @@ function speak(content) {
         miaSpeechRetry = 0;
         byId("avatar").classList.remove("speaking");
         resetLips();
+        if (sceneCue?.end?.(true)) return;
+        if (!sceneCue && marcCatController?.between(true)) return;
         if (streamQueue.length && !voiceInterrupted) { miaSpeechTimer = setTimeout(playStream, 100); return; }
         if (!voiceChoice && finishCatalogReply()) return;
         reportAvailability();
@@ -2314,6 +2319,12 @@ function speak(content) {
         byId("mia-voice-stop-compact").hidden = true;
         byId("avatar").classList.remove("speaking");
         resetLips();
+        if (sceneCue) {
+            sceneCue.end?.(false);
+            if (streamQueue.length&&!voiceInterrupted){miaSpeechTimer=setTimeout(playStream,100);return;}
+            if(!busy)scheduleListening();
+            return;
+        }
         if (!utterance.miaRemote && !voiceInterrupted && byId("voice").checked && error !== "not-allowed" && miaSpeechRetry < 2) {
             miaSpeechRetry++;
             const offset = Math.max(0, utterance.miaIndex || 0);
@@ -2383,7 +2394,8 @@ function speak(content) {
             remoteVoice.speak(cleanText, {
                 onstart:() => utterance.onstart?.(),
                 onlevel:level => { speakingLevel = level; },
-                onbuffered:() => { remoteVoiceGenerated = true; prefetchNextVoice(); }
+                style:sceneCue?.style,
+                onbuffered:() => { if (!sceneCue){remoteVoiceGenerated = true; prefetchNextVoice();} }
             })
                 .then(() => {
                     if (currentUtterance !== utterance) return;
@@ -3380,6 +3392,79 @@ function closeDeck(){window.location.assign("index.html");}
 byId("deck-close").onclick=closeDeck;
 const initialDeck=new URLSearchParams(location.search).get("module");
 if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(initialDeck);
+/* Le siamois : un gag par heure, jamais de réponse conversationnelle perdue. */
+if (browserDialogue && !nativeVoice && !visualMiaBubble) {
+  marcCatController=(() => {
+    const avatar=byId('avatar'), pet=byId('marc-siamois');
+    if(!avatar||!pet)return null;
+    const HOUR=3600000, KEY='marc-siamois-next-v1';
+    const SCOLD='Ta gueule !', APOLOGY='Excusez-moi, je suis désolé. Je me suis énervé, je suis pas contre vous. C’est le chat, il voulait ses croquettes.';
+    let due=Date.now()+HOUR, phase='', audio=null, clip=null, timer=0, generation=0, oldTurn=0;
+    try {
+      const n=Number(sessionStorage.getItem(KEY));
+      if(n>0&&n<=due)due=n;
+      sessionStorage.setItem(KEY,String(due));
+    } catch {}
+    const enabled=()=>!legacyVoiceBlocked&&byId('voice').checked&&typeof globalThis.miaFirebaseIdToken==='string'&&Boolean(globalThis.miaFirebaseIdToken&&globalThis.miaMarcVoice&&globalThis.miaTalkingHead);
+    const visible=()=>document.visibilityState==='visible'&&!document.querySelector('#mia-donation-overlay:not([hidden]), #mia-dialog[open]');
+    function cancel(){
+      generation++;phase='';delete avatar.dataset.catLook;
+      pet.classList.remove('miaule');
+      if(audio){try{audio.stop();}catch{}audio=null;}
+    }
+    function finish(ok){
+      if(!ok||turnVersion!==oldTurn||!enabled()){cancel();return false;}
+      if(phase==='scold'){
+        phase='apology';delete avatar.dataset.catLook;
+        speak(APOLOGY,{style:'calme',end:finish});
+        return Boolean(currentUtterance);
+      }
+      cancel();
+      return false;
+    }
+    function between(inReply=false){
+      if(phase!=='waiting'||currentUtterance)return false;
+      if(!enabled()||!visible()||turnVersion!==oldTurn||voiceInterrupted){cancel();return false;}
+      if((busy&&!inReply&&!streamQueue.length)||performance.now()-lastHeard<1600||byId('message').value.trim())return false;
+      phase='scold';avatar.dataset.catLook='left';
+      speak(SCOLD,{style:'agace',end:finish});
+      if(!currentUtterance){cancel();return false;}
+      return true;
+    }
+    async function tick(){
+      if(phase==='waiting'){between();return;}
+      if(phase||Date.now()<due||!enabled()||!visible()||!voiceContext||voiceContext.state!=='running')return;
+      if(performance.now()-lastHeard<1600||byId('message').value.trim()||voiceInterrupted)return;
+      phase='meow';oldTurn=turnVersion;const ticket=++generation;
+      // Let the cat interrupt an ongoing answer, but keep the queued words.
+      try{
+        clip??=await fetch('./marc-siamois-miaulement.mp3',{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('miaulement');return r.arrayBuffer();}).then(a=>voiceContext.decodeAudioData(a));
+        if(ticket!==generation||!enabled()||!visible()||oldTurn!==turnVersion){cancel();return;}
+        due=Date.now()+HOUR;try{sessionStorage.setItem(KEY,String(due));}catch{}
+        pet.classList.add('miaule');avatar.dataset.catLook='left';
+        audio=voiceContext.createBufferSource();
+        audio.buffer=clip;
+        const gain=voiceContext.createGain();gain.gain.value=.64;audio.connect(gain);gain.connect(voiceContext.destination);
+        const source=audio;
+        source.onended=()=>{
+          try{source.disconnect();gain.disconnect();}catch{}
+          if(ticket!==generation)return;
+          audio=null;pet.classList.remove('miaule');phase='waiting';
+          between();
+        };
+        source.start();
+      } catch {
+        if(ticket===generation){cancel();due=Date.now()+HOUR;}
+      }
+    }
+    pet.hidden=false;
+    const run=()=>{void tick().finally(()=>{timer=setTimeout(run,phase==='waiting'?1000:5000);});};
+    timer=setTimeout(run,5000);
+    window.addEventListener('pagehide',()=>{clearTimeout(timer);cancel();},{once:true});
+    return {between,cancel};
+  })();
+}
+
 </script>
 
 <style>
@@ -3549,6 +3634,7 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
     gltf.scene.traverse(n=>{if(n.morphTargetDictionary) shapes.push(n);});
     const set=(name,value)=>{for(const n of shapes){const i=n.morphTargetDictionary[name];if(i!==undefined)n.morphTargetInfluences[i]=value;}};
     const reduceAvatarMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    let catAim=0;
     renderer.setAnimationLoop(time=>{
       if(!running)return;
       const talk=root.classList.contains('speaking');
@@ -3559,7 +3645,9 @@ setTimeout(()=>{if(nativeVoice||document.hidden||!document.getElementById('mia-d
       set('smile',talk?.08:.04);
       const pose=marcPose(time,talk,reduceAvatarMotion.matches,view);
       if(torso){torso.rotation.y=pose.bodyTurn;torso.rotation.z=pose.bodyTilt;torso.position.y=pose.breathe;}
-      if(rig){rig.rotation.y=pose.headTurn;rig.rotation.x=pose.headNod;}
+      const catTarget=(!reduceAvatarMotion.matches&&root.dataset.catLook==='left')?-.26:0;
+      catAim+=(catTarget-catAim)*.075;
+      if(rig){rig.rotation.y=pose.headTurn+catAim;rig.rotation.x=pose.headNod-.30*catAim;}
 
       renderer.render(scene,camera);
     });
@@ -4499,7 +4587,14 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
   body>footer.site-legal-footer a{color:#c6e4ff!important;text-decoration:underline!important}
 }
 </style>
-<script type="module" src="marc-voice-client.js?v=marc-unlock-20261209c"></script>
+<script type="module" src="marc-voice-client-siamois.js?v=20261209a"></script>
 <script type="module" src="mia-auth-gate.js?v=marc-auth-3"></script>
-<aside id="marc-trial-toolbar" aria-label="Comparer les versions" style="position:fixed;z-index:250;left:.45rem;bottom:max(.45rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:calc(100vw - .9rem);padding:.38rem .55rem;border:1px solid #7594a6;border-radius:.75rem;background:#10202c;color:#fff;font:600 13px/1.35 system-ui"><span>Essai 3D · V4.4</span><a id="trial-original" href="?marc=original" style="color:#e2f0ff;padding:.25rem">Original</a><a id="trial-compact" href="?marc=compact" style="color:#e2f0ff;padding:.25rem">Compact</a><a href="/" style="color:#e2f0ff;padding:.25rem">Accueil</a></aside><script>document.getElementById(new URLSearchParams(location.search).get('marc')==='original'?'trial-original':'trial-compact').setAttribute('aria-current','page');</script><style>#marc-trial-toolbar a[aria-current=page]{background:#325574;border-radius:.35rem}body:has(#mia-dialog:modal) #marc-trial-toolbar{display:none!important}</style><style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style></body>
+<aside id="marc-trial-toolbar" aria-label="Comparer les versions" style="position:fixed;z-index:250;left:.45rem;bottom:max(.45rem,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;max-width:calc(100vw - .9rem);padding:.38rem .55rem;border:1px solid #7594a6;border-radius:.75rem;background:#10202c;color:#fff;font:600 13px/1.35 system-ui"><span>Essai 3D · V4.4</span><a id="trial-original" href="?marc=original" style="color:#e2f0ff;padding:.25rem">Original</a><a id="trial-compact" href="?marc=compact" style="color:#e2f0ff;padding:.25rem">Compact</a><a href="/" style="color:#e2f0ff;padding:.25rem">Accueil</a></aside><script>document.getElementById(new URLSearchParams(location.search).get('marc')==='original'?'trial-original':'trial-compact').setAttribute('aria-current','page');</script><style>#marc-trial-toolbar a[aria-current=page]{background:#325574;border-radius:.35rem}body:has(#mia-dialog:modal) #marc-trial-toolbar{display:none!important}</style><style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style><style id="marc-siamois-scene">
+#marc-siamois{position:absolute;left:clamp(16px,13vw,230px);bottom:3.2rem;width:clamp(80px,11vw,138px);height:auto;z-index:4;pointer-events:none;transform-origin:50% 95%;filter:drop-shadow(0 6px 9px #0009)}
+#marc-siamois[hidden]{display:none}
+#marc-siamois.miaule{animation:marcSiamoisAppelle .53s ease-in-out 3}
+@keyframes marcSiamoisAppelle{30%{transform:translateY(-3px) rotate(4deg) scale(1.05,1.02)}66%{transform:rotate(-3deg)}}
+@media(max-width:760px){#marc-siamois{left:.35rem;bottom:3.1rem;width:70px}}
+@media(prefers-reduced-motion:reduce){#marc-siamois.miaule{animation:none}}
+</style></body>
 </html>
