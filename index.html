@@ -1539,7 +1539,7 @@ function animateLips(utterance, isCurrent = () => currentUtterance === utterance
                 const letter = utterance.text[Math.max(0, Math.min(index, utterance.text.length - 1))] || " ";
                 opening = /[mbp\\s.,!?;:]/i.test(letter) ? 0 : (/[aàâeéèêëiîïoôuùûü]/i.test(letter) ? .55 : .32);
             }
-            setAvatarMouth(reduceMotion.matches ? 0 : opening);
+            setAvatarMouth(reduceMotion.matches && !window.miaTalkingHead?.audioDrivenMouth ? 0 : opening);
         }
         lipFrame = requestAnimationFrame(tick);
     }
@@ -3634,15 +3634,17 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
       }
       if(embeddedSpeechOn) talkingMixer.update(delta);
       if(audioRig){
-        if(talk&&embeddedSpeechOn){
-          const gate=Math.max(0,(audioOpening-.055)/.945);
-          animatedJaw.copy(jawRest).slerp(jaw.quaternion,gate);
-          restingJaw.copy(jawRest).slerp(nativeJawOpen,gate*.45);
-          if(jawRest.angleTo(animatedJaw)<jawRest.angleTo(restingJaw)) animatedJaw.copy(restingJaw);
-          jaw.quaternion.copy(animatedJaw);
+        if(talk){
+          const gate=Math.sqrt(Math.max(0,(audioOpening-.025)/.975));
+          restingJaw.copy(jawRest).slerp(nativeJawOpen,gate*(embeddedSpeechOn?.62:1));
+          if(embeddedSpeechOn){
+            animatedJaw.copy(jawRest).slerp(jaw.quaternion,gate);
+            if(jawRest.angleTo(animatedJaw)<jawRest.angleTo(restingJaw)) animatedJaw.copy(restingJaw);
+            jaw.quaternion.copy(animatedJaw);
+          }else jaw.quaternion.copy(restingJaw);
           for(const node of shapes) for(const name of nativeLips){
             const i=node.morphTargetDictionary[name];
-            if(i!==undefined) node.morphTargetInfluences[i]*=gate;
+            if(i!==undefined) node.morphTargetInfluences[i]=embeddedSpeechOn?node.morphTargetInfluences[i]*gate:0;
           }
         }else{
           jaw.quaternion.copy(jawRest);
@@ -3665,7 +3667,7 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
 
       renderer.render(scene,camera);
     });
-    const head={scene,renderer,camera,usesEmbeddedSpeechAnimation:hasEmbeddedSpeechAnimation&&!audioRig,stop(){running=false;},start(){running=true;},lookAtCamera(){},setMouth(amount){
+    const head={scene,renderer,camera,usesEmbeddedSpeechAnimation:hasEmbeddedSpeechAnimation&&!audioRig,audioDrivenMouth:audioRig,stop(){running=false;},start(){running=true;},lookAtCamera(){},setMouth(amount){
       if(!jaw) return;
       if(audioRig){audioOpening=Math.min(1,Math.max(0,Number(amount)||0));return;}
       jaw.quaternion.copy(jawRest);
