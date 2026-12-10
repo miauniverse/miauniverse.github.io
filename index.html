@@ -3572,7 +3572,11 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     const rig=gltf.scene.getObjectByName('Tete_Marc_Pivot')||gltf.scene.getObjectByName('Tête');
     const torso=gltf.scene.getObjectByName('Buste_Marc')||gltf.scene.getObjectByName('Buste');
     const jaw=gltf.scene.getObjectByName('Mâchoire');
+    const eyeLeft=gltf.scene.getObjectByName('Œil.L');
+    const eyeRight=gltf.scene.getObjectByName('Œil.R');
     const jawRest=jaw?.quaternion.clone();
+    const eyeLeftRest=eyeLeft?.quaternion.clone();
+    const eyeRightRest=eyeRight?.quaternion.clone();
     const profile=new URLSearchParams(location.search).get('profil');
     const view=profile==='gauche' ? -.57 : profile==='droite' ? .57 : 0;
     function marcPose(time,state,reduced,view=0){
@@ -3590,6 +3594,13 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     gltf.scene.traverse(n=>{if(n.morphTargetDictionary) shapes.push(n);});
     const set=(name,value)=>{for(const n of shapes){const i=n.morphTargetDictionary[name];if(i!==undefined)n.morphTargetInfluences[i]=value;}};
     const reduceAvatarMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    const eyePoseEuler=new THREE.Euler(0,0,0,'YXZ');
+    const eyePoseQuaternion=new THREE.Quaternion();
+    const aimEye=(eye,rest,yaw,pitch)=>{
+      if(!eye||!rest)return;
+      eyePoseEuler.set(pitch,yaw,0,'YXZ');
+      eye.quaternion.copy(rest).multiply(eyePoseQuaternion.setFromEuler(eyePoseEuler));
+    };
     const talkingMixer=gltf.animations?.length?new THREE.AnimationMixer(gltf.scene):null;
     const talkingActions=talkingMixer?gltf.animations.map(clip=>talkingMixer.clipAction(clip)):[];
     let embeddedSpeechOn=false;
@@ -3613,9 +3624,14 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
       set('blink',reduceAvatarMotion.matches?0:blink);
       set('attention',root.dataset.state==='listening'?.15:.04);
       set('smile',talk?.08:.04);
-      const pose=marcPose(time,talk?'speaking':String(root.dataset.state||'').toLowerCase(),reduceAvatarMotion.matches,view);
+      const state=talk?'speaking':String(root.dataset.state||'').toLowerCase();
+      const pose=marcPose(time,state,reduceAvatarMotion.matches,view);
       if(torso){torso.rotation.y=pose.bodyTurn;torso.rotation.z=pose.bodyTilt;torso.position.y=pose.breathe;}
       if(rig){rig.rotation.y=pose.headTurn;rig.rotation.x=pose.headNod;}
+      const gazeYaw=reduceAvatarMotion.matches?0:Math.sin(time/3900)*.04+(talk?Math.sin(time/1250)*.01:0);
+      const gazePitch=reduceAvatarMotion.matches?0:(state==='listening'?.018:0)+Math.sin(time/3100)*.014;
+      aimEye(eyeLeft,eyeLeftRest,gazeYaw,gazePitch);
+      aimEye(eyeRight,eyeRightRest,gazeYaw,gazePitch);
 
       renderer.render(scene,camera);
     });
