@@ -599,7 +599,6 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
 </header>
 
-<div class="mia-support-bar"><a href="https://www.paypal.me/MarcMaureau960" target="_blank" rel="noopener noreferrer" aria-label="Donner des croquettes au chat : don facultatif sur PayPal">Donner des croquettes au chat <small class="marc-croquettes-paypal">· PayPal</small></a></div><style>.mia-support-bar{position:fixed;z-index:100;top:76px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}.mia-support-bar a{display:inline-block;pointer-events:auto;background:#e6b9b1;color:#291c24;border-radius:999px;padding:10px 20px;font-weight:750;text-decoration:none;box-shadow:0 5px 20px #0008;white-space:nowrap}@media(max-width:760px){.mia-support-bar{top:56px}.mia-support-bar a{font-size:12px;padding:7px 12px}}</style>
 <div class="bridge-label">Interstelliarc / PASSERELLE DE COMMANDE · STUDIO CRÉATEURS</div><section id="mia-barge-choice" role="dialog" aria-labelledby="mia-barge-title" hidden>
  <p id="mia-barge-title">Marc 2.0 est en pause. Quelle réponse veux-tu d’abord ?</p>
  <label for="mia-barge-question">Nouvelle question</label>
@@ -708,10 +707,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
                 <h2 id="mia-welcome-heading">Parle ou écris à Marc 2.0</h2>
 
-                <p id="greeting">
-                    Qu’est-ce que je peux faire pour toi
-                    aujourd’hui ?
-                </p>
+                <p id="greeting" hidden></p>
 
                 <p class="video-readiness-note"><strong>Atelier vidéo en pause.</strong> Tu peux toujours discuter avec Marc 2.0 ici.</p>
 
@@ -3280,6 +3276,7 @@ const greetingText = liveVoice ? "Bonjour, que puis-je faire pour toi aujourd’
 if (!browserDialogue) {
     byId("mia-welcome-heading").textContent = "Bonjour !";
     byId("greeting").textContent = greetingText;
+    byId("greeting").hidden = false;
 }
 function greet() {
     // Sur le site, le micro démarre sans salutation. Garder le comportement des modes vocaux natifs.
@@ -3572,8 +3569,9 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     const rig=gltf.scene.getObjectByName('Tete_Marc_Pivot')||gltf.scene.getObjectByName('Tête');
     const torso=gltf.scene.getObjectByName('Buste_Marc')||gltf.scene.getObjectByName('Buste');
     const jaw=gltf.scene.getObjectByName('Mâchoire');
-    const eyeLeft=gltf.scene.getObjectByName('Œil.L');
-    const eyeRight=gltf.scene.getObjectByName('Œil.R');
+    const eyeBone=name=>gltf.scene.getObjectByName(name)||gltf.scene.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
+    const eyeLeft=eyeBone('Œil.L');
+    const eyeRight=eyeBone('Œil.R');
     const jawRest=jaw?.quaternion.clone();
     const eyeLeftRest=eyeLeft?.quaternion.clone();
     const eyeRightRest=eyeRight?.quaternion.clone();
@@ -4612,7 +4610,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 </style>
 <script type="module" src="marc-voice-client-siamois.js?v=20261209b"></script>
 <script type="module" src="mia-auth-gate.js?v=google-auth-4"></script>
-<style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style><style>.marc-croquettes-paypal{opacity:.94;font-size:.81em}</style>
+<style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style>
 <style id="marc-portrait-photo-preview">
 #avatar.marc-photo-preview .mia-3d-host{visibility:hidden!important}
 #avatar .marc-photo-stage{position:absolute;inset:0;pointer-events:none;z-index:2;display:grid;place-items:end center;background:#192424}
