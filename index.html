@@ -628,7 +628,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          role="group"
          aria-label="Marc 2.0 en direct">
 
-        <div class="live-top"><span class="live-pill">MARC 2.0 EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div><img id="mia-3d-preview" class="mia-3d-preview" src="/mia-avatar-face-realistic.webp?v=marc-realiste-20261209" alt="Marc 2.0, portrait réaliste personnel">
+        <div class="live-top"><span class="live-pill">MARC 2.0 EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div>
         <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc 2.0 pour commencer…</div>
         
         
@@ -692,8 +692,8 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
             </button>
 
             <label class="voice">
-                <input type="checkbox" id="voice" disabled>
-                <span id="marc-voice-label">Voix de Marc en préparation</span>
+                <input type="checkbox" id="voice" checked disabled>
+                <span id="marc-voice-label">Voix française de synthèse</span>
             </label>
 
         </div>
@@ -1834,10 +1834,10 @@ const voiceCatalog = [];
 const voiceBacklog = [];
 const browserDialogue = !/Mia(?:AndroidApp|NativeVoice|LiveVoice)\//.test(navigator.userAgent);
 // Sur le site public, aucune voix secondaire n’est autorisée.
-let legacyVoiceBlocked = browserDialogue;
+let legacyVoiceBlocked = false;
 if (!legacyVoiceBlocked) {
     byId("voice").checked = true;
-    byId("marc-voice-label").textContent = "Voix de Marc";
+    byId("marc-voice-label").textContent = "Voix française de synthèse";
 }
 let webAuthUid=null;
 const pendingWebSearches=new Set();
@@ -1866,10 +1866,10 @@ window.addEventListener("mia-auth-ready", event => {
     const nextUid=String(event.detail?.user?.uid||"")||null;
     const connected=Boolean(nextUid);
     if(webAuthUid!==nextUid){webAuthUid=nextUid;clearBrowserConversationForAccountChange();}
-    legacyVoiceBlocked = !connected;
+    legacyVoiceBlocked = false;
     if (connected) {
         byId("voice").checked = true;
-        byId("marc-voice-label").textContent = "Voix de Marc";
+        byId("marc-voice-label").textContent = "Voix française de synthèse";
     }
     refresh();
     reportAvailability();
