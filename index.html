@@ -1510,6 +1510,7 @@ function resetLips() {
     cancelAnimationFrame(lipFrame);
     lipFrame = 0;
     speakingLevel = 0;
+    if (window.miaTalkingHead?.usesEmbeddedSpeechAnimation) return;
     setAvatarMouth(0);
 }
 function animateAvatar3D() {
@@ -1520,6 +1521,7 @@ function animateAvatar3D() {
     }
 }
 function animateLips(utterance, isCurrent = () => currentUtterance === utterance) {
+    if (window.miaTalkingHead?.usesEmbeddedSpeechAnimation) return;
     resetLips();
     function tick(now) {
         if (!isCurrent() || !byId("avatar").classList.contains("speaking")) {
@@ -3567,41 +3569,57 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*(tripoPreview?1.13:.91),.05);const look=focus.clone();look.y=bounds.max.y-span*(tripoPreview?.43:.40);const profileSide=new URLSearchParams(location.search).get('profil');look.x+=profileSide==='droite'?-.044:profileSide==='gauche'?.044:0;camera.position.set(look.x,look.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(look);camera.updateProjectionMatrix();};
     new ResizeObserver(resize).observe(host);resize();
     let running=true;
-    const rig=gltf.scene.getObjectByName('Tete_Marc_Pivot');
-    const torso=gltf.scene.getObjectByName('Buste_Marc');
+    const rig=gltf.scene.getObjectByName('Tete_Marc_Pivot')||gltf.scene.getObjectByName('Tête');
+    const torso=gltf.scene.getObjectByName('Buste_Marc')||gltf.scene.getObjectByName('Buste');
     const jaw=gltf.scene.getObjectByName('Mâchoire');
     const jawRest=jaw?.quaternion.clone();
     const profile=new URLSearchParams(location.search).get('profil');
     const view=profile==='gauche' ? -.57 : profile==='droite' ? .57 : 0;
-    function marcPose(time,thinking,reduced,view=0){
-      if(reduced||!thinking) return {bodyTurn:view, bodyTilt:0, breathe:0, headTurn:0, headNod:0};
+    function marcPose(time,state,reduced,view=0){
+      if(reduced) return {bodyTurn:view, bodyTilt:0, breathe:0, headTurn:0, headNod:0};
+      const intensity=state==='thinking'?1:state==='speaking'?.72:state==='listening'?.48:.28;
       return {
-        bodyTurn:view+Math.sin(time/1860)*.045,
-        bodyTilt:Math.sin(time/2650)*.023,
-        breathe:Math.sin(time/1350)*.002,
-        headTurn:Math.sin(time/1940)*.039,
-        headNod:Math.sin(time/2700)*.020
+        bodyTurn:view+Math.sin(time/1860)*.045*intensity,
+        bodyTilt:Math.sin(time/2650)*.023*intensity,
+        breathe:Math.sin(time/1350)*.002*intensity,
+        headTurn:Math.sin(time/1940)*.039*intensity,
+        headNod:Math.sin(time/2700)*.020*intensity
       };
     }
     const shapes=[];
     gltf.scene.traverse(n=>{if(n.morphTargetDictionary) shapes.push(n);});
     const set=(name,value)=>{for(const n of shapes){const i=n.morphTargetDictionary[name];if(i!==undefined)n.morphTargetInfluences[i]=value;}};
     const reduceAvatarMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    const talkingMixer=gltf.animations?.length?new THREE.AnimationMixer(gltf.scene):null;
+    const talkingActions=talkingMixer?gltf.animations.map(clip=>talkingMixer.clipAction(clip)):[];
+    let embeddedSpeechOn=false;
+    let previousFrameTime=0;
+    const hasEmbeddedSpeechAnimation=talkingActions.length>0;
     renderer.setAnimationLoop(time=>{
       if(!running)return;
+      const delta=previousFrameTime?Math.min((time-previousFrameTime)/1000,.1):0;
+      previousFrameTime=time;
       const talk=root.classList.contains('speaking');
+      if(!reduceAvatarMotion.matches&&talk&&hasEmbeddedSpeechAnimation&&!embeddedSpeechOn){
+        for(const action of talkingActions) action.reset().play();
+        embeddedSpeechOn=true;
+      }else if((!talk||reduceAvatarMotion.matches)&&embeddedSpeechOn){
+        talkingMixer.stopAllAction();
+        embeddedSpeechOn=false;
+      }
+      if(embeddedSpeechOn) talkingMixer.update(delta);
       const phase=time%4700;
       const blink=Math.max(0,Math.min(1,(phase-4465)/65,(4695-phase)/110));
       set('blink',reduceAvatarMotion.matches?0:blink);
       set('attention',root.dataset.state==='listening'?.15:.04);
       set('smile',talk?.08:.04);
-      const pose=marcPose(time,!talk&&root.dataset.state==='thinking',reduceAvatarMotion.matches,view);
+      const pose=marcPose(time,talk?'speaking':String(root.dataset.state||'').toLowerCase(),reduceAvatarMotion.matches,view);
       if(torso){torso.rotation.y=pose.bodyTurn;torso.rotation.z=pose.bodyTilt;torso.position.y=pose.breathe;}
       if(rig){rig.rotation.y=pose.headTurn;rig.rotation.x=pose.headNod;}
 
       renderer.render(scene,camera);
     });
-    const head={scene,renderer,camera,stop(){running=false;},start(){running=true;},lookAtCamera(){},setMouth(amount){
+    const head={scene,renderer,camera,usesEmbeddedSpeechAnimation:hasEmbeddedSpeechAnimation,stop(){running=false;},start(){running=true;},lookAtCamera(){},setMouth(amount){
       if(!jaw) return;
       jaw.quaternion.copy(jawRest);
       jaw.rotateX(amount*Math.PI/20);
