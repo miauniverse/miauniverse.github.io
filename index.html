@@ -3501,11 +3501,13 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     loading('Téléchargement du modèle 3D…');
     const choice=new URLSearchParams(location.search).get('marc');
     const previous='marc-essai44-compact-20261209';
-    const variant=choice==='tripo'?'marc-tripo-apercu':choice==='47'?'marc-realiste-essai47':choice==='original'?'marc-essai44-original-20261209':choice==='44'?previous:'marc-voix-rig-20261210';
+    const current='marc-voix-bouche-20261210', oldRig='marc-voix-rig-20261210';
+    const variant=choice==='tripo'?'marc-tripo-apercu':choice==='47'?'marc-realiste-essai47':choice==='original'?'marc-essai44-original-20261209':choice==='44'?previous:choice==='rig-original'?oldRig:current;
     const fetchAvatar=name=>fetch(new URL('./'+name+'.glb',location.href),{cache:'no-store'});
     let response;
-    if(variant==='marc-voix-rig-20261210'){
+    if(variant===current||variant===oldRig){
       response=await fetchAvatar(variant).catch(()=>null);
+      if(!response?.ok&&variant===current) response=await fetchAvatar(oldRig).catch(()=>null);
       if(!response?.ok) response=await fetchAvatar(previous);
     }else{
       response=await fetchAvatar(variant);
