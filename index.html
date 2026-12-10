@@ -577,6 +577,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 @media(prefers-reduced-motion:reduce){#avatar .mia-3d-preview{transition:none}}
 </style>
 <style>.video-readiness-note{max-width:48ch;margin:14px auto 0;padding:11px 13px;border:1px solid #a87f72;border-radius:12px;background:#30262b;color:var(--ink);font-size:.9rem;line-height:1.5}.video-readiness-note strong{color:#ffd2c9}</style>
+<style>#avatar.marc-tripo-preview.mia-3d-active #mia-3d-host{transform:translateY(12%);clip-path:inset(0 0 12% 0)}</style>
 </head>
 
 <body>
@@ -3501,7 +3502,7 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     loading('Téléchargement du modèle 3D…');
     const choice=new URLSearchParams(location.search).get('marc');
     const previous='marc-essai44-compact-20261209';
-    const variant=choice==='47'?'marc-realiste-essai47':choice==='original'?'marc-essai44-original-20261209':choice==='44'?previous:'marc-voix-rig-20261210';
+    const variant=choice==='tripo'?'marc-tripo-apercu':choice==='47'?'marc-realiste-essai47':choice==='original'?'marc-essai44-original-20261209':choice==='44'?previous:'marc-voix-rig-20261210';
     const fetchAvatar=name=>fetch(new URL('./'+name+'.glb',location.href),{cache:'no-store'});
     let response;
     if(variant==='marc-voix-rig-20261210'){
@@ -3537,6 +3538,11 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     const gltf=await loader.parseAsync(await blob.arrayBuffer(),'');
     const scene=new THREE.Scene();
     scene.add(gltf.scene);
+    const tripoPreview=new URLSearchParams(location.search).get('marc')==='tripo';
+    if(tripoPreview) {
+      root.classList.add('marc-tripo-preview');
+      gltf.scene.traverse(node=>{if(node.isMesh){for(const material of [node.material].flat()){if(material?.isMeshStandardMaterial){material.metalness=0;material.metalnessMap=null;material.roughness=.92;material.roughnessMap=null;}}}});
+    }
     // The projected hair fades at the roots; keep adjacent rows depth sorted.
     const marcHair=gltf.scene.getObjectByName('Cheveux_Marc_Degrade_Continu');
     marcHair?.traverse(object=>{if(object.isMesh&&object.material?.transparent){object.material.depthWrite=true;}});
@@ -3558,7 +3564,7 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     
     scene.add(new THREE.HemisphereLight(0xffffff,0x888888,2));
     const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(1,2,4);scene.add(light);
-    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*.91,.05);const look=focus.clone();look.y=bounds.max.y-span*.40;const profileSide=new URLSearchParams(location.search).get('profil');look.x+=profileSide==='droite'?-.044:profileSide==='gauche'?.044:0;camera.position.set(look.x,look.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(look);camera.updateProjectionMatrix();};
+    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);renderer.domElement.style.width='100%';renderer.domElement.style.height='100%';camera.aspect=w/h;const span=Math.max(size.y*(tripoPreview?1.13:.91),.05);const look=focus.clone();look.y=bounds.max.y-span*(tripoPreview?.43:.40);const profileSide=new URLSearchParams(location.search).get('profil');look.x+=profileSide==='droite'?-.044:profileSide==='gauche'?.044:0;camera.position.set(look.x,look.y,bounds.max.z+span/(2*Math.tan(Math.PI*32/360)));camera.lookAt(look);camera.updateProjectionMatrix();};
     new ResizeObserver(resize).observe(host);resize();
     let running=true;
     const rig=gltf.scene.getObjectByName('Tete_Marc_Pivot');
@@ -3635,6 +3641,7 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     // Afficher le modèle seulement après sa première image dans le canvas.
     try { if(head.renderer && head.scene && head.camera) head.renderer.render(head.scene,head.camera); } catch(error) { console.warn('Rendu initial différé',error); }
     root.classList.add('mia-3d-active');
+    if(tripoPreview){const badge=root.querySelector('.live-pill');if(badge)badge.textContent='APERÇU 3D';}
     if(root.classList.contains('speaking')) { try { head.lookAtCamera(700); head.speakWithHands?.(); } catch {} }
     document.addEventListener('visibilitychange',()=>{try{if(document.hidden)head.stop();else head.start();}catch{}});
   }catch(error){
