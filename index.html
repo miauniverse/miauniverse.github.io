@@ -1139,12 +1139,13 @@ function createEngine() {
             }
             preview.lastChild.textContent = data.text;
             byId("conversation").scrollTop = byId("conversation").scrollHeight;
-            const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0];
+            const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trimStart();
             const rest = spokenText.slice(spoken.length);
-            const sentence = rest.match(/^[\s\S]*?[.!?…](?=\s|$)/);
-            if (sentence && byId("voice").checked && !voiceInterrupted) {
-                spoken += sentence[0];
-                streamQueue.push(sentence[0].trim());
+            const cut = firstMiaVoiceCut(rest, spoken.length===0);
+            if (cut && byId("voice").checked && !voiceInterrupted) {
+                const segment = rest.slice(0,cut);
+                spoken += segment;
+                streamQueue.push(segment.trim());
                 playStream();
                 prefetchNextVoice();
             }
@@ -1650,16 +1651,23 @@ function finishMiaTranscriptSegment(utterance) {
     view.cursor=segment.end;
     view.segment=null;
 }
-function firstMiaVoiceCut(text) {
-    if (text.length <= 110) return text.length;
-    const head = text.slice(0, 145);
-    const sentence = [...head.matchAll(/[.!?…](?:[»”"])?(?=\s)/g)]
-        .find(m => m.index >= 30 && !/\b(?:M|Mme|Dr|Pr|etc|ex)$/i.test(head.slice(0,m.index)));
-    if (sentence) return sentence.index + sentence[0].length;
-    const clause = [...head.matchAll(/[,;:](?=\s)/g)].find(m => m.index >= 54);
-    if (clause) return clause.index + clause[0].length;
-    const wordBoundary = text.lastIndexOf(" ", 115);
-    return wordBoundary >= 64 ? wordBoundary : text.length;
+function firstMiaVoiceCut(text, allowClause) {
+    // Start the first audio while text is still streaming, but only on a
+    // punctuation boundary. Never guess at a cut inside a word or number.
+    const punct = /[.!?…](?:[»”"])?(?=\s|$)/g;
+    for (const match of text.matchAll(punct)) {
+        const before = text.slice(0,match.index);
+        if (match[0][0]==="." && /(?:\b(?:M|Mme|Mlle|Dr|Pr|St|Ste|etc|ex|p|n)|\b[A-Z])$/iu.test(before)) continue;
+        if (before.trim()) return match.index + match[0].length;
+    }
+    if (!allowClause || text.length<65 || /[\u0060#]|https?:\/\/|(?:^|\n)\s*[-*]\s/.test(text)) return 0;
+    const boundaries = /[;,](?=\s+\S)/g;
+    for (const match of text.matchAll(boundaries)) {
+        const index=match.index;
+        if(index<42||index>120||text.slice(index+1).trim().length<12) continue;
+        return index+1;
+    }
+    return 0;
 }
 function splitMarcVoiceSegment(text, segmentLimit) {
     if (text.length <= segmentLimit && cleanMarcVoiceSegment(text).length <= segmentLimit) return [text.trim(), ""];
