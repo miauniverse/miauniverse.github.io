@@ -1494,6 +1494,7 @@ let lipLast = 0;
 function setAvatarMouth(amount) {
     lipAmount = Math.max(0, Math.min(0.65, amount * 0.75));
     const head = window.miaTalkingHead;
+    head?.setMouth?.(lipAmount / 0.65);
     const scene = head?.scene || head?.avatar || head?.model;
     if (!scene?.traverse) return;
     scene.traverse(node => {
@@ -3651,8 +3652,16 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
   async function downloadAvatar(){
     loading('Téléchargement du modèle 3D…');
     const choice=new URLSearchParams(location.search).get('marc');
-    const variant=choice==='47'?'marc-realiste-essai47':choice==='original'?'marc-essai44-original-20261209':'marc-essai44-compact-20261209';
-    const response=await fetch(new URL('./'+variant+'.glb',location.href.split('?')[0]),{cache:'no-store'});
+    const previous='marc-essai44-compact-20261209';
+    const variant=choice==='47'?'marc-realiste-essai47':choice==='original'?'marc-essai44-original-20261209':choice==='44'?previous:'marc-voix-rig-20261210';
+    const fetchAvatar=name=>fetch(new URL('./'+name+'.glb',location.href),{cache:'no-store'});
+    let response;
+    if(variant==='marc-voix-rig-20261210'){
+      response=await fetchAvatar(variant).catch(()=>null);
+      if(!response?.ok) response=await fetchAvatar(previous);
+    }else{
+      response=await fetchAvatar(variant);
+    }
     if(!response.ok) throw new Error('Modèle de Marc 2.0 indisponible ('+response.status+')');
     const total=Number(response.headers.get('content-length'))||0;
     const reader=response.body?.getReader?.();
@@ -3706,6 +3715,8 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
     let running=true;
     const rig=gltf.scene.getObjectByName('Tete_Marc_Pivot');
     const torso=gltf.scene.getObjectByName('Buste_Marc');
+    const jaw=gltf.scene.getObjectByName('Mâchoire');
+    const jawRest=jaw?.quaternion.clone();
     const profile=new URLSearchParams(location.search).get('profil');
     const view=profile==='gauche' ? -.57 : profile==='droite' ? .57 : 0;
     function marcPose(time,thinking,reduced,view=0){
@@ -3739,7 +3750,12 @@ if (browserDialogue && !nativeVoice && !visualMiaBubble) {
 
       renderer.render(scene,camera);
     });
-    const head={scene,renderer,camera,stop(){running=false;},start(){running=true;},lookAtCamera(){}};
+    const head={scene,renderer,camera,stop(){running=false;},start(){running=true;},lookAtCamera(){},setMouth(amount){
+      if(!jaw) return;
+      jaw.quaternion.copy(jawRest);
+      jaw.rotateX(amount*Math.PI/20);
+      set('Lèvres arrondies',amount*.22);
+    }};
     window.miaTalkingHead=head;
 
     const setMiaFaceMorphs = weights => {
