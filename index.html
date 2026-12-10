@@ -532,7 +532,7 @@ footer a{color:#a9eaff!important}
 header>a:first-child:not(.brand){display:inline-flex;align-items:center;gap:10px;font-weight:800;text-decoration:none}
 header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:48px;height:48px;flex:0 0 48px;background:url("mia-site-logo.webp") center/cover no-repeat;border:1px solid #8ceeff;border-radius:50%;box-shadow:0 0 16px #a855f788,0 0 22px #22d3ee55}
 </style>
-<link rel="icon" href="/mia-site-logo.webp" type="image/webp" sizes="512x512">
+<link rel="icon" href="/interstelliarc-icone.svg" type="image/svg+xml" sizes="any">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Interstelliarc">
 <meta property="og:locale" content="fr_FR">
@@ -585,7 +585,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 <header class="site-header">
 
     <a class="brand" href="index.html">
-        <img class="portrait-mark" src="mia-site-logo.webp" alt="">
+        <img class="portrait-mark" src="interstelliarc-icone.svg" alt="">
         <span class="accent">Interstelliarc</span>
     </a>
 
@@ -4609,7 +4609,27 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 }
 </style>
 <script type="module" src="marc-voice-client-siamois.js?v=20261209b"></script>
-<script type="module" src="mia-auth-gate.js?v=google-auth-4"></script>
+<style id="marc-compact-account">
+.site-header .brand::before{content:none!important;display:none!important}
+.site-header .brand>.portrait-mark{display:block!important;box-shadow:none!important;border:0!important;border-radius:6px!important;background:none!important;flex:0 0 29px!important;width:29px!important;height:29px!important;margin-right:8px!important}
+#mia-account-signout[hidden]{display:none!important}
+.site-header>#mia-account-signout:not([hidden]){
+ display:grid!important;place-items:center;box-sizing:border-box;position:absolute!important;inset:1px 9px auto auto!important;z-index:2;
+ width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important;
+ margin:0;padding:0!important;border:1px solid #8277a9!important;border-radius:12px!important;
+ background:#191830!important;color:#f4f1ff!important;box-shadow:none!important
+}
+@media(min-width:761px){
+ .site-header>#mia-account-signout:not([hidden]){top:7px!important;right:16px!important}
+ .site-header:has(>#mia-account-signout:not([hidden]))>.site-nav{max-width:calc(100vw - 435px)!important}
+}
+@media(max-width:760px){
+ body>.site-header{height:auto!important;min-height:88px!important;flex:0 0 auto!important;overflow:visible!important}
+ body>.site-header>.site-nav{flex-wrap:wrap!important;overflow:visible!important;margin-top:5px!important;row-gap:4px!important;justify-content:center!important}
+ body>.site-header>.site-nav>a,body>.site-header>.site-nav summary{font-size:11px!important;padding:5px 7px!important}
+}
+</style>
+<script type="module" src="mia-auth-gate.js?v=google-auth-5"></script>
 <style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style>
 <style id="marc-portrait-photo-preview">
 #avatar.marc-photo-preview .mia-3d-host{visibility:hidden!important}

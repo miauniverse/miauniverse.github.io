@@ -23,11 +23,14 @@ function setGateVisible(visible){ overlay.hidden=!visible; overlay.style.display
 if (main) { main.inert=true; main.setAttribute("aria-hidden","true"); }
 
 const accountButton=document.createElement("button");
+accountButton.id="mia-account-signout";
 accountButton.type="button";
-accountButton.style.cssText="position:fixed;z-index:10001;right:14px;top:14px;padding:10px 14px;border:1px solid #9178b5;border-radius:12px;background:#181421;color:#fff";
+accountButton.setAttribute("aria-label","Se déconnecter");
+accountButton.title="Se déconnecter";
+accountButton.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l5-5-5-5m5 5H3m10-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>';
 accountButton.hidden=true;
 accountButton.onclick=async()=>{ await signOut(firebaseAuth); };
-document.body.append(accountButton);
+(document.querySelector("header.site-header")||document.body).append(accountButton);
 
 const gateStatus=overlay.querySelector("#mia-gate-status");
 function setConversationAccess(allowed){
@@ -65,7 +68,6 @@ onIdTokenChanged(firebaseAuth,async user=>{
   window.miaFirebaseIdToken=result.token;
   setConversationAccess(true);
   gateStatus.textContent="";
-  accountButton.textContent=(user.displayName||user.email||"Mon compte")+" · Déconnexion";
   window.dispatchEvent(new CustomEvent("mia-auth-ready",{detail:{user:{uid:user.uid,email:user.email}}}));
  }catch(error){
   if(current())locked(error?.code==="auth/network-request-failed"?"La vérification Google n’a pas pu joindre le réseau. Réessaie.":"Google n’a pas pu vérifier cette session. Reconnecte-toi depuis la page Compte.");
