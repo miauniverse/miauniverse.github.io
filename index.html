@@ -2307,7 +2307,7 @@ function speak(content) {
         miaLiveCaption(utterance.text);
         startMiaTranscript(utterance);
 
-        if (utterance.text === greetingText) greetingStarted = true;
+        if (content === greetingText && !utterance.miaReply) greetingStarted = true;
         voiceStart = performance.now();
 
         wordTime = 0;
@@ -2368,7 +2368,10 @@ function speak(content) {
         }
         streamQueue = [];
         miaSpeechRetry = 0;
-        if (utterance.text === greetingText) greetingStarted = false;
+        if (content === greetingText && !utterance.miaReply) {
+            if (browserDialogue && !greetingStarted) greetingAttempted = false;
+            greetingStarted = false;
+        }
         updateMiaTranscript(utterance.miaReply);
         status("Lecture vocale interrompue (" + error + "). La réponse reste affichée.");
         scheduleListening();
@@ -2425,6 +2428,7 @@ function speak(content) {
         } else {
             utterance.miaRemote = true;
             remoteVoice.speak(cleanText, {
+                playbackRate: content === greetingText && !spokenReply ? 1.10 : 1,
                 onstart:() => utterance.onstart?.(),
                 onlevel:level => { speakingLevel = level; },
                 onbuffered:() => { remoteVoiceGenerated = true; prefetchNextVoice(); }
@@ -3280,17 +3284,36 @@ for (const item of tiktokKnowledge) {
 
 let greetingAttempted = false;
 let greetingStarted = false;
-const greetingText = liveVoice ? "Bonjour, que puis-je faire pour toi aujourd’hui ?" : "Bonjour.";
+const greetingText = (liveVoice || browserDialogue) ? "Bonjour, que puis-je faire pour toi aujourd’hui ?" : "Bonjour.";
 if (!browserDialogue) {
     byId("mia-welcome-heading").textContent = "Bonjour !";
     byId("greeting").textContent = greetingText;
     byId("greeting").hidden = false;
 }
 function greet() {
-    // Sur le site, le micro démarre sans salutation. Garder le comportement des modes vocaux natifs.
-    if (greetingAttempted || !(nativeVoice || liveVoice)) return;
+    if (greetingAttempted || !(nativeVoice || liveVoice || browserDialogue)) return;
     greetingAttempted = true;
     speak(greetingText);
+}
+function tryMarcWebWelcome() {
+    if (!browserDialogue || visualMiaBubble || legacyVoiceBlocked ||
+        document.hidden || !byId("voice").checked || busy || history.length ||
+        currentUtterance || byId("message").value || !globalThis.miaFirebaseIdToken ||
+        !globalThis.miaMarcVoice) return;
+    greet();
+}
+if (browserDialogue) {
+    document.addEventListener("visibilitychange", tryMarcWebWelcome);
+    const retryMarcWelcome = event => {
+        if (!event.isTrusted || greetingStarted || visualMiaBubble || legacyVoiceBlocked ||
+            !globalThis.miaFirebaseIdToken || !globalThis.miaMarcVoice ||
+            (event.type === "keydown" && !["Enter", " "].includes(event.key)) ||
+            event.target?.closest?.("#mia-voice-stop-compact, #message, #send")) return;
+        void globalThis.miaMarcVoice.unlock();
+        tryMarcWebWelcome();
+    };
+    document.addEventListener("click", retryMarcWelcome, true);
+    document.addEventListener("keydown", retryMarcWelcome, true);
 }
 async function autoWelcome() {
     if (document.hidden || greetingAttempted || busy || history.length) return;
@@ -3410,6 +3433,7 @@ let marcMicOfferedAfterLogin = false;
 if (browserDialogue) window.addEventListener("mia-auth-ready", event => {
     if (!event.detail?.user || marcMicOfferedAfterLogin) return;
     marcMicOfferedAfterLogin = true;
+    tryMarcWebWelcome();
     void armMarcPreviouslyAllowedMic();
 });
 const bootMia = () => {
@@ -4620,7 +4644,10 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
   body>footer.site-legal-footer a{color:#c6e4ff!important;text-decoration:underline!important}
 }
 </style>
-<script type="module" src="marc-voice-client-siamois.js?v=20261209b"></script>
+<script type="module">
+import "./marc-voice-client-siamois.js?v=welcome-1";
+tryMarcWebWelcome();
+</script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
 .site-header .brand>.portrait-mark{display:block!important;box-shadow:none!important;border:0!important;border-radius:6px!important;background:none!important;flex:0 0 29px!important;width:29px!important;height:29px!important;margin-right:8px!important}
