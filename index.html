@@ -2244,7 +2244,12 @@ function chooseMiaFrenchVoice() {
     }
     miaFrenchVoice = voices.sort((a,b) => rank(b)-rank(a))[0] || null;
     return miaFrenchVoice;
-    function rank(v) { return 20*Number(/hortense|julie|audrey|amélie|amelie|google français|google french/i.test(v.name)) + 10*Number(v.localService) + Number(v.default); }
+    function rank(v) {
+        const label = v.name + " " + v.voiceURI;
+        const masculine = /(?:^|[\\s._-])(thomas|henri|nicolas|louis|mathieu|paul|antoine|nathan|hugo|alexandre|julien|olivier|bruno|daniel|rémy|remy|male|masculin|homme)(?:[\\s._-]|$)/i.test(label);
+        const feminine = /(?:^|[\\s._-])(hortense|julie|audrey|amélie|amelie|denise|céline|celine|marie|emma|alice|sophie|female|féminin|feminin|femme)(?:[\\s._-]|$)/i.test(label);
+        return 100*Number(masculine)-100*Number(feminine)+10*Number(v.localService)+Number(v.default);
+    }
 }
 if (!browserDialogue) globalThis.speechSynthesis?.getVoices();
 
@@ -2421,11 +2426,18 @@ function speak(content) {
             if (!idleSince) idleSince = performance.now();
             if (performance.now() - queuedAt > 2500 && performance.now() - idleSince > 1500) recover("moteur vocal arrêté");
         }, 500);
+        utterance.pitch = 0.90;
+        utterance.rate = 0.96;
         speechSynthesis.speak(utterance);
     };
     if (browserDialogue) {
         const remoteVoice = globalThis.miaMarcVoice;
         remoteVoiceGenerated = false;
+        if (!globalThis.miaFirebaseIdToken) {
+            utterance.miaRemote = false;
+            playBrowserFrench();
+            return;
+        }
         if (remotePrefetchText === cleanText) remotePrefetchText = "";
         if (!remoteVoice) {
             utterance.miaRemote = true;
@@ -4673,7 +4685,7 @@ tryMarcWebWelcome();
  body>.site-header>.site-nav>a,body>.site-header>.site-nav summary{font-size:11px!important;padding:5px 7px!important}
 }
 </style>
-<script type="module" src="mia-auth-gate.js?v=google-auth-5"></script>
+<script type="module" src="mia-auth-gate.js?v=optional-login-20261211"></script>
 <style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style>
 <style id="marc-portrait-photo-preview">
 #avatar.marc-photo-preview .mia-3d-host{visibility:hidden!important}
