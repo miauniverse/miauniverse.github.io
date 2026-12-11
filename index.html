@@ -1646,7 +1646,7 @@ function finishMiaTranscriptSegment(utterance) {
     view.cursor=segment.end;
     view.segment=null;
 }
-function firsfunction firstMiaVoiceCut(text, allowClause) {
+function firstMiaVoiceCut(text, allowClause) {
     // Start audio early, then keep feeding complete clauses during long sentences.
     // Prefer a sentence end when it fits in one voice segment.
     const punct = /[.!?…](?:[»”"])?(?=\s|$)/g;
