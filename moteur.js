@@ -20,7 +20,7 @@ self.onmessage=async ({data})=>{
  if(data.mode==="image"){
    if(imageDataUrl) throw Error("Retire la photo avant de créer une image.");
    if(!question||question.length>2048) throw Error("Décris l’image en 1 à 2 048 caractères.");
-   const response=await fetch(endpoint.replace(/\\/chat$/, "/image"),{
+   const response=await fetch(endpoint.replace(new RegExp("/chat$"), "/image", "/image"),{
      method:"POST",
      headers:{"Content-Type":"application/json"},
      body:JSON.stringify({prompt:question}),
