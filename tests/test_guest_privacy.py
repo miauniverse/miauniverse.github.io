@@ -38,7 +38,7 @@ class GuestPrivacyTests(unittest.TestCase):
         )
 
     def test_offline_flow_does_not_insert_prefabricated_answer(self):
-        self.assertNotRegex(source, r"function offlineAnswer\\s*\\(")
+        self.assertNotIn("function offlineAnswer(", source)
 
     def test_saved_history_is_validated_as_array(self):
         self.assertIn("if (Array.isArray(saved)) {", source)
