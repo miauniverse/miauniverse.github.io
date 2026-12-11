@@ -1691,7 +1691,15 @@ function playStream() {
     if (legacyVoiceBlocked) { streamQueue = []; return; }
     if (currentUtterance) { if (byId("voice").checked && !voiceInterrupted) prefetchNextVoice(); return; }
     if (!streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
-    const [queued, rest] = splitMarcVoiceSegment(streamQueue.shift(), browserDialogue ? 280 : 1150);
+    const limit = browserDialogue ? 280 : 1150;
+    let pendingText = streamQueue.shift() || "";
+    while (streamQueue.length) {
+        const candidate = pendingText + " " + streamQueue[0];
+        if (cleanMarcVoiceSegment(candidate).length > limit) break;
+        pendingText = candidate;
+        streamQueue.shift();
+    }
+    const [queued, rest] = splitMarcVoiceSegment(pendingText, limit);
     if (rest) streamQueue.unshift(rest);
     speak(queued);
 }
