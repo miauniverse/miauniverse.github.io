@@ -2366,7 +2366,7 @@ function speak(content) {
         miaSpeechRetry = 0;
         byId("avatar").classList.remove("speaking");
         resetLips();
-        if (streamQueue.length && !voiceInterrupted) { miaSpeechTimer = setTimeout(playStream, 100); return; }
+        if (streamQueue.length && !voiceInterrupted) { playStream(); return; }
         if (!voiceChoice && finishCatalogReply()) return;
         reportAvailability();
         if (!busy) scheduleListening();
