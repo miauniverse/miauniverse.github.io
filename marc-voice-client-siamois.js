@@ -1,7 +1,7 @@
 /* Streams Marc-Voix PCM audio from the authenticated Cloudflare gateway. */
 const GATEWAY = "https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/marc-voice";
 const SAMPLE_RATE = 24000;
-const PREFILL_SECONDS = 0.45;
+const PREFILL_SECONDS = 0.9;
 /* Private test: retain short pauses; limit long spans at very low PCM amplitude. */
 export function createMarcPauseFilter() {
   const size=480; // 10 ms of 24 kHz mono PCM16.
@@ -180,7 +180,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
     }
     if (cached) {
       prefetchedPcm.delete(clean);
-      await playBuffer(pcmToBuffer(context, createMarcPauseFilter()(cached, true)));
+      await playBuffer(pcmToBuffer(context, cached));
       return;
     }
     const response = await voiceRequest(clean, token, controller.signal);
@@ -191,7 +191,6 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
     if (response.headers.get("X-Audio-Format") !== "pcm_s16le; rate=24000; channels=1") throw new Error("Format audio inattendu.");
     if (!response.body) throw new Error("Flux audio indisponible.");
     const reader = response.body.getReader();
-    const filterPauses = createMarcPauseFilter();
     const ended = new Promise((resolve, reject) => {
       let readerDone = false;
       let playbackStarted = false;
@@ -241,11 +240,10 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
             const joined = new Uint8Array(carry.length + (value?.length || 0));
             joined.set(carry); joined.set(value || new Uint8Array(), carry.length);
             const alignedLength = joined.length & ~1;
-            if (alignedLength) schedule(filterPauses(joined.subarray(0, alignedLength)));
+            if (alignedLength) schedule(joined.subarray(0, alignedLength));
             carry = alignedLength < joined.length ? joined.slice(alignedLength) : new Uint8Array(0);
           }
           if (carry.length) throw new Error("Flux audio tronqué.");
-          schedule(filterPauses(new Uint8Array(0), true));
           readerDone = true;
           if (!playbackStarted && pending.length) {
             playbackStarted = true;
