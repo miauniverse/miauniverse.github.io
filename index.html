@@ -1128,13 +1128,26 @@ function createEngine() {
         if(engine!==startedEngine)return;
         if (data.type === "status") { status(data.message); return; }
         if (data.type === "partial" && pending) {
+            const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trimStart();
             if (!preview) {
                 preview = addMessage("assistant", "");
-                preview.append(document.createTextNode(""));
+                const transcriptNode = document.createTextNode("");
+                preview.append(transcriptNode);
+                if (spokenReply && byId("voice").checked) {
+                    spokenReply.liveTranscript = {
+                        text: spokenText, fullText: data.text, node: transcriptNode,
+                        shown: 0, cursor: 0, segment: null
+                    };
+                }
             }
-            preview.lastChild.textContent = data.text;
+            const transcriptView = spokenReply?.liveTranscript;
+            if (transcriptView && byId("voice").checked && !voiceInterrupted) {
+                transcriptView.text = spokenText;
+                transcriptView.fullText = data.text;
+            } else {
+                preview.lastChild.textContent = data.text;
+            }
             byId("conversation").scrollTop = byId("conversation").scrollHeight;
-            const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trimStart();
             const rest = spokenText.slice(spoken.length);
             const cut = firstMiaVoiceCut(rest, true);
             if (cut && byId("voice").checked && !voiceInterrupted) {
@@ -1559,6 +1572,7 @@ function updateMiaTranscript(entry) {
     if (!view) return;
     clearTimeout(view.readTimer);
     view.readButton?.remove();
+    if (typeof view.fullText === "string") view.text = view.fullText;
     setMiaTranscriptEnd(view,view.text.length);
     delete entry.liveTranscript;
 }
@@ -2202,9 +2216,10 @@ function startBargeRecognition(utterance) {
             const sufficientlyDistinct = novel.size >= 2 && novel.size / new Set(keys).size >= 0.42;
             const shortQuestion = novel.size >= 1 && /^(pourquoi|comment|quand|combien|lequel|laquelle)$/.test(phrase);
             const explicitlyDirected = addressed && novel.size >= 1;
-            const credibleFinal = final && (sufficientlyDistinct || explicitlyDirected || shortQuestion);
+            const singleClearWord = novel.size >= 1 && phrase.length >= 4;
+            const credibleFinal = final && (sufficientlyDistinct || explicitlyDirected || shortQuestion || singleClearWord);
             const credibleInterim = !final && (explicitlyDirected ||
-                (sufficientlyDistinct && (sharedInterim || novel.size >= 3)));
+                (singleClearWord && sharedInterim) || (sufficientlyDistinct && (sharedInterim || novel.size >= 3)));
             // Un bruit ou des mots provisoires isolés ne suffisent pas à couper Mia.
             state.last = phrase;
             if (!credibleFinal && !credibleInterim) return;
@@ -3087,7 +3102,13 @@ byId("composer").onsubmit = async event => {
         if (catalogEntry) spokenReply = catalogEntry;
         if (liveVoice) miaLiveCaption(answer);
         if (preview) {
-            preview.lastChild.textContent = answer;
+            const transcriptView = spokenReply?.liveTranscript;
+            if (transcriptView && byId("voice").checked && !voiceInterrupted) {
+                transcriptView.text = answer.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
+                transcriptView.fullText = answer;
+            } else {
+                preview.lastChild.textContent = answer;
+            }
             preview = null;
         } else {
             addMessage("assistant", answer);
