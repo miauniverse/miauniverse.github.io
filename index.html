@@ -1714,8 +1714,14 @@ function playStream() {
     speak(queued);
 }
 function nextVoiceSegmentText() {
-    const text = streamQueue[0] || "";
-    return cleanMarcVoiceSegment(splitMarcVoiceSegment(text, 280)[0]);
+    const limit = 280;
+    let pendingText = streamQueue[0] || "";
+    for (let index = 1; index < streamQueue.length; index++) {
+        const candidate = pendingText + " " + streamQueue[index];
+        if (cleanMarcVoiceSegment(candidate).length > limit) break;
+        pendingText = candidate;
+    }
+    return cleanMarcVoiceSegment(splitMarcVoiceSegment(pendingText, limit)[0]);
 }
 function prefetchNextVoice() {
     if (!browserDialogue || !remoteVoiceGenerated || !streamQueue.length) return;
