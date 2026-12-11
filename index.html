@@ -1127,7 +1127,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc-dialogue-20261211", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc-fluidite-20261211", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1651,23 +1651,32 @@ function finishMiaTranscriptSegment(utterance) {
     view.cursor=segment.end;
     view.segment=null;
 }
-function firstMiaVoiceCut(text, allowClause) {
-    // Start the first audio while text is still streaming, but only on a
-    // punctuation boundary. Never guess at a cut inside a word or number.
-    const punct = /[.!?…](?:[»”"])?(?=\s|$)/g;
+function firstMiaVoiceCut(text, firstSegment) {
+    // Wait for whitespace so a streaming decimal or abbreviation can still continue.
+    const punct = /[.!?…](?:[»”"])?(?=\s)/g;
+    let lastSentence = 0;
     for (const match of text.matchAll(punct)) {
-        const before = text.slice(0,match.index);
-        if (match[0][0]==="." && /(?:\b(?:M|Mme|Mlle|Dr|Pr|St|Ste|etc|ex|p|n)|\b[A-Z])$/iu.test(before)) continue;
-        if (before.trim()) return match.index + match[0].length;
+        const before = text.slice(0, match.index);
+        if (match[0][0] === "." && /(?:\b(?:M|Mme|Mlle|Dr|Pr|St|Ste|etc|ex|p|n)|\b[A-Z]|\d)$/iu.test(before)) continue;
+        const cut = match.index + match[0].length;
+        if (cleanMarcVoiceSegment(text.slice(0, cut)).length > 280) break;
+        if (!before.trim()) continue;
+        if (firstSegment) return cut;
+        lastSentence = cut;
     }
-    if (!allowClause || text.length<65 || /[\u0060#]|https?:\/\/|(?:^|\n)\s*[-*]\s/.test(text)) return 0;
-    const boundaries = /[;,](?=\s+\S)/g;
-    for (const match of text.matchAll(boundaries)) {
-        const index=match.index;
-        if(index<42||index>120||text.slice(index+1).trim().length<12) continue;
-        return index+1;
+    if (lastSentence && (cleanMarcVoiceSegment(text.slice(0, lastSentence)).length >= 150 || text.trimStart().length >= 280)) {
+        return lastSentence;
     }
-    return 0;
+    if (text.trimStart().length < 280) return 0;
+    // A long sentence can start at a clause boundary while generation continues.
+    let lastClause = 0;
+    for (const match of text.matchAll(/[,;:](?=\s+\S)/g)) {
+        const cut = match.index + 1;
+        const length = cleanMarcVoiceSegment(text.slice(0, cut)).length;
+        if (length > 280) break;
+        if (length >= 90) lastClause = cut;
+    }
+    return lastClause;
 }
 function splitMarcVoiceSegment(text, segmentLimit) {
     if (text.length <= segmentLimit && cleanMarcVoiceSegment(text).length <= segmentLimit) return [text.trim(), ""];
@@ -2340,7 +2349,7 @@ function speak(content) {
         miaSpeechRetry = 0;
         byId("avatar").classList.remove("speaking");
         resetLips();
-        if (streamQueue.length && !voiceInterrupted) { miaSpeechTimer = setTimeout(playStream, 100); return; }
+        if (streamQueue.length && !voiceInterrupted) { miaSpeechTimer = setTimeout(playStream, browserDialogue ? 0 : 100); return; }
         if (!voiceChoice && finishCatalogReply()) return;
         reportAvailability();
         if (!busy) scheduleListening();
