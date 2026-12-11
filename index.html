@@ -3354,71 +3354,6 @@ for (const item of tiktokKnowledge) {
 let greetingAttempted = false;
 let greetingStarted = false;
 const greetingText = (liveVoice || browserDialogue) ? "Bonjour, que puis-je faire pour toi aujourd’hui ?" : "Bonjour.";
-if (!browserDialogue) {
-    byId("mia-welcome-heading").textContent = "Bonjour !";
-    byId("greeting").textContent = greetingText;
-    byId("greeting").hidden = false;
-}
-function greet() {
-    if (greetingAttempted || !(nativeVoice || liveVoice || browserDialogue)) return;
-    greetingAttempted = true;
-    speak(greetingText);
-}
-function tryMarcWebWelcome() {
-    if (!browserDialogue || visualMiaBubble || legacyVoiceBlocked ||
-        document.hidden || !byId("voice").checked || busy || history.length ||
-        currentUtterance || byId("message").value || !globalThis.miaFirebaseIdToken ||
-        !globalThis.miaMarcVoice) return;
-    greet();
-}
-if (browserDialogue) {
-    document.addEventListener("visibilitychange", tryMarcWebWelcome);
-    const retryMarcWelcome = event => {
-        if (!event.isTrusted || greetingStarted || visualMiaBubble || legacyVoiceBlocked ||
-            !globalThis.miaFirebaseIdToken || !globalThis.miaMarcVoice ||
-            (event.type === "keydown" && !["Enter", " "].includes(event.key)) ||
-            event.target?.closest?.("#mia-voice-stop-compact, #message, #send")) return;
-        void globalThis.miaMarcVoice.unlock();
-        tryMarcWebWelcome();
-    };
-    document.addEventListener("click", retryMarcWelcome, true);
-    document.addEventListener("keydown", retryMarcWelcome, true);
-}
-async function autoWelcome() {
-    if (document.hidden || greetingAttempted || busy || history.length) return;
-    greet();
-    if (!SpeechRecognition) return;
-    try {
-        const permission = await navigator.permissions.query({name: "microphone"});
-        if (permission.state === "granted" && !document.hidden && !busy &&
-            !byId("message").value && document.activeElement !== byId("message")) {
-            session = true;
-            refresh();
-            scheduleListening();
-        }
-    } catch {}
-}
-/* Mia tente de saluer automatiquement à l'arrivée.
-   Si le navigateur bloque la lecture avant une interaction, le premier geste
-   naturel de l'utilisateur relance le bonjour sans bouton de test. */
-function activateWelcome(event) {
-    if (greetingAttempted || greetingStarted || busy || history.length ||
-        !byId("voice").checked || event.target.closest("button, a, input, summary") ||
-        byId("message").value) return;
-    greet();
-}
-if (!browserDialogue) {
-    window.addEventListener("load", () => {
-        if (!document.hidden && byId("voice").checked) {
-            setTimeout(() => {
-                if (!greetingAttempted && !greetingStarted && !history.length &&
-                    !document.hidden && byId("voice").checked) greet();
-            }, 700);
-        }
-    }, { once: true });
-    document.addEventListener("click", activateWelcome);
-    document.addEventListener("keydown", activateWelcome);
-}
 byId("message").addEventListener("focus", () => {
     if (browserDialogue && session) webMicPausedForEditing=true;
     if (session || listening) stopMicrophone();
@@ -3502,7 +3437,6 @@ let marcMicOfferedAfterLogin = false;
 if (browserDialogue) window.addEventListener("mia-auth-ready", event => {
     if (!event.detail?.user || marcMicOfferedAfterLogin) return;
     marcMicOfferedAfterLogin = true;
-    tryMarcWebWelcome();
     void armMarcPreviouslyAllowedMic();
 });
 const bootMia = () => {
@@ -4715,7 +4649,6 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 </style>
 <script type="module">
 import "./marc-voice-client-siamois.js?v=20261211-audio-continuity";
-tryMarcWebWelcome();
 </script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
