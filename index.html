@@ -2630,7 +2630,7 @@ function startListening() {
         stopping = true;
         // Mobile peut ne jamais émettre l’événement onend.
         const confirmed = browserDialogue && !voiceChoice && hasCompleteTranscript();
-        stopTimer = setTimeout(() => finishRecognition(true), confirmed ? 1200 : 1400);
+        stopTimer = setTimeout(() => finishRecognition(true), confirmed ? 1500 : 1700);
         try { rec.stop(); } catch { finishRecognition(true); }
     }
 
