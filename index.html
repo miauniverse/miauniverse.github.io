@@ -1899,7 +1899,7 @@ function playLocalMiaVoice(utterance, fallback) {
     }
     try {
         getMiaVoiceWorker();
-        localVoiceJob = {id, fail, timer: setTimeout(fail, 90000), receive(message) {
+        localVoiceJob = {id, fail, timer: setTimeout(fail, 8000), receive(message) {
             if (currentUtterance !== utterance) return;
             if (message.error || !(message.audio instanceof Float32Array) || !message.audio.length) { fail(); return; }
             clearTimeout(localVoiceJob.timer);
