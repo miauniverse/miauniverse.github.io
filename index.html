@@ -1128,7 +1128,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc-fluidite-20261211", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc-prosodie-20261211", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1702,8 +1702,20 @@ function cleanMarcVoiceSegment(content) {
     return content
         .replace(/\bMarc 2\.0\b/g, "Marc deux point zéro")
         .replace(/(\d)\s*\*\s*(?=\d)/g, "$1 fois ")
-        .replace(/[*#`]/g, "")
+        .replace(/\[([^\]\n]+)\]\(https?:\/\/[^\s)]+\)/gi, "$1")
+        .replace(/https?:\/\/[^\s<>]+/gi, url => "le lien affiché" + (url.match(/[.!?,;:]+$/)?.[0] || ""))
+        .replace(/^\s{0,3}(?:[-+*]|\d+[.)])\s+/gm, "")
+        .replace(/[*#\u0060]/g, "")
+        .replace(/([.!?…])\n+/g, "$1 ")
+        .replace(/\n{2,}/g, "… ")
+        .replace(/\s+/g, " ")
         .trim();
+}
+function marcVoicePause(text) {
+    if (/[!?](?:[»”"])?$/.test(text)) return 145;
+    if (/[.…](?:[»”"])?$/.test(text)) return 105;
+    if (/[,;:](?:[»”"])?$/.test(text)) return 55;
+    return 0;
 }
 function playStream() {
     if (legacyVoiceBlocked) { streamQueue = []; return; }
@@ -2353,7 +2365,7 @@ function speak(content) {
         miaSpeechRetry = 0;
         byId("avatar").classList.remove("speaking");
         resetLips();
-        if (streamQueue.length && !voiceInterrupted) { miaSpeechTimer = setTimeout(playStream, browserDialogue ? 0 : 100); return; }
+        if (streamQueue.length && !voiceInterrupted) { miaSpeechTimer = setTimeout(playStream, browserDialogue ? marcVoicePause(utterance.text) : 100); return; }
         if (!voiceChoice && finishCatalogReply()) return;
         reportAvailability();
         if (!busy) scheduleListening();
@@ -2456,7 +2468,7 @@ function speak(content) {
             remoteVoice.speak(cleanText, {
                 signal: startup?.signal,
                 prefillSeconds: opening ? 0.25 : undefined,
-                playbackRate: content === greetingText && !spokenReply ? 1.10 : 1,
+                playbackRate: 1,
                 onstart:() => {
                     clearTimeout(startupTimer);
                     if (utterance.miaReply) utterance.miaReply.voiceStarted = true;
