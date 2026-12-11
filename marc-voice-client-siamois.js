@@ -94,7 +94,7 @@ export function unlockMarcVoice() {
   } catch { return Promise.resolve(false); }
 }
 
-export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal, style } = {}) {
+export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal, style, playbackRate = 1 } = {}) {
   if (activeSession) { const previous = activeSession; activeSession = null; stopSession(previous); }
   const token = globalThis.miaFirebaseIdToken;
   if (typeof token !== "string" || !token) throw new Error("Compte confirmé requis pour la voix de Marc.");
@@ -104,6 +104,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   const meter = context.createAnalyser();
   meter.fftSize = 1024;
   const acting = style === 'agace' ? [1.15,1.25] : style === 'calme' ? [.93,.85] : null;
+  const rate = acting?.[0] ?? playbackRate;
   let actingGain, actingLimiter;
   if(acting){
     actingGain=context.createGain();actingGain.gain.value=acting[1];
@@ -120,7 +121,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   const playBuffer = buffer => new Promise((resolve, reject) => {
     const source = context.createBufferSource();
     source.buffer = buffer;
-    if(acting) source.playbackRate.value=acting[0];
+    source.playbackRate.value = rate;
     source.connect(meter);
     session.sources.add(source);
     source.onended = () => { session.sources.delete(source); try { source.disconnect(); } catch {} resolve(); };
@@ -170,10 +171,10 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
         const buffer = pcmToBuffer(context, bytes);
         const source = context.createBufferSource();
         source.buffer = buffer;
-    if(acting) source.playbackRate.value=acting[0];
+        source.playbackRate.value = rate;
         source.connect(meter);
         const when = Math.max(nextAt, context.currentTime + 0.02);
-        nextAt = when + buffer.duration/(acting?.[0]||1);
+        nextAt = when + buffer.duration / rate;
         session.sources.add(source);
         source.onended = () => { session.sources.delete(source); try { source.disconnect(); } catch {} maybeFinish(); };
         source.start(when);
