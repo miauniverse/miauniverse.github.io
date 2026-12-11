@@ -20,6 +20,9 @@ self.onmessage=async ({data})=>{
  const calculateSimpleArithmetic = input => {
    let expression=String(input||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
    expression=expression
+     .replace(/^(?:(?:bonjour|salut)\s+)?marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+zero))?\s*[, :]\s*/,"")
+     .replace(/^(?:reponds?(?:-moi)?\s+)?(?:(?:simplement|juste|directement|rapidement)\s+)?/,"")
+     .replace(/^[: ,]+\s*/,"")
      .replace(/^(?:combien (?:font|fait|fais)|quel est le resultat de|calcule(?:r)?|resous|resoudre|what is)\s+/,"")
      .replace(/\b(?:s'il te plait|s'il vous plait|svp|stp)\b/g,"")
      .replace(/\b(?:multiplie par|fois)\b/g,"*")
