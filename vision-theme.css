@@ -62,6 +62,18 @@ main.mia-home .site-nav>a,main.mia-home .site-nav>details>summary{
   box-shadow:none!important
 }
 main.mia-home .site-nav a[aria-current]{background:rgba(241,138,92,.18)!important;border-color:var(--vision-cue)!important}
+main.mia-home:not(.deck-open)>.studio{
+  border-color:rgba(199,212,203,.40)!important;
+  background:rgba(18,27,25,.62)!important;
+  color:var(--vision-ink)!important;
+  box-shadow:0 18px 56px rgba(0,0,0,.34)!important;
+  backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important
+}
+main.mia-home:not(.deck-open)>.studio .bar,
+main.mia-home:not(.deck-open)>.studio #conversation,
+main.mia-home:not(.deck-open)>.studio .controls{
+  background:transparent!important;color:var(--vision-ink)!important
+}
 main.mia-home .studio{
   border-color:rgba(199,212,203,.40)!important;
   background:rgba(18,27,25,.62)!important;
