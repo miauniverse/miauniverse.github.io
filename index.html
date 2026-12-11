@@ -1663,7 +1663,7 @@ function firstMiaVoiceCut(text, allowClause) {
     const boundaries = /[;,](?=\s+\S)/g;
     for (const match of text.matchAll(boundaries)) {
         const index = match.index;
-        if (index < 80 || index > 210 || text.slice(index + 1).trim().length < 24) continue;
+        if (index < 210 || index > 250 || text.slice(index + 1).trim().length < 24) continue;
         return index + 1;
     }
     // A very long clause with no punctuation must still begin before the
