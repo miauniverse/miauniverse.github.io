@@ -1213,7 +1213,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261211-country-voice-fallback1", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261211-locale-prewarm1", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
