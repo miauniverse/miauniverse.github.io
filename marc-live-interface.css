@@ -314,3 +314,19 @@ html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,
     min-height: 88px !important;
   }
 }
+
+/* Contraste des bulles quand l’ancien mode plein écran est encore actif. */
+html.mia-web-first-view body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > .studio #conversation .bubble {
+  color: #f2f4ff !important;
+  background: rgba(48,57,82,.94) !important;
+  border: 1px solid rgba(157,177,220,.28) !important;
+}
+html.mia-web-first-view body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > .studio #conversation .bubble.user {
+  color: #fff !important;
+  background: rgba(87,67,133,.94) !important;
+  border-color: rgba(192,166,255,.34) !important;
+}
+html.mia-web-first-view body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > .studio .voice,
+html.mia-web-first-view body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > .studio #marc-voice-label {
+  color: #f2f4ff !important;
+}
