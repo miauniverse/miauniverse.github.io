@@ -1,7 +1,7 @@
 /* Streams Marc-Voix PCM audio from the authenticated Cloudflare gateway. */
 const GATEWAY = "https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/marc-voice";
 const SAMPLE_RATE = 24000;
-const PREFILL_SECONDS = 0.45;
+const PREFILL_SECONDS = 0.7;
 let activeSession = null;
 let sharedContext = null;
 const prefetchedPcm = new Map();
