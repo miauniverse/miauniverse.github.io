@@ -210,3 +210,40 @@ main.mia-home:not(.deck-open)>.studio .controls #mic[aria-pressed=true]{
     visibility:visible!important
   }
 }
+
+/* L’accueil garde Marc et ses messages visibles ensemble, même après l’initialisation. */
+html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open){
+  position:relative!important;inset:auto!important;display:grid!important;
+  grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;gap:12px!important;
+  width:100%!important;height:auto!important;max-width:1440px!important;
+  min-height:0!important;max-height:none!important;flex:1 1 0!important;
+  margin:0 auto!important;padding:12px!important;overflow:hidden!important
+}
+html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)>#avatar{
+  position:relative!important;inset:auto!important;display:block!important;visibility:visible!important;
+  grid-column:1!important;grid-row:1!important;width:100%!important;height:100%!important;
+  min-height:0!important;max-height:none!important
+}
+html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)>.studio{
+  position:relative!important;inset:auto!important;display:flex!important;grid-column:2!important;grid-row:1!important;
+  width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;
+  min-height:0!important;max-height:none!important;margin:0!important;padding:8px!important;
+  overflow:hidden!important;background:rgba(18,27,25,.72)!important;color:var(--vision-ink)!important;
+  border:1px solid rgba(199,212,203,.34)!important;border-radius:20px!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.26)!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important
+}
+html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open))>.site-header{
+  display:flex!important;visibility:visible!important
+}
+@media(max-width:760px){
+  html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open){
+    grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:clamp(118px,18svh,158px) minmax(0,1fr)!important;
+    gap:8px!important;padding:8px 9px!important
+  }
+  html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)>.studio{
+    grid-column:1!important;grid-row:2!important
+  }
+}
