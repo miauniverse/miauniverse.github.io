@@ -2359,7 +2359,7 @@ function speak(content) {
         byId("avatar").classList.remove("speaking");
         resetLips();
         const transientRemoteFailure = utterance.miaRemote &&
-            /(?:voice_busy|voice_upstream_unavailable|HTTP\\s+(?:429|502|504)|network|fetch failed|timeout)/i.test(String(error));
+            /(?:voice_busy|voice_upstream_unavailable|HTTP\s+(?:429|502|504)|network|fetch failed|timeout)/i.test(String(error));
         const retryRemote = transientRemoteFailure && miaSpeechRetry < 2;
         const retryLocal = !utterance.miaRemote && error !== "not-allowed" && miaSpeechRetry < 2;
         if (!voiceInterrupted && byId("voice").checked && (retryRemote || retryLocal)) {
