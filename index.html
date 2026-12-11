@@ -1136,7 +1136,7 @@ function createEngine() {
             byId("conversation").scrollTop = byId("conversation").scrollHeight;
             const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trimStart();
             const rest = spokenText.slice(spoken.length);
-            const cut = firstMiaVoiceCut(rest, spoken.length===0);
+            const cut = firstMiaVoiceCut(rest, true);
             if (cut && byId("voice").checked && !voiceInterrupted) {
                 const segment = rest.slice(0,cut);
                 spoken += segment;
@@ -1647,20 +1647,30 @@ function finishMiaTranscriptSegment(utterance) {
     view.segment=null;
 }
 function firstMiaVoiceCut(text, allowClause) {
-    // Start the first audio while text is still streaming, but only on a
-    // punctuation boundary. Never guess at a cut inside a word or number.
+    // Start audio early, then keep feeding complete clauses during long sentences.
+    // Prefer a sentence end when it fits in one voice segment.
     const punct = /[.!?…](?:[»”"])?(?=\s|$)/g;
     for (const match of text.matchAll(punct)) {
         const before = text.slice(0,match.index);
         if (match[0][0]==="." && /(?:\b(?:M|Mme|Mlle|Dr|Pr|St|Ste|etc|ex|p|n)|\b[A-Z])$/iu.test(before)) continue;
-        if (before.trim()) return match.index + match[0].length;
+        if (before.trim()) {
+            const cut = match.index + match[0].length;
+            if (cut <= 250) return cut;
+            break;
+        }
     }
-    if (!allowClause || text.length<65 || /[\u0060#]|https?:\/\/|(?:^|\n)\s*[-*]\s/.test(text)) return 0;
+    if (!allowClause || text.length < 110 || /[\u0060#]|https?:\/\/|(?:^|\n)\s*[-*]\s/.test(text)) return 0;
     const boundaries = /[;,](?=\s+\S)/g;
     for (const match of text.matchAll(boundaries)) {
-        const index=match.index;
-        if(index<42||index>120||text.slice(index+1).trim().length<12) continue;
-        return index+1;
+        const index = match.index;
+        if (index < 80 || index > 210 || text.slice(index + 1).trim().length < 24) continue;
+        return index + 1;
+    }
+    // A very long clause with no punctuation must still begin before the
+    // service's 280-character limit, without cutting in the middle of a word.
+    if (text.length >= 260) {
+        const wordEnd = text.lastIndexOf(" ", 250);
+        if (wordEnd >= 80) return wordEnd;
     }
     return 0;
 }
