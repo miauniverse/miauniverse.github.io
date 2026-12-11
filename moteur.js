@@ -46,6 +46,7 @@ self.onmessage=async ({data})=>{
  }
  last.content = [
    guidance,
+   "Pour les calculs, raisonne sur l’opération et vérifie le résultat avant de répondre. Réponds directement au calcul demandé; n’invente pas de résultat si l’énoncé est incomplet.",
    "Pour une demande de code, adapte les étapes au niveau de la personne. Donne le chemin du fichier, un exemple copiable et un test simple. Une hypothèse doit être signalée. Ne prétends pas avoir exécuté le test.",
    "Question : " + question + webContext
  ].join("\n\n");
