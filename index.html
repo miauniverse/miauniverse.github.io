@@ -1870,7 +1870,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
 }
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
-        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=marc-tom-natural-20261209", { type: "module", name: "mia-siwis" });
+        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=marc-tom-natural-20261211-french-fallback", { type: "module", name: "mia-siwis" });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
         };
@@ -2327,7 +2327,7 @@ function silenceMia(keepBarge = false) {
 // Priorité à une voix française native locale, sans voix multilingue.
 let miaFrenchVoice = null;
 function chooseMiaFrenchVoice() {
-    const voices = speechSynthesis.getVoices().filter(v => /^fr[-_]FR$/i.test(v.lang) && !/multilingual|multilingue|spanish|español|espanol/i.test(v.name+" "+v.voiceURI));
+    const voices = speechSynthesis.getVoices().filter(v => /^fr(?:[-_]|$)/i.test(v.lang) && !/multilingual|multilingue|spanish|español|espanol/i.test(v.name+" "+v.voiceURI));
     if (miaFrenchVoice) {
         const previous = voices.find(v => v.voiceURI === miaFrenchVoice.voiceURI);
         if (previous || browserDialogue) return previous || null;
@@ -2342,6 +2342,28 @@ function chooseMiaFrenchVoice() {
     }
 }
 if (!browserDialogue) globalThis.speechSynthesis?.getVoices();
+async function waitForMiaFrenchVoice(timeout = 1800) {
+    if (!globalThis.speechSynthesis || !globalThis.SpeechSynthesisUtterance) return null;
+    const current = chooseMiaFrenchVoice();
+    if (current) return current;
+    await new Promise(resolve => {
+        let settled = false;
+        const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            speechSynthesis.removeEventListener?.("voiceschanged", changed);
+            resolve();
+        };
+        const changed = () => { if (chooseMiaFrenchVoice()) finish(); };
+        const timer = setTimeout(finish, timeout);
+        speechSynthesis.addEventListener?.("voiceschanged", changed);
+        // Some browsers expose their voices only after a second enumeration.
+        try { speechSynthesis.getVoices(); } catch {}
+        changed();
+    });
+    return chooseMiaFrenchVoice();
+}
 
 function speak(content) {
     if (legacyVoiceBlocked || visualMiaBubble) return;
@@ -2485,11 +2507,12 @@ function speak(content) {
         if (error) { streamQueue = []; currentUtterance = null; status(error); }
         return;
     }
-    const playBrowserFrench = () => {
+    const playBrowserFrench = async () => {
         if (currentUtterance !== utterance || utterance.miaFallback) return;
-        // Ne pas changer de timbre au milieu d’une réponse déjà commencée.
-        const frenchVoice = utterance.miaReply?.voiceEngine !== "piper" &&
-            globalThis.speechSynthesis && chooseMiaFrenchVoice();
+        // Les voix françaises du navigateur peuvent apparaître après le premier getVoices().
+        const frenchVoice = utterance.miaReply?.voiceEngine !== "piper"
+            ? await waitForMiaFrenchVoice() : null;
+        if (currentUtterance !== utterance) return;
         if (!frenchVoice || !globalThis.SpeechSynthesisUtterance) {
             streamQueue = [];
             miaSpeechRetry = 0;
@@ -2499,7 +2522,7 @@ function speak(content) {
             miaLiveCaption("");
             byId("avatar").classList.remove("speaking");
             resetLips();
-            status("Lecture vocale indisponible : la réponse reste écrite.");
+            status("Aucune voix française disponible sur cet appareil. Active ou installe une voix française dans ses réglages vocaux.");
             if (!voiceChoice && finishCatalogReply()) return;
             scheduleListening();
             return;
