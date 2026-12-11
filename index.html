@@ -280,6 +280,12 @@ footer a { color: var(--accent); }
     font-size: .75rem;
     margin: 10px 0 0;
 }
+.mic-help {
+    margin: 4px 0 8px;
+    color: var(--muted);
+    font-size: .75rem;
+    line-height: 1.35;
+}
 
 #loading-progress {
     width: 100%;
@@ -743,6 +749,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
                         aria-pressed="false">
                     Activer mon microphone
                 </button>
+                <p class="mic-help">Pour parler à Marc, touche « Activer mon microphone » et autorise le navigateur. Si un autre assistant écoute aussi, coupe son micro pour éviter les réponses croisées.</p>
 
                 <button id="stop-voice" type="button" aria-label="Couper la parole de Marc 2.0">Couper la voix</button>
 
