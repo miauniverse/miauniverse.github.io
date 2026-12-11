@@ -14,8 +14,8 @@ self.onmessage=async ({data})=>{
  const last = messages.at(-1);
  if (last?.role !== "user") throw Error("Question manquante.");
  const question = String(last.content).trim();
- const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|fais une recherche|effectue une recherche|recherche sur|cherche sur|cherche-moi|recherche-moi|navigue sur|actualit[eé]s?|m[eé]t[eé]o|aujourd['’]hui|actuellement|en ce moment|cette semaine)\b/i.test(question)
-   || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:cherche|recherche|trouve|vérifie|consulte)\b/i.test(question);
+ const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
+   || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+)?(?:fais une recherche|effectue une recherche|recherche|cherche|trouve|consulte|navigue)\b/i.test(question);
  let webContext = "";
  if (asksWeb) {
    try {
