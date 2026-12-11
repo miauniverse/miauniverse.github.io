@@ -1,0 +1,316 @@
+/* Conversation Marc 2.0 : avatar, fil de messages et commandes sur un seul écran. */
+body:has(main.mia-home) {
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+body:has(main.mia-home) .bridge-label,
+body:has(main.mia-home) > footer.site-legal-footer,
+main.mia-home:not(.deck-open) > aside {
+  display: none !important;
+}
+body:has(main.mia-home) > .site-header {
+  flex: 0 0 58px !important;
+  height: 58px !important;
+  min-height: 58px !important;
+}
+main.mia-home:not(.deck-open) {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 1440px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 1 1 0 !important;
+  margin: 0 auto !important;
+  padding: 12px !important;
+  overflow: hidden !important;
+}
+main.mia-home:not(.deck-open) > #avatar {
+  visibility: visible !important;
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border-radius: 22px !important;
+}
+main.mia-home:not(.deck-open) > #mia-conversation-panel {
+  display: flex !important;
+  visibility: visible !important;
+  position: relative !important;
+  inset: auto !important;
+  z-index: 1 !important;
+  transform: none !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  overflow: hidden !important;
+}
+main.mia-home:not(.deck-open) > #chat-toggle {
+  display: none !important;
+}
+main.mia-home:not(.deck-open) #mia-messages-heading {
+  display: block !important;
+  margin: 0 auto 0 0 !important;
+  color: inherit !important;
+  font-size: 1rem !important;
+}
+main.mia-home:not(.deck-open) > #mia-conversation-panel > .bar {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 44px !important;
+  padding: 4px !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+main.mia-home:not(.deck-open) > #mia-conversation-panel #conversation {
+  display: flex !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+}
+main.mia-home:not(.deck-open) > #mia-conversation-panel .controls {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  max-height: 42% !important;
+  padding: 8px 4px 4px !important;
+  overflow-y: auto !important;
+}
+main.mia-home:not(.deck-open) #stop-voice {
+  flex: 0 0 auto !important;
+  min-height: 38px !important;
+  padding: 6px 10px !important;
+  color: var(--ink) !important;
+}
+main.mia-home:not(.deck-open) #mic {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-height: 44px !important;
+}
+main.mia-home:not(.deck-open) #composer {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  align-items: flex-end !important;
+  gap: 8px !important;
+}
+main.mia-home:not(.deck-open) #message {
+  min-height: 44px !important;
+  max-height: 100px !important;
+  font-size: 16px !important;
+}
+main.mia-home:not(.deck-open) .privacy-note {
+  margin: 2px 0 0 !important;
+  font-size: .72rem !important;
+  line-height: 1.3 !important;
+}
+@media (max-width: 760px) {
+  body:has(main.mia-home) > .site-header {
+    flex: 0 0 54px !important;
+    height: 54px !important;
+    min-height: 54px !important;
+    padding: 4px 8px !important;
+  }
+  main.mia-home:not(.deck-open) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: clamp(125px, 24svh, 195px) minmax(0, 1fr) !important;
+    gap: 8px !important;
+    padding: 8px !important;
+  }
+  main.mia-home:not(.deck-open) > #avatar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    border-radius: 18px !important;
+  }
+  main.mia-home:not(.deck-open) > #mia-conversation-panel {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    height: 100% !important;
+    padding: 6px !important;
+    border-radius: 18px !important;
+  }
+  main.mia-home:not(.deck-open) > #mia-conversation-panel > .bar {
+    min-height: 42px !important;
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+  }
+  main.mia-home:not(.deck-open) #reset {
+    min-height: 34px !important;
+    padding: 5px 8px !important;
+    font-size: .75rem !important;
+  }
+  main.mia-home:not(.deck-open) #conversation {
+    padding: 8px 5px !important;
+  }
+  main.mia-home:not(.deck-open) > #mia-conversation-panel .controls {
+    max-height: 44% !important;
+    padding: 6px 2px 2px !important;
+  }
+  main.mia-home:not(.deck-open) .privacy-note {
+    display: block !important;
+    font-size: .66rem !important;
+  }
+}
+
+/* Intégration visuelle : pas de carte blanche au-dessus du décor. */
+body:has(main.mia-home) > .site-header {
+  visibility: visible !important;
+  position: relative !important;
+  z-index: 10002 !important;
+  background: rgba(8, 12, 25, .72) !important;
+  border-color: rgba(132, 160, 205, .2) !important;
+  backdrop-filter: blur(12px);
+}
+#mia-account-login,
+#mia-account-signout {
+  flex: 0 0 auto !important;
+  min-height: 32px !important;
+  margin-left: auto !important;
+  padding: 5px 10px !important;
+  border: 1px solid rgba(152, 178, 221, .35) !important;
+  border-radius: 999px !important;
+  background: rgba(35, 47, 72, .68) !important;
+  color: #eef4ff !important;
+  font-size: .76rem !important;
+  text-decoration: none !important;
+}
+#mia-account-signout[hidden],
+#mia-account-login[hidden] { display: none !important; }
+main.mia-home:not(.deck-open) > #mia-conversation-panel {
+  background: linear-gradient(145deg, rgba(20, 25, 43, .76), rgba(11, 17, 31, .70)) !important;
+  color: #f2f4ff !important;
+  border: 1px solid rgba(132, 160, 205, .24) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 16px 42px rgba(0, 0, 0, .24) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+main.mia-home:not(.deck-open) > #mia-conversation-panel > .bar,
+main.mia-home:not(.deck-open) > #mia-conversation-panel > .controls {
+  background: transparent !important;
+  border-color: rgba(151, 174, 218, .2) !important;
+}
+main.mia-home:not(.deck-open) #welcome,
+main.mia-home:not(.deck-open) #welcome p,
+main.mia-home:not(.deck-open) #status {
+  color: #eef2ff !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+main.mia-home:not(.deck-open) #conversation .bubble {
+  color: #f2f4ff !important;
+  background: rgba(48, 57, 82, .72) !important;
+  border: 1px solid rgba(157, 177, 220, .2) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .14) !important;
+}
+main.mia-home:not(.deck-open) #conversation .bubble.user {
+  color: #fff !important;
+  background: rgba(87, 67, 133, .72) !important;
+  border-color: rgba(192, 166, 255, .26) !important;
+}
+main.mia-home:not(.deck-open) #mia-conversation-panel button,
+main.mia-home:not(.deck-open) #mia-conversation-panel textarea {
+  color: #f2f4ff !important;
+  background: rgba(30, 39, 61, .88) !important;
+  border-color: rgba(142, 165, 208, .34) !important;
+}
+main.mia-home:not(.deck-open) #mia-conversation-panel #mic,
+main.mia-home:not(.deck-open) #mia-conversation-panel #send {
+  color: #10182a !important;
+  background: linear-gradient(110deg, #a99aff, #79dce9) !important;
+  border-color: transparent !important;
+}
+main.mia-home:not(.deck-open) #mia-conversation-panel .privacy-note {
+  color: #c3cbe0 !important;
+}
+@media (max-width: 760px) {
+  #mia-account-login,
+  #mia-account-signout {
+    min-height: 29px !important;
+    padding: 4px 8px !important;
+    font-size: .68rem !important;
+  }
+  main.mia-home:not(.deck-open) > #mia-conversation-panel {
+    border-radius: 18px !important;
+  }
+}
+
+
+/* Priorité sur l'ancien mode plein écran : avatar et messages restent côte à côte. */
+html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > .studio {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 1 !important;
+  width: auto !important;
+  height: 100% !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  background: linear-gradient(145deg, rgba(20,25,43,.76), rgba(11,17,31,.70)) !important;
+  color: #f2f4ff !important;
+  border: 1px solid rgba(132,160,205,.24) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.24) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > #avatar {
+  visibility: visible !important;
+}
+html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble):has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) > .site-header {
+  visibility: visible !important;
+  display: flex !important;
+  position: relative !important;
+  z-index: 10002 !important;
+  flex: 0 0 104px !important;
+  height: 104px !important;
+  min-height: 104px !important;
+}
+@media (max-width: 760px) {
+  html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) {
+    grid-template-columns: minmax(0,1fr) !important;
+    grid-template-rows: clamp(125px,24svh,195px) minmax(0,1fr) !important;
+  }
+  html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > #avatar {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+  }
+  html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble) main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open) > .studio {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    border-radius: 18px !important;
+  }
+  html.mia-web-first-view:has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) body:not(.mia-bubble):has(main.mia-home[data-mia-chat-ready]:not(.chat-hidden,.deck-open)) > .site-header {
+    flex-basis: 88px !important;
+    height: 88px !important;
+    min-height: 88px !important;
+  }
+}
