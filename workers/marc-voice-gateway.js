@@ -9,7 +9,7 @@
  *
  * This file is source for a protected Worker route. It is not deployed by GitHub Pages.
  */
-const SITE = "https://miauniverse.github.io";
+const SITE_ORIGINS = new Set(["https://interstelliarc.com", "https://miauniverse.github.io"]);
 const NO_STORE = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
@@ -20,8 +20,8 @@ const AUDIO_FORMAT = "pcm_s16le; rate=24000; channels=1";
 function responseHeaders(origin) {
   const headers = new Headers(NO_STORE);
   headers.set("Vary", "Origin");
-  if (origin === SITE) {
-    headers.set("Access-Control-Allow-Origin", SITE);
+  if (SITE_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
     headers.set("Access-Control-Expose-Headers", "X-Audio-Format");
@@ -62,10 +62,10 @@ async function handle(request, env) {
   const path = new URL(request.url).pathname;
 
   if (request.method === "OPTIONS") {
-    if (origin !== SITE) return new Response(null, { status: 403, headers });
+    if (!SITE_ORIGINS.has(origin)) return new Response(null, { status: 403, headers });
     return new Response(null, { status: 204, headers });
   }
-  if (origin && origin !== SITE) return jsonError(403, "origin_not_allowed", headers);
+  if (origin && !SITE_ORIGINS.has(origin)) return jsonError(403, "origin_not_allowed", headers);
   if (path !== "/marc-voice" || request.method !== "POST") {
     return jsonError(404, "not_found", headers);
   }

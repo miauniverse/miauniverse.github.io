@@ -42,7 +42,7 @@ function voiceRequest(text, token, signal) {
     headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
     body: JSON.stringify({ text }),
     cache: "no-store",
-    signal
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20000)])
   });
 }
 
@@ -58,13 +58,13 @@ export async function prefetchMarcVoice(text) {
     const response = await voiceRequest(clean, token, controller.signal);
     if (!validAudioResponse(response) || !response.body) return false;
     const bytes = new Uint8Array(await response.arrayBuffer());
-    if (!bytes.length || (bytes.length & 1) || bytes.length > 1200000) return false;
+    if (controller.signal.aborted || !bytes.length || (bytes.length & 1) || bytes.length > 1200000) return false;
     prefetchedPcm.set(clean, bytes);
     while (prefetchedPcm.size > 2) prefetchedPcm.delete(prefetchedPcm.keys().next().value);
     return true;
   })().catch(() => false).finally(() => {
     if (prefetchControllers.get(clean) === controller) prefetchControllers.delete(clean);
-    prefetchJobs.delete(clean);
+    if (prefetchJobs.get(clean) === job) prefetchJobs.delete(clean);
   });
   prefetchJobs.set(clean, job);
   return job;
@@ -140,9 +140,11 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
         })]);
       } finally { clearTimeout(timer); }
     }
+    controller.signal.throwIfAborted();
     let cached = prefetchedPcm.get(clean);
     if (!cached && prefetchJobs.has(clean)) {
       await prefetchJobs.get(clean);
+      controller.signal.throwIfAborted();
       cached = prefetchedPcm.get(clean);
     }
     if (cached) {
@@ -210,6 +212,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
             if (alignedLength) schedule(joined.subarray(0, alignedLength));
             carry = alignedLength < joined.length ? joined.slice(alignedLength) : new Uint8Array(0);
           }
+          controller.signal.throwIfAborted();
           if (carry.length) throw new Error("Flux audio tronqué.");
           readerDone = true;
           if (!playbackStarted && pending.length) {
@@ -224,7 +227,10 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
       };
       void pump();
     });
-    await ended;
+    const abortPlayback = () => { void reader.cancel().catch(() => {}); };
+    controller.signal.addEventListener("abort", abortPlayback, { once: true });
+    try { await ended; }
+    finally { controller.signal.removeEventListener("abort", abortPlayback); }
   } finally {
     signal?.removeEventListener("abort", forwardAbort);
     if (activeSession === session) activeSession = null;
