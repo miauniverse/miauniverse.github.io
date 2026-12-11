@@ -17,6 +17,31 @@ self.onmessage=async ({data})=>{
  const last = messages.at(-1);
  if (last?.role !== "user") throw Error("Question manquante.");
  const question = String(last.content).trim();
+ const calculateSimpleArithmetic = input => {
+   let expression=String(input||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+   expression=expression
+     .replace(/^(?:combien (?:font|fait|fais)|quel est le resultat de|calcule(?:r)?|resous|resoudre|what is)\s+/,"")
+     .replace(/\b(?:s'il te plait|s'il vous plait|svp|stp)\b/g,"")
+     .replace(/\b(?:multiplie par|fois)\b/g,"*")
+     .replace(/\b(?:divise par)\b/g,"/")
+     .replace(/\bplus\b/g,"+")
+     .replace(/\bmoins\b/g,"-")
+     .replace(/[?=]+\s*$/,"").trim();
+   const match=expression.match(/^(-?\d+(?:[.,]\d+)?)\s*([+*/x×÷-])\s*(-?\d+(?:[.,]\d+)?)$/);
+   if(!match)return null;
+   const left=Number(match[1].replace(",","."));
+   const right=Number(match[3].replace(",","."));
+   if(!Number.isFinite(left)||!Number.isFinite(right))return null;
+   const operator=match[2];
+   if((operator==="/"||operator==="÷")&&right===0)return "On ne peut pas diviser par zéro.";
+   let value=operator==="+"?left+right:operator==="-"?left-right:
+     (operator==="*"||operator==="x"||operator==="×")?left*right:left/right;
+   if(!Number.isFinite(value))return null;
+   if(Math.abs(value)<1e12)value=Number(value.toPrecision(12));
+   const format=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:10}).format(n);
+   const symbol=operator==="x"?"×":operator==="*"? "×":operator==="/"?"÷":operator;
+   return format(left)+" "+symbol+" "+format(right)+" = "+format(value)+".";
+ };
  if(data.mode==="image"){
    if(imageDataUrl) throw Error("Retire la photo avant de créer une image.");
    if(!question||question.length>2048) throw Error("Décris l’image en 1 à 2 048 caractères.");
@@ -35,6 +60,11 @@ self.onmessage=async ({data})=>{
    const result=await response.json();
    if(typeof result.image!=="string"||!result.image) throw Error("Le modèle n’a pas renvoyé d’image.");
    notify("answer",{answer:{kind:"generated-image",dataUrl:"data:image/jpeg;base64,"+result.image,prompt:question}});
+   return;
+ }
+ const arithmeticAnswer=calculateSimpleArithmetic(question);
+ if(arithmeticAnswer){
+   notify("answer",{answer:arithmeticAnswer});
    return;
  }
  const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
