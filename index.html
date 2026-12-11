@@ -2525,7 +2525,7 @@ function speak(content) {
         remoteVoiceGenerated = false;
         if (!globalThis.miaFirebaseIdToken) {
             utterance.miaRemote = false;
-            playBrowserFrench();
+            void playPreferredMiaVoice(utterance, playBrowserFrench);
             return;
         }
         if (remotePrefetchText === cleanText) remotePrefetchText = "";
