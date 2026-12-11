@@ -1,0 +1,107 @@
+/* Identité visuelle commune inspirée de la page Vision. */
+:root{
+  --vision-night:#101817;
+  --vision-panel:rgba(22,31,29,.88);
+  --vision-panel-soft:rgba(31,43,39,.78);
+  --vision-line:rgba(199,212,203,.22);
+  --vision-ink:#f6eedf;
+  --vision-muted:#c7d4cb;
+  --vision-cue:#f18a5c;
+}
+html{color-scheme:dark}
+body{
+  color:var(--vision-ink)!important;
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(83,111,91,.30),transparent 52%),
+    radial-gradient(ellipse at 100% 80%,rgba(241,138,92,.08),transparent 42%),
+    var(--vision-night)!important;
+}
+a{color:var(--vision-ink)}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{
+  outline:2px solid var(--vision-cue)!important;outline-offset:3px
+}
+.site-header,body>header{
+  background:linear-gradient(180deg,rgba(13,21,19,.97),rgba(17,26,25,.90))!important;
+  border-color:var(--vision-line)!important;
+  backdrop-filter:blur(16px)
+}
+.site-header .brand,.site-header .brand .accent{color:var(--vision-ink)!important}
+.site-nav>a,.site-nav>details>summary,body>header>a{
+  color:var(--vision-ink)!important;
+  background:rgba(31,43,39,.72)!important;
+  border:1px solid var(--vision-line)!important;
+  border-radius:999px!important;
+  box-shadow:none!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease
+}
+.site-nav>a:hover,.site-nav>details>summary:hover,body>header>a:hover{
+  background:rgba(53,69,60,.88)!important;border-color:var(--vision-cue)!important;transform:translateY(-1px)
+}
+.site-nav a[aria-current],.site-nav a[aria-current]:hover{
+  background:rgba(241,138,92,.16)!important;border-color:var(--vision-cue)!important;color:#ffe0cc!important
+}
+button,.button,input,textarea,select{
+  color:var(--vision-ink);
+  background:var(--vision-panel-soft);
+  border-color:var(--vision-line)
+}
+button:hover:enabled,.button:hover{border-color:var(--vision-cue)!important}
+h1,h2,h3{color:var(--vision-ink)}
+p,li{color:var(--vision-muted)}
+main:not(.mia-home),main:has(>h1){
+  color:var(--vision-ink)
+}
+main:not(.mia-home)>section,main:not(.mia-home) article,.card,.studio:not(.mia-home .studio){
+  background:var(--vision-panel)!important;border-color:var(--vision-line)!important;
+  box-shadow:0 20px 60px rgba(0,0,0,.24)
+}
+/* Accueil : préserver la scène et la disposition de Marc, unifier seulement les contrôles. */
+main.mia-home .site-nav>a,main.mia-home .site-nav>details>summary{
+  min-height:42px!important;color:var(--vision-ink)!important;
+  background:rgba(22,31,29,.76)!important;border-color:var(--vision-line)!important;
+  box-shadow:none!important
+}
+main.mia-home .site-nav a[aria-current]{background:rgba(241,138,92,.18)!important;border-color:var(--vision-cue)!important}
+main.mia-home:not(.deck-open)>.studio{
+  border-color:rgba(199,212,203,.40)!important;
+  background:rgba(18,27,25,.62)!important;
+  color:var(--vision-ink)!important;
+  box-shadow:0 18px 56px rgba(0,0,0,.34)!important;
+  backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important
+}
+main.mia-home:not(.deck-open)>.studio .bar,
+main.mia-home:not(.deck-open)>.studio #conversation,
+main.mia-home:not(.deck-open)>.studio .controls{
+  background:transparent!important;color:var(--vision-ink)!important
+}
+main.mia-home .studio{
+  border-color:rgba(199,212,203,.40)!important;
+  background:rgba(18,27,25,.62)!important;
+  color:var(--vision-ink)!important;
+  box-shadow:0 18px 56px rgba(0,0,0,.34)!important;
+  backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important
+}
+main.mia-home .studio .bar,main.mia-home .studio #conversation,main.mia-home .studio .controls{
+  background:transparent!important;color:var(--vision-ink)!important
+}
+main.mia-home #welcome h2,main.mia-home .bubble strong{
+  color:var(--vision-cue)!important;background:transparent!important;box-shadow:none!important
+}
+main.mia-home #welcome p,main.mia-home .bubble{
+  color:var(--vision-ink)!important;
+  background:rgba(31,43,39,.92)!important;
+  border:1px solid var(--vision-line)!important;
+  box-shadow:0 5px 18px rgba(0,0,0,.18)!important;
+  backdrop-filter:none!important
+}
+main.mia-home .bubble.user{background:rgba(62,76,65,.92)!important}
+main.mia-home .controls{border-top-color:var(--vision-line)!important}
+main.mia-home #status{color:var(--vision-muted)!important;background:transparent!important}
+main.mia-home #message{
+  color:var(--vision-ink)!important;background:rgba(15,23,21,.96)!important;border-color:var(--vision-line)!important
+}
+main.mia-home #send,main.mia-home #mic,.blue-action{
+  color:#211710!important;background:var(--vision-cue)!important;border-color:#ffc09e!important;
+  box-shadow:0 5px 18px rgba(241,138,92,.22)!important
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}

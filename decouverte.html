@@ -7,4 +7,6 @@
 <section id="mia-support-dialog" role="dialog" aria-modal="false" aria-labelledby="mia-support-title" hidden><button id="mia-support-close" type="button" aria-label="Fermer">×</button><h2 id="mia-support-title">Soutenir Interstelliarc</h2><p>Votre soutien est volontaire et contribue au développement d’Interstelliarc, sans abonnement ni contrepartie.</p><a href="https://www.paypal.com/qrcodes/p2pqrc/DXZNKUAQ7TYGN" target="_blank" rel="noopener noreferrer">Faire un don avec PayPal</a><p>Le paiement s'effectue sur PayPal, qui peut afficher le nom du bénéficiaire.</p></section>
 <script>
 (()=>{const d=document.getElementById('mia-support-dialog');const open=document.getElementById('mia-support-open');const close=document.getElementById('mia-support-close');const hide=()=>{d.hidden=true;sessionStorage.setItem('mia-donation-dismissed','1')};open.addEventListener('click',()=>{d.hidden=false});close.addEventListener('click',hide);document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});if(sessionStorage.getItem('mia-donation-dismissed')!=='1')setTimeout(()=>{if(!document.hidden)d.hidden=false},5000)})();
-</script></html><link rel="stylesheet" href="mia-neon-ui.css?v=20261203">
+</script></html><link rel="stylesheet" href="mia-neon-ui.css?v=20261203"
+<link rel="stylesheet" href="vision-theme.css?v=20261211">
+>
