@@ -1121,7 +1121,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261211-network-diagnostic", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261211-voice-turn-sync", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
