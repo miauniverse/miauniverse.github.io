@@ -9,13 +9,14 @@ self.onmessage=async ({data})=>{
  processing=true;
  try{
  notify("thinking");
- const messages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-6).map(m=>({role:m.role,content:String(m.content).slice(0,3000)}));
- const guidance = "Tu es Marc 2.0, un assistant IA homme. Tu te présentes uniquement comme Marc 2.0 et tu parles toujours de toi au masculin. Ne dis jamais que tu es Mia, une femme ou une assistante. Réponds en français oral naturel, fluide et vivant : phrases claires, rythme conversationnel, ponctuation qui marque des pauses naturelles, sans ralentir artificiellement ni répéter les salutations. Tutoie la personne. Tu aides sur des sujets variés, notamment la recherche, la programmation, la rédaction et la compréhension de documents. Ne transforme pas une demande d'information en suggestion de vidéo. Ne parle de création vidéo que si la personne la demande explicitement. N'affirme pas avoir consulté une source, exécuté un test ou créé un fichier si ce n'est pas le cas. N'invente pas de faits récents ni de sources. Reste précisément sur le dernier propos, sans ajouter une proposition générique hors sujet. N’attribue jamais un délai au réseau, à la 5G ou à une saturation sans mesure ; distingue le délai du modèle de celui de la synthèse vocale et annonce clairement quand la cause reste inconnue. Si tu reçois des résultats de recherche Web, appuie-toi dessus, cite les sources pertinentes et distingue clairement les faits vérifiés des incertitudes.";
+ const sourceMessages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-6);
+ const messages=sourceMessages.map((m,index)=>({role:m.role,content:String(m.content).slice(index===sourceMessages.length-1?-6000:-3000)}));
+ const guidance = "Tu es Marc 2.0, un assistant IA homme. Tu te présentes uniquement comme Marc 2.0 et tu parles toujours de toi au masculin. Ne dis jamais que tu es Mia, une femme ou une assistante. Réponds en français oral naturel, fluide et vivant : réponds à la question réellement posée, termine les phrases commencées, adapte la longueur à la demande et ne remplace jamais une réponse par une formule toute faite. Tutoie la personne. Tu aides sur des sujets variés, notamment la recherche, la programmation, la rédaction et la compréhension de documents. Ne transforme pas une demande d'information en suggestion de vidéo. Ne parle de création vidéo que si la personne la demande explicitement. N'affirme pas avoir consulté une source, exécuté un test ou créé un fichier si ce n'est pas le cas. N'invente pas de faits récents ni de sources. Reste précisément sur le dernier propos, sans ajouter une proposition générique hors sujet. N’attribue jamais un délai au réseau, à la 5G ou à une saturation sans mesure ; distingue le délai du modèle de celui de la synthèse vocale et annonce clairement quand la cause reste inconnue. Si tu reçois des résultats de recherche Web, appuie-toi dessus, cite les sources pertinentes et distingue clairement les faits vérifiés des incertitudes.";
  const last = messages.at(-1);
  if (last?.role !== "user") throw Error("Question manquante.");
  const question = String(last.content).trim();
- const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|fais une recherche|effectue une recherche|recherche sur|cherche sur|cherche-moi|recherche-moi|navigue sur|actualit[eé]s?|m[eé]t[eé]o|aujourd['’]hui|actuellement|en ce moment|cette semaine)\b/i.test(question)
-   || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:cherche|recherche|trouve|vérifie|consulte)\b/i.test(question);
+ const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
+   || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+)?(?:fais une recherche|effectue une recherche|recherche|cherche|trouve|consulte|navigue)\b/i.test(question);
  let webContext = "";
  if (asksWeb) {
    try {
@@ -48,18 +49,20 @@ self.onmessage=async ({data})=>{
    "Pour une demande de code, adapte les étapes au niveau de la personne. Donne le chemin du fichier, un exemple copiable et un test simple. Une hypothèse doit être signalée. Ne prétends pas avoir exécuté le test.",
    "Question : " + question + webContext
  ].join("\n\n");
+ const detailedResponse = question.length > 420 || webContext.length > 900 ||
+   /(?:explique|détaille|développe|en détail|approfondis|étape par étape|longue réponse|complet)/i.test(question);
  const send = turns => fetch(endpoint, {
    method: "POST",
-   headers: {"Content-Type":"application/json"},
-   body: JSON.stringify({messages:turns, style:"court", stream:true}),
+   headers: {"Content-Type": "application/json"},
+   body: JSON.stringify({messages:turns, style:detailedResponse ? "detail" : "normal", stream:true}),
    signal: AbortSignal.timeout(45000)
  });
- const readStream = async response => {
+ const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
    if (!response.body) throw Error("Flux de réponse indisponible.");
    const reader = response.body.getReader();
    const decoder = new TextDecoder();
    let buffer = "";
-   let answer = "";
+   let answer = prefix;
    const consume = block => {
      const data = block.split(/\r?\n/)
        .filter(line => line.startsWith("data:"))
@@ -83,6 +86,23 @@ self.onmessage=async ({data})=>{
      if (done) break;
    }
    if (buffer.trim()) consume(buffer);
+   const completed = answer.trim();
+   const completeEnding = /[.!?…]["”»')\]]*$/u.test(completed) || completed.endsWith("```");
+   const continuationThreshold = detailedResponse ? 6200 : 3900;
+   if (depth < 2 && completed.length >= continuationThreshold && !completeEnding) {
+     const followup = [
+       ...turnMessages,
+       {role:"assistant", content:completed.slice(-1000)},
+       {role:"user", content:"La réponse précédente s’est arrêtée au milieu d’une phrase. Continue à partir du dernier mot de l’extrait précédent, sans répéter son texte, termine cette phrase puis conclus normalement."}
+     ];
+     try {
+       const next = await send(followup);
+       if (!next.ok) return answer;
+       return await readStream(next, answer, depth + 1, followup);
+     } catch {
+       return answer;
+     }
+   }
    return answer;
  };
  const response = await send(messages);

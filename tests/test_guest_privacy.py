@@ -37,11 +37,8 @@ class GuestPrivacyTests(unittest.TestCase):
             "Les reponses en ligne et les reprises hors ligne doivent etre isolees.",
         )
 
-    def test_guest_offline_response_does_not_queue_question(self):
-        self.assertRegex(
-            source,
-            r'function offlineAnswer\(question\)\s*\{\s*if \(guestMode\) return',
-        )
+    def test_offline_flow_does_not_insert_prefabricated_answer(self):
+        self.assertNotIn("function offlineAnswer(", source)
 
     def test_saved_history_is_validated_as_array(self):
         self.assertIn("if (Array.isArray(saved)) {", source)
