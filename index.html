@@ -1213,7 +1213,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261211-voice-turn-sync", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261211-voice-math-fix", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
