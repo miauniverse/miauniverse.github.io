@@ -17,6 +17,26 @@ self.onmessage=async ({data})=>{
  const last = messages.at(-1);
  if (last?.role !== "user") throw Error("Question manquante.");
  const question = String(last.content).trim();
+ if(data.mode==="image"){
+   if(imageDataUrl) throw Error("Retire la photo avant de créer une image.");
+   if(!question||question.length>2048) throw Error("Décris l’image en 1 à 2 048 caractères.");
+   const response=await fetch(endpoint.replace(/\\/chat$/, "/image"),{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({prompt:question}),
+     signal:AbortSignal.timeout(120000),
+     cache:"no-store"
+   });
+   if(!response.ok){
+     let message="La génération d’image a échoué.";
+     try{const error=await response.json();if(typeof error.error==="string")message=error.error;}catch{}
+     throw Error(message);
+   }
+   const result=await response.json();
+   if(typeof result.image!=="string"||!result.image) throw Error("Le modèle n’a pas renvoyé d’image.");
+   notify("answer",{answer:{kind:"generated-image",dataUrl:"data:image/jpeg;base64,"+result.image,prompt:question}});
+   return;
+ }
  const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
    || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+)?(?:fais une recherche|effectue une recherche|recherche|cherche|trouve|consulte|navigue)\b/i.test(question);
  let webContext = "";
