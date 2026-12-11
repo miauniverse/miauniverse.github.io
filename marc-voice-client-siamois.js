@@ -94,7 +94,7 @@ export function unlockMarcVoice() {
   } catch { return Promise.resolve(false); }
 }
 
-export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal, style, playbackRate = 1 } = {}) {
+export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal, style, playbackRate = 1, prefillSeconds = PREFILL_SECONDS } = {}) {
   if (activeSession) { const previous = activeSession; activeSession = null; stopSession(previous); }
   const token = globalThis.miaFirebaseIdToken;
   if (typeof token !== "string" || !token) throw new Error("Compte confirmé requis pour la voix de Marc.");
@@ -193,7 +193,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
         if (!playbackStarted) {
           pending.push(bytes.slice());
           bufferedSeconds += count / SAMPLE_RATE;
-          if (bufferedSeconds < PREFILL_SECONDS && !readerDone) return;
+          if (bufferedSeconds < prefillSeconds && !readerDone) return;
           playbackStarted = true;
           for (const chunk of pending) enqueue(chunk);
           pending = [];

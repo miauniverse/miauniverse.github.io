@@ -8,6 +8,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev" crossorigin>
 
 <title>Interstelliarc</title>
 
@@ -1147,8 +1148,9 @@ function createEngine() {
                 const segment = spokenText.slice(spoken.length, spoken.length + cut);
                 spoken += segment;
                 streamQueue.push(segment.trim());
+                // Start the opening segment before processing the rest of a large network chunk.
+                playStream();
             }
-            playStream();
             return;
         }
         if (data.type === "answer" || data.type === "error") clearTimeout(responseTimer);
@@ -1667,13 +1669,15 @@ function firstMiaVoiceCut(text, firstSegment) {
     if (lastSentence && (cleanMarcVoiceSegment(text.slice(0, lastSentence)).length >= 150 || text.trimStart().length >= 280)) {
         return lastSentence;
     }
-    if (text.trimStart().length < 280) return 0;
+    const clauseThreshold = firstSegment ? 85 : 280;
+    if (text.trimStart().length < clauseThreshold) return 0;
     // A long sentence can start at a clause boundary while generation continues.
     let lastClause = 0;
     for (const match of text.matchAll(/[,;:](?=\s+\S)/g)) {
         const cut = match.index + 1;
         const length = cleanMarcVoiceSegment(text.slice(0, cut)).length;
         if (length > 280) break;
+        if (firstSegment && length >= 50) return cut;
         if (length >= 90) lastClause = cut;
     }
     return lastClause;
@@ -2428,7 +2432,14 @@ function speak(content) {
             if (!idleSince) idleSince = performance.now();
             if (performance.now() - queuedAt > 2500 && performance.now() - idleSince > 1500) recover("moteur vocal arrêté");
         }, 500);
-        speechSynthesis.speak(utterance);
+        const browserUtterance = utterance instanceof SpeechSynthesisUtterance
+            ? utterance : new SpeechSynthesisUtterance(utterance.text);
+        if (browserUtterance !== utterance) {
+            for (const key of ["lang", "rate", "pitch", "volume", "voice", "onstart", "onboundary", "onend", "onerror"]) {
+                browserUtterance[key] = utterance[key];
+            }
+        }
+        speechSynthesis.speak(browserUtterance);
     };
     if (browserDialogue) {
         const remoteVoice = globalThis.miaMarcVoice;
@@ -2438,9 +2449,19 @@ function speak(content) {
             playBrowserFrench();
         } else {
             utterance.miaRemote = true;
+            const opening = utterance.miaReply && !utterance.miaReply.voiceStarted;
+            const canUseFallback = opening && globalThis.SpeechSynthesisUtterance && chooseMiaFrenchVoice();
+            const startup = canUseFallback ? new AbortController() : null;
+            const startupTimer = startup ? setTimeout(() => startup.abort(), 2800) : null;
             remoteVoice.speak(cleanText, {
+                signal: startup?.signal,
+                prefillSeconds: opening ? 0.25 : undefined,
                 playbackRate: content === greetingText && !spokenReply ? 1.10 : 1,
-                onstart:() => utterance.onstart?.(),
+                onstart:() => {
+                    clearTimeout(startupTimer);
+                    if (utterance.miaReply) utterance.miaReply.voiceStarted = true;
+                    utterance.onstart?.();
+                },
                 onlevel:level => { speakingLevel = level; },
                 onbuffered:() => { remoteVoiceGenerated = true; prefetchNextVoice(); }
             })
@@ -2457,7 +2478,8 @@ function speak(content) {
                     } else {
                         recover(error?.message || "voix de Marc 2.0 indisponible");
                     }
-                });
+                })
+                .finally(() => clearTimeout(startupTimer));
         }
     } else if (utterance.miaReply?.voiceEngine === "browser") playBrowserFrench();
     else if (useNaturalVoice) playLocalMiaVoice(utterance, playBrowserFrench);
@@ -4665,7 +4687,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 }
 </style>
 <script type="module">
-import "./marc-voice-client-siamois.js?v=marc-dialogue-20261211";
+import "./marc-voice-client-siamois.js?v=marc-demarrage-20261211";
 tryMarcWebWelcome();
 </script>
 <style id="marc-compact-account">
