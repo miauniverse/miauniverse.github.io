@@ -42,11 +42,6 @@ self.onmessage=async ({data})=>{
    const symbol=operator==="x"?"×":operator==="*"? "×":operator==="/"?"÷":operator;
    return format(left)+" "+symbol+" "+format(right)+" = "+format(value)+".";
  };
- const arithmeticAnswer=calculateSimpleArithmetic(question);
- if(arithmeticAnswer){
-   notify("answer",{answer:arithmeticAnswer});
-   return;
- }
  if(data.mode==="image"){
    if(imageDataUrl) throw Error("Retire la photo avant de créer une image.");
    if(!question||question.length>2048) throw Error("Décris l’image en 1 à 2 048 caractères.");
@@ -65,6 +60,11 @@ self.onmessage=async ({data})=>{
    const result=await response.json();
    if(typeof result.image!=="string"||!result.image) throw Error("Le modèle n’a pas renvoyé d’image.");
    notify("answer",{answer:{kind:"generated-image",dataUrl:"data:image/jpeg;base64,"+result.image,prompt:question}});
+   return;
+ }
+ const arithmeticAnswer=calculateSimpleArithmetic(question);
+ if(arithmeticAnswer){
+   notify("answer",{answer:arithmeticAnswer});
    return;
  }
  const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
