@@ -10,11 +10,33 @@ self.onmessage=async ({data})=>{
  try{
  notify("thinking");
  const sourceMessages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-6);
+ const imageDataUrl=typeof data.imageDataUrl==="string"?data.imageDataUrl:"";
+ if(imageDataUrl && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)||imageDataUrl.length>1_500_000)) throw Error("Image invalide ou trop volumineuse.");
  const messages=sourceMessages.map((m,index)=>({role:m.role,content:String(m.content).slice(index===sourceMessages.length-1?-6000:-3000)}));
  const guidance = "Tu es Marc 2.0, un assistant IA homme. Tu te présentes uniquement comme Marc 2.0 et tu parles toujours de toi au masculin. Ne dis jamais que tu es Mia, une femme ou une assistante. Réponds en français oral naturel, fluide et vivant : réponds à la question réellement posée, termine les phrases commencées, adapte la longueur à la demande et ne remplace jamais une réponse par une formule toute faite. Tutoie la personne. Tu aides sur des sujets variés, notamment la recherche, la programmation, la rédaction et la compréhension de documents. Ne transforme pas une demande d'information en suggestion de vidéo. Ne parle de création vidéo que si la personne la demande explicitement. N'affirme pas avoir consulté une source, exécuté un test ou créé un fichier si ce n'est pas le cas. N'invente pas de faits récents ni de sources. Reste précisément sur le dernier propos, sans ajouter une proposition générique hors sujet. N’attribue jamais un délai au réseau, à la 5G ou à une saturation sans mesure ; distingue le délai du modèle de celui de la synthèse vocale et annonce clairement quand la cause reste inconnue. Si tu reçois des résultats de recherche Web, appuie-toi dessus, cite les sources pertinentes et distingue clairement les faits vérifiés des incertitudes.";
  const last = messages.at(-1);
  if (last?.role !== "user") throw Error("Question manquante.");
  const question = String(last.content).trim();
+ if(data.mode==="image"){
+   if(imageDataUrl) throw Error("Retire la photo avant de créer une image.");
+   if(!question||question.length>2048) throw Error("Décris l’image en 1 à 2 048 caractères.");
+   const response=await fetch(endpoint.replace(new RegExp("/chat$"), "/image", "/image"),{
+     method:"POST",
+     headers:{"Content-Type":"application/json"},
+     body:JSON.stringify({prompt:question}),
+     signal:AbortSignal.timeout(120000),
+     cache:"no-store"
+   });
+   if(!response.ok){
+     let message="La génération d’image a échoué.";
+     try{const error=await response.json();if(typeof error.error==="string")message=error.error;}catch{}
+     throw Error(message);
+   }
+   const result=await response.json();
+   if(typeof result.image!=="string"||!result.image) throw Error("Le modèle n’a pas renvoyé d’image.");
+   notify("answer",{answer:{kind:"generated-image",dataUrl:"data:image/jpeg;base64,"+result.image,prompt:question}});
+   return;
+ }
  const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
    || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+)?(?:fais une recherche|effectue une recherche|recherche|cherche|trouve|consulte|navigue)\b/i.test(question);
  let webContext = "";
@@ -44,11 +66,14 @@ self.onmessage=async ({data})=>{
      webContext = "\n\nLa recherche Web a échoué. Dis-le clairement et ne prétends pas avoir consulté des sources.";
    }
  }
- last.content = [
+ const promptText = [
    guidance,
    "Pour une demande de code, adapte les étapes au niveau de la personne. Donne le chemin du fichier, un exemple copiable et un test simple. Une hypothèse doit être signalée. Ne prétends pas avoir exécuté le test.",
    "Question : " + question + webContext
  ].join("\n\n");
+ last.content = imageDataUrl
+   ? [{type:"text",text:promptText},{type:"image_url",image_url:{url:imageDataUrl}}]
+   : promptText;
  const detailedResponse = question.length > 420 || webContext.length > 900 ||
    /(?:explique|détaille|développe|en détail|approfondis|étape par étape|longue réponse|complet)/i.test(question);
  const send = turns => fetch(endpoint, {

@@ -584,6 +584,13 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 </style>
 <style>.video-readiness-note{max-width:48ch;margin:14px auto 0;padding:11px 13px;border:1px solid #a87f72;border-radius:12px;background:#30262b;color:var(--ink);font-size:.9rem;line-height:1.5}.video-readiness-note strong{color:#ffd2c9}</style>
 <style>#avatar.marc-tripo-preview.mia-3d-active #mia-3d-host{transform:translateY(12%);clip-path:inset(0 0 12% 0)}</style>
+<style id="web-ai-attachment-style">
+.web-ai-attachment-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.web-ai-attachment-row button{border:1px solid #6b6487;border-radius:10px;background:#1a1928;color:#f6f3ff;padding:8px 11px;font:inherit;cursor:pointer}
+#web-ai-file-name{font-size:.88rem;color:#d5d1e4;overflow-wrap:anywhere}
+.web-ai-attachment-note{margin:2px 0 7px;font-size:.78rem;color:#aaa5be}
+@media(max-width:760px){.web-ai-attachment-row button{padding:7px 9px}}
+</style>
 </head>
 
 <body>
@@ -758,6 +765,14 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
                 <button id="save-answer" type="button">Enregistrer la réponse (.txt)</button>
                 <span id="attachment-info"></span>
             </div>
+            <div id="web-ai-attachment-row" class="web-ai-attachment-row">
+                <input id="web-ai-file" type="file" accept="image/jpeg,image/png,image/webp,.txt,.md,.csv,text/plain,text/markdown,text/csv" hidden>
+                <button id="web-ai-attach" type="button" aria-controls="web-ai-file">Joindre une image ou un texte</button>
+                <button id="web-ai-image-mode" type="button" aria-pressed="false">Créer une image</button>
+                <span id="web-ai-file-name" role="status" aria-live="polite"></span>
+                <button id="web-ai-remove" type="button" hidden>Retirer</button>
+            </div>
+            <p class="web-ai-attachment-note">La pièce jointe est envoyée à l’IA Cloudflare seulement quand tu appuies sur Envoyer.</p>
             <form id="composer">
 
                 <label for="message" class="sr-only">
@@ -815,6 +830,76 @@ const visualMiaBubble = new URLSearchParams(location.search).has("mia-bubble") &
 const deviceCommand = (action, data = "") => window.prompt("mia:" + action, data);
 let activeLine = 0;
 let attachedText = "";
+let selectedWebAttachment = null;
+let aiImageMode = false;
+const webAiImageModeButton = byId("web-ai-image-mode");
+const webAiFileInput = byId("web-ai-file");
+const webAiAttachButton = byId("web-ai-attach");
+const webAiRemoveButton = byId("web-ai-remove");
+const webAiFileName = byId("web-ai-file-name");
+if (nativeVoice) byId("web-ai-attachment-row").hidden = true;
+function clearWebAttachment() {
+    selectedWebAttachment = null;
+    if (webAiFileInput) webAiFileInput.value = "";
+    if (webAiFileName) webAiFileName.textContent = "";
+    if (webAiRemoveButton) webAiRemoveButton.hidden = true;
+}
+async function resizeImageForMarc(file) {
+    if (file.size > 8 * 1024 * 1024) throw Error("Image trop volumineuse (maximum 8 Mo).");
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d", {alpha:false});
+    if (!ctx) throw Error("Impossible de préparer cette image.");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    bitmap.close?.();
+    let dataUrl = canvas.toDataURL("image/jpeg",0.78);
+    if (dataUrl.length > 1_400_000) dataUrl = canvas.toDataURL("image/jpeg",0.58);
+    if (dataUrl.length > 1_500_000) throw Error("Image trop détaillée. Choisis une image plus petite.");
+    return dataUrl;
+}
+webAiAttachButton?.addEventListener("click",()=>webAiFileInput?.click());
+webAiImageModeButton?.addEventListener("click",()=>{
+    if(busy)return;
+    if(!aiImageMode && selectedWebAttachment){status("Retire d’abord la pièce jointe pour créer une image.");return;}
+    aiImageMode=!aiImageMode;
+    webAiImageModeButton.setAttribute("aria-pressed",String(aiImageMode));
+    webAiImageModeButton.textContent=aiImageMode?"Mode création actif":"Créer une image";
+    byId("send").textContent=aiImageMode?"Générer":"Envoyer";
+    byId("message").placeholder=aiImageMode?"Décris l’image à créer…":"Parle ou écris à Marc 2.0…";
+});
+webAiRemoveButton?.addEventListener("click",clearWebAttachment);
+webAiFileInput?.addEventListener("change",async()=>{
+    const file=webAiFileInput.files?.[0];
+    if(!file)return;
+    webAiAttachButton.disabled=true;
+    try{
+        const extension=file.name.split(".").pop().toLowerCase();
+        if(/^image\/(jpeg|png|webp)$/.test(file.type)){
+            const imageDataUrl=await resizeImageForMarc(file);
+            selectedWebAttachment={name:file.name,imageDataUrl};
+        }else if(["txt","md","csv"].includes(extension) && file.size<=1_000_000){
+            const raw=await file.text();
+            if(raw.includes("\u0000"))throw Error("Ce fichier ne contient pas un texte lisible.");
+            const text=raw.slice(0,5000);
+            selectedWebAttachment={name:file.name,text};
+        }else{
+            throw Error("Formats acceptés : image JPEG, PNG, WebP ou fichier TXT, MD, CSV de 1 Mo maximum.");
+        }
+        webAiFileName.textContent="Prêt à envoyer : "+selectedWebAttachment.name;
+        webAiRemoveButton.hidden=false;
+        status("Pièce jointe prête. Elle sera envoyée avec ta prochaine question.");
+    }catch(error){
+        clearWebAttachment();
+        status(error.message||"Impossible de lire ce fichier.");
+    }finally{
+        webAiAttachButton.disabled=false;
+    }
+});
 let lastReply = "";
 function showFiles(connected) {
     miaConnected = Boolean(connected);
@@ -1222,7 +1307,7 @@ function createEngine() {
             ready = true;
             loading = false;
 
-            lastReply = data.answer;
+            lastReply = typeof data.answer === "string" ? data.answer : "";
             showFiles(true);
             pending?.resolve(data.answer);
             pending = null;
@@ -1300,7 +1385,7 @@ function preloadModel() {
     }
 }
 
-function answerQuestion(question) {
+function answerQuestion(question, imageDataUrl = "", mode = "chat") {
 
     createEngine();
 
@@ -1356,6 +1441,8 @@ function answerQuestion(question) {
         engine.postMessage({
 
             type: "question",
+            imageDataUrl,
+            mode,
 
             messages: [
 
@@ -1409,6 +1496,18 @@ function appendSafeLinks(parent, content) {
         cursor = match.index + raw.length;
     }
     parent.append(document.createTextNode(value.slice(cursor)));
+}
+
+function addGeneratedImage(dataUrl, prompt) {
+  const bubble=document.createElement("div");
+  bubble.className="bubble assistant";
+  const label=document.createElement("strong");label.textContent="Marc 2.0";
+  const image=document.createElement("img");image.src=dataUrl;image.alt="Image générée à partir de ta consigne : "+String(prompt).slice(0,300);image.loading="lazy";image.decoding="async";
+  image.style.display="block";image.style.maxWidth="min(100%,640px)";image.style.maxHeight="70vh";image.style.borderRadius="12px";image.style.marginTop="8px";
+  const download=document.createElement("a");download.href=dataUrl;download.download="marc-image.jpg";download.textContent="Télécharger l’image";download.style.display="inline-block";download.style.marginTop="8px";
+  bubble.append(label,image,document.createElement("br"),download);
+  byId("conversation").append(bubble);byId("conversation").scrollTop=byId("conversation").scrollHeight;
+  status("Image créée. Tu peux la télécharger depuis la conversation.");
 }
 
 function addMessage(role, content) {
@@ -2829,7 +2928,7 @@ async function replayOfflineQuestions() {
             if (!networkAllowed || !navigator.onLine) break;
             if (!guestMode) history = [...history.slice(-98), {role:"user", content:question}, {role:"assistant", content:answer}];
             saveHistory();
-            addMessage("user", question);
+            addMessage("user", question + (selectedWebAttachment ? "\n\n[Pièce jointe : " + selectedWebAttachment.name + "]" : ""));
             addMessage("assistant", answer);
             miaLiveCaption(answer);
             if (!persistOfflineQueue(offlineQueue.slice(1))) {
@@ -2980,14 +3079,32 @@ byId("composer").onsubmit = async event => {
     try {
 
         const documentText = attachedText;
-        const prompt = documentText ? question + "\n\nTexte à transformer :\n" + documentText : question;
-        if (documentText && prompt.length > 3000) throw Error("Raccourcis la consigne ou le texte joint.");
-        const reply = answerQuestion(prompt);
+        const webDocument = selectedWebAttachment?.text || "";
+        const prompt = [
+            question,
+            documentText ? "Texte à analyser :\n" + documentText : "",
+            webDocument ? "Document joint (" + selectedWebAttachment.name + ") :\n" + webDocument : ""
+        ].filter(Boolean).join("\n\n");
+        if (prompt.length > 8000) throw Error("Le texte joint est trop long. Raccourcis-le puis réessaie.");
+        if (aiImageMode && (documentText || webDocument || selectedWebAttachment?.imageDataUrl)) throw Error("Retire la pièce jointe avant de créer une image.");
+        const reply = answerQuestion(prompt, selectedWebAttachment?.imageDataUrl || "", aiImageMode ? "image" : "chat");
         const answer = await reply;
         if(version!==turnVersion)return;
+        if (answer && typeof answer === "object" && answer.kind === "generated-image") {
+            if (!guestMode) history = [...history.slice(-98), {role:"user", content:question}];
+            saveHistory();
+            addGeneratedImage(answer.dataUrl, answer.prompt);
+            aiImageMode = false;
+            webAiImageModeButton?.setAttribute("aria-pressed","false");
+            if (webAiImageModeButton) webAiImageModeButton.textContent = "Créer une image";
+            byId("send").textContent = "Envoyer";
+            byId("message").placeholder = "Parle ou écris à Marc 2.0…";
+            return;
+        }
         if (!guestMode) history = [...history.slice(-98), {role:"user", content:question}, {role:"assistant", content:answer}];
         saveHistory();
         if (documentText) { attachedText = ""; byId("attachment-info").textContent = ""; }
+        if (selectedWebAttachment) clearWebAttachment();
         lastReply = answer;
 
         if (version !== turnVersion) return;
