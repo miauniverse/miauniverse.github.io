@@ -2358,12 +2358,22 @@ function speak(content) {
         byId("mia-voice-stop-compact").hidden = true;
         byId("avatar").classList.remove("speaking");
         resetLips();
-        if (!utterance.miaRemote && !voiceInterrupted && byId("voice").checked && error !== "not-allowed" && miaSpeechRetry < 2) {
+        const transientRemoteFailure = utterance.miaRemote &&
+            /(?:voice_busy|voice_upstream_unavailable|HTTP\\s+(?:429|502|504)|network|fetch failed|timeout)/i.test(String(error));
+        const retryRemote = transientRemoteFailure && miaSpeechRetry < 2;
+        const retryLocal = !utterance.miaRemote && error !== "not-allowed" && miaSpeechRetry < 2;
+        if (!voiceInterrupted && byId("voice").checked && (retryRemote || retryLocal)) {
             miaSpeechRetry++;
-            const offset = Math.max(0, utterance.miaIndex || 0);
-            streamQueue.unshift(utterance.text.slice(offset).trim() || utterance.text);
+            if (utterance.miaRemote) {
+                streamQueue.unshift(content);
+                status("Voix momentanément occupée. Nouvelle tentative…");
+            } else {
+                const offset = Math.max(0, utterance.miaIndex || 0);
+                streamQueue.unshift(utterance.text.slice(offset).trim() || utterance.text);
+            }
             if (nativeVoice) deviceCommand("stop"); else globalThis.speechSynthesis?.cancel();
-            miaSpeechTimer = setTimeout(playStream, 250);
+            const retryDelay = utterance.miaRemote ? Math.min(1400, 500 * 2 ** (miaSpeechRetry - 1)) : 250;
+            miaSpeechTimer = setTimeout(playStream, retryDelay);
             return;
         }
         streamQueue = [];
