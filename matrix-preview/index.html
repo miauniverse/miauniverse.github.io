@@ -1,110 +1,36 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#020807">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#020807">
 <title>Aperçu Matrix parlant — Interstelliarc</title>
 <style>
-:root{color-scheme:dark;--green:#8dff9e;--cyan:#83fff0;--muted:#a9c5b5;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#123323 0,#050d0a 40%,#020504 85%);color:#eaffef}
-main{width:min(100%,760px);margin:auto;padding:20px 16px 42px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 auto 16px}.brand{font-weight:750;letter-spacing:.13em;color:var(--green);font-size:.84rem;text-transform:uppercase}.tag{color:#8bab98;font-size:.78rem}
-.visual{position:relative;width:min(100%,420px);aspect-ratio:9/16;margin:0 auto 20px;overflow:hidden;border:1px solid #33794e;border-radius:22px;background:#020805;box-shadow:0 0 42px #24ff6b22,inset 0 0 50px #24ff6b18}.visual video,.shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.shade{pointer-events:none;background:linear-gradient(180deg,#00100815 0%,#00100822 50%,#001008dc 100%)}.scan{position:absolute;inset:0;pointer-events:none;opacity:.15;background:repeating-linear-gradient(0deg,transparent 0 3px,#aaffc322 4px)}.visual.speaking{border-color:#9affad;box-shadow:0 0 65px #24ff6b55}.label{position:absolute;z-index:2;left:18px;top:15px;color:#c7ffd1;font:600 .72rem/1.2 ui-monospace,monospace;letter-spacing:.16em}.pulse{position:absolute;z-index:2;right:17px;top:15px;display:flex;align-items:center;gap:7px;font:600 .68rem ui-monospace,monospace;color:#c2d7c8}.dot{width:8px;height:8px;border-radius:50%;background:#68766d}.speaking .dot{background:#75ff90;box-shadow:0 0 14px #4fff72;animation:pulse .8s infinite alternate}@keyframes pulse{to{opacity:.35;transform:scale(.75)}}
-.caption{position:absolute;z-index:2;left:18px;right:18px;bottom:23px;min-height:74px;padding:13px 15px;border:1px solid #63d87b55;border-radius:15px;background:#020805a8;backdrop-filter:blur(8px);font-size:clamp(1rem,4vw,1.22rem);font-weight:600;line-height:1.55}.word{color:#c8dfce;transition:color .12s,text-shadow .12s}.word.active{color:#a7ffb5;text-shadow:0 0 13px #66ff85}
-.panel{width:min(100%,560px);margin:auto;padding:18px;border:1px solid #204c34;border-radius:18px;background:#07120d}.panel h1{font-size:1.18rem;margin:0 0 5px}.panel p{margin:0 0 14px;color:var(--muted);font-size:.9rem}.field-label{display:block;margin:12px 0 6px;color:#c4ddcb;font-size:.86rem}textarea,select{width:100%;border:1px solid #376449;border-radius:11px;padding:11px 12px;background:#020805;color:#effff2;font:inherit}textarea{min-height:86px;resize:vertical}select{min-height:44px}.controls{display:flex;gap:10px;margin-top:12px}button{flex:1;min-height:48px;border:1px solid #91ff9d;border-radius:12px;padding:10px 14px;background:#92ff9e;color:#061108;font:750 1rem system-ui;cursor:pointer}button.secondary{border-color:#47765a;background:#102419;color:#eaffef}button:disabled{opacity:.5;cursor:default}.status{min-height:1.4em;margin:12px 0 0!important;color:#9be8a8!important;font-size:.82rem!important}.note{font-size:.76rem!important;color:#91a99a!important;margin-top:10px!important}.foot{width:min(100%,560px);margin:14px auto;color:#71927c;text-align:center;font-size:.74rem}.foot a{color:#a2e8ad}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+:root{color-scheme:dark;--green:#8dff9e;--muted:#a9c5b5;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#123323 0,#050d0a 40%,#020504 85%);color:#eaffef}main{width:min(100%,760px);margin:auto;padding:20px 16px 42px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 auto 16px}.brand{font-weight:750;letter-spacing:.13em;color:var(--green);font-size:.84rem;text-transform:uppercase}.tag{color:#8bab98;font-size:.78rem}.visual{position:relative;width:min(100%,420px);aspect-ratio:9/16;margin:0 auto 20px;overflow:hidden;border:1px solid #33794e;border-radius:22px;background:#020805;box-shadow:0 0 42px #24ff6b22,inset 0 0 50px #24ff6b18}.visual video,.shade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.shade{pointer-events:none;background:linear-gradient(180deg,#00100815 0%,#00100822 50%,#001008dc 100%)}.scan{position:absolute;inset:0;pointer-events:none;opacity:.15;background:repeating-linear-gradient(0deg,transparent 0 3px,#aaffc322 4px)}.visual.speaking{border-color:#9affad;box-shadow:0 0 65px #24ff6b55}.label{position:absolute;z-index:2;left:18px;top:15px;color:#c7ffd1;font:600 .72rem/1.2 ui-monospace,monospace;letter-spacing:.16em}.pulse{position:absolute;z-index:2;right:17px;top:15px;display:flex;align-items:center;gap:7px;font:600 .68rem ui-monospace,monospace;color:#c2d7c8}.dot{width:8px;height:8px;border-radius:50%;background:#68766d}.speaking .dot{background:#75ff90;box-shadow:0 0 14px #4fff72;animation:pulse .8s infinite alternate}@keyframes pulse{to{opacity:.35;transform:scale(.75)}}.caption{position:absolute;z-index:2;left:18px;right:18px;bottom:23px;min-height:74px;padding:13px 15px;border:1px solid #63d87b55;border-radius:15px;background:#020805a8;backdrop-filter:blur(8px);font-size:clamp(1rem,4vw,1.22rem);font-weight:600;line-height:1.55}.word{color:#c8dfce;transition:color .12s,text-shadow .12s}.word.active{color:#a7ffb5;text-shadow:0 0 13px #66ff85}.panel{width:min(100%,560px);margin:auto;padding:18px;border:1px solid #204c34;border-radius:18px;background:#07120d}.panel h1{font-size:1.18rem;margin:0 0 5px}.panel p{margin:0;color:var(--muted);font-size:.9rem}.status{min-height:1.4em;margin-top:12px!important;color:#9be8a8!important;font-size:.82rem!important}.note{font-size:.76rem!important;color:#91a99a!important;margin-top:10px!important}.foot{width:min(100%,560px);margin:14px auto;color:#71927c;text-align:center;font-size:.74rem}.foot a{color:#a2e8ad}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body>
-<main>
-  <div class="top"><div class="brand">Interstelliarc · essai visuel</div><div class="tag">Aperçu isolé</div></div>
-  <section class="visual" id="visual" aria-label="Codes Matrix animés pendant la parole">
-    <video id="matrix" muted loop playsinline preload="none" poster="https://raw.githubusercontent.com/miauniverse/miauniverse.github.io/preview/matrix-speaking-20261211/matrix-preview/matrix-poster.jpg">
-      <source src="https://raw.githubusercontent.com/miauniverse/miauniverse.github.io/preview/matrix-speaking-20261211/matrix-preview/matrix-loop.webm" type="video/webm">
-    </video>
-    <div class="shade"></div><div class="scan"></div>
-    <div class="label">MATRIX VOICE INTERFACE</div><div class="pulse"><span class="dot"></span><span id="voiceState">EN ATTENTE</span></div>
-    <div class="caption" id="caption" aria-live="polite">Écris un message puis lance l’essai vocal.</div>
-  </section>
-  <section class="panel">
-    <h1>Tester l’effet pendant la parole</h1>
-    <p>La vidéo muette démarre avec la voix et se met en pause à la fin.</p>
-    <label class="field-label" for="phrase">Texte de démonstration</label>
-    <textarea id="phrase">Bonjour. Je suis prêt à répondre. Les codes s’animent pendant que je parle.</textarea>
-    <label class="field-label" for="voice">Voix française disponible sur cet appareil</label>
-    <select id="voice"><option>Chargement des voix…</option></select>
-    <div class="controls"><button id="speak" type="button">▶ Faire parler</button><button id="stop" class="secondary" type="button">■ Arrêter</button></div>
-    <p class="status" id="status" role="status">Chargement des voix du navigateur…</p>
-    <p class="note">La voix est fournie gratuitement par le navigateur ou le téléphone. Son timbre dépend des voix installées. L’accueil du site et son avatar actuel ne sont pas modifiés.</p>
-  </section>
-  <div class="foot"><a href="https://miauniverse.github.io/">Retour à l’accueil actuel</a></div>
-</main>
+<body><main>
+<div class="top"><div class="brand">Interstelliarc · essai visuel</div><div class="tag">Aperçu isolé</div></div>
+<section class="visual" id="visual" aria-label="Codes Matrix animés pendant la parole"><video id="matrix" muted loop playsinline preload="none" poster="https://raw.githubusercontent.com/miauniverse/miauniverse.github.io/preview/matrix-speaking-20261211/matrix-preview/matrix-poster.jpg"><source src="https://raw.githubusercontent.com/miauniverse/miauniverse.github.io/preview/matrix-speaking-20261211/matrix-preview/matrix-loop.webm" type="video/webm"></video><div class="shade"></div><div class="scan"></div><div class="label">MATRIX VOICE INTERFACE</div><div class="pulse"><span class="dot"></span><span id="voiceState">PRÉPARATION</span></div><div class="caption" id="caption" aria-live="polite">La démonstration vocale va démarrer automatiquement.</div></section>
+<section class="panel"><h1>Codes animés pendant la réponse</h1><p>La voix est choisie automatiquement selon la langue du navigateur. Les codes s’arrêtent quand elle a terminé.</p><p class="status" id="status" role="status">Préparation de la voix…</p><p class="note">Aperçu séparé : l’accueil actuel reste intact. La voix utilise le moteur déjà disponible sur l’appareil, sans service payant.</p></section>
+<div class="foot"><a href="https://miauniverse.github.io/">Retour à l’accueil actuel</a></div></main>
 <script>
 (function(){
-  const video=document.getElementById('matrix');
-  const visual=document.getElementById('visual');
-  const caption=document.getElementById('caption');
-  const state=document.getElementById('voiceState');
-  const status=document.getElementById('status');
-  const voiceSelect=document.getElementById('voice');
-  const synth=window.speechSynthesis;
-  let voices=[];
-  let activeUtterance=null;
-  let fallbackTimer=null;
-  let boundarySeen=false;
-  let wordSpans=[];
-
-  function loadVoices(){
-    if(!synth){voiceSelect.innerHTML='<option>Synthèse vocale indisponible</option>';status.textContent='Ce navigateur ne propose pas la synthèse vocale.';document.getElementById('speak').disabled=true;return;}
-    voices=synth.getVoices().filter(function(v){return /^fr(-|_)/i.test(v.lang);});
-    const previous=voiceSelect.value;
-    voiceSelect.innerHTML='';
-    if(!voices.length){voiceSelect.innerHTML='<option value="">Aucune voix française détectée</option>';status.textContent='Installe ou active une voix française dans les réglages de synthèse vocale du téléphone.';return;}
-    voices.forEach(function(v,i){const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' — '+v.lang;voiceSelect.appendChild(o);});
-    const idx=voices.findIndex(function(v){return /male|masculin|homme|thomas|henri|paul|jacques/i.test(v.name+' '+v.voiceURI);});
-    voiceSelect.value=previous!==''&&Number(previous)<voices.length?previous:String(idx>=0?idx:0);
-    status.textContent=voices.length+' voix française(s) disponible(s). Choisis celle qui te plaît.';
-  }
-  function displayWords(text){
-    caption.replaceChildren();wordSpans=[];
-    const re=/\S+/g;let match;
-    while((match=re.exec(text))){
-      if(caption.childNodes.length)caption.appendChild(document.createTextNode(' '));
-      const span=document.createElement('span');span.className='word';span.textContent=match[0];span.dataset.start=String(match.index);span.dataset.end=String(match.index+match[0].length);caption.appendChild(span);wordSpans.push(span);
-    }
-  }
-  function highlightAt(charIndex){
-    let chosen=-1;
-    for(let i=0;i<wordSpans.length;i++){if(charIndex>=Number(wordSpans[i].dataset.start)){chosen=i;}else break;}
-    wordSpans.forEach(function(w,i){w.classList.toggle('active',i===chosen);});
-  }
-  function startVisual(){
-    visual.classList.add('speaking');state.textContent='PARLE';
-    const p=video.play();if(p&&p.catch)p.catch(function(){status.textContent='Appuie de nouveau sur « Faire parler » pour autoriser la vidéo.';});
-  }
-  function finishVisual(message){
-    if(fallbackTimer){clearInterval(fallbackTimer);fallbackTimer=null;}
-    visual.classList.remove('speaking');state.textContent='EN ATTENTE';video.pause();try{video.currentTime=0;}catch(e){}
-    wordSpans.forEach(function(w){w.classList.remove('active');});
-    if(message)status.textContent=message;
-  }
-  document.getElementById('speak').addEventListener('click',function(){
-    if(!synth)return;
-    synth.cancel();finishVisual('Préparation de la voix…');
-    const text=document.getElementById('phrase').value.trim();if(!text){status.textContent='Écris une phrase à faire prononcer.';return;}
-    displayWords(text);boundarySeen=false;
-    const u=new SpeechSynthesisUtterance(text);activeUtterance=u;u.lang='fr-FR';u.rate=.94;u.pitch=.72;
-    const voice=voices[Number(voiceSelect.value)];if(voice)u.voice=voice;
-    u.onstart=function(){startVisual();status.textContent='Lecture vocale en cours.';};
-    u.onboundary=function(e){if(typeof e.charIndex==='number'){boundarySeen=true;highlightAt(e.charIndex);}};
-    u.onend=function(){activeUtterance=null;finishVisual('Lecture terminée.');};
-    u.onerror=function(){activeUtterance=null;finishVisual('La voix sélectionnée n’a pas pu être lue. Essaie une autre voix.');};
-    synth.speak(u);
-    setTimeout(function(){if(activeUtterance===u&&!boundarySeen){let i=0;fallbackTimer=setInterval(function(){if(activeUtterance!==u||i>=wordSpans.length){clearInterval(fallbackTimer);fallbackTimer=null;return;}wordSpans.forEach(function(w,k){w.classList.toggle('active',k===i);});i++;},Math.max(260,380/u.rate));}},700);
-  });
-  document.getElementById('stop').addEventListener('click',function(){if(synth)synth.cancel();activeUtterance=null;finishVisual('Arrêté.');});
-  if(synth){loadVoices();synth.addEventListener('voiceschanged',loadVoices);}
+ const video=document.getElementById('matrix'),visual=document.getElementById('visual'),caption=document.getElementById('caption'),state=document.getElementById('voiceState'),status=document.getElementById('status'),synth=window.speechSynthesis;
+ let voices=[],wordSpans=[],activeUtterance=null,fallbackTimer=null,attempted=false;
+ const isFrench=/^fr(?:-|$)/i.test(navigator.language||'');
+ const lang=isFrench?'fr-FR':'en-US';
+ const text=isFrench?'Bonjour. Je suis prêt à vous répondre. Les codes s’animent pendant que je parle.':'Hello. I am ready to answer. The code moves while I speak.';
+ function displayWords(value){caption.replaceChildren();wordSpans=[];const re=/\S+/g;let m;while((m=re.exec(value))){if(caption.childNodes.length)caption.appendChild(document.createTextNode(' '));const s=document.createElement('span');s.className='word';s.textContent=m[0];s.dataset.start=String(m.index);caption.appendChild(s);wordSpans.push(s);}}
+ function highlight(index){let n=-1;for(let i=0;i<wordSpans.length;i++){if(index>=Number(wordSpans[i].dataset.start))n=i;else break;}wordSpans.forEach((s,i)=>s.classList.toggle('active',i===n));}
+ function startVideo(){visual.classList.add('speaking');state.textContent='PARLE';const p=video.play();if(p&&p.catch)p.catch(()=>{status.textContent='La vidéo n’a pas pu démarrer automatiquement sur cet appareil.';});}
+ function endVideo(message){if(fallbackTimer){clearInterval(fallbackTimer);fallbackTimer=null;}visual.classList.remove('speaking');state.textContent='EN ATTENTE';video.pause();try{video.currentTime=0;}catch(e){}wordSpans.forEach(s=>s.classList.remove('active'));if(message)status.textContent=message;}
+ function chooseVoices(){voices=synth?synth.getVoices():[];}
+ function speakAutomatically(){if(attempted)return;attempted=true;if(!synth){status.textContent='La synthèse vocale n’est pas prise en charge par ce navigateur.';caption.textContent=text;return;}chooseVoices();displayWords(text);const matching=voices.filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lang.slice(0,2).toLowerCase()));const male=matching.filter(v=>/male|mascul|homme|thomas|henri|paul|jacques|david|daniel|alex/i.test(v.name+' '+v.voiceURI));let candidates=male.concat(matching.filter(v=>!male.includes(v)));if(!candidates.length)candidates=[null];let index=0;
+ function tryNext(){if(index>=candidates.length){activeUtterance=null;endVideo('Aucune voix compatible ne répond dans ce navigateur.');caption.textContent='Voix indisponible sur cet appareil.';return;}const u=new SpeechSynthesisUtterance(text);activeUtterance=u;u.lang=lang;u.rate=.94;u.pitch=.72;if(candidates[index])u.voice=candidates[index];u.onstart=()=>{startVideo();status.textContent='Réponse vocale en cours.';};u.onboundary=e=>{if(typeof e.charIndex==='number')highlight(e.charIndex);};u.onend=()=>{activeUtterance=null;endVideo('Réponse terminée automatiquement.');};u.onerror=()=>{index++;tryNext();};synth.speak(u);}
+ tryNext();
+ }
+ function startWhenVoicesReady(){if(attempted)return;chooseVoices();if(voices.length){speakAutomatically();return;}setTimeout(()=>{if(!attempted){chooseVoices();speakAutomatically();}},900);}
+ if(synth){chooseVoices();synth.addEventListener('voiceschanged',startWhenVoicesReady);}
+ window.addEventListener('DOMContentLoaded',()=>setTimeout(startWhenVoicesReady,500),{once:true});
+ setTimeout(startWhenVoicesReady,1200);
 })();
-</script>
-</body>
-</html>
+</script></body></html>
