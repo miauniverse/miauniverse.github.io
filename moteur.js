@@ -9,7 +9,8 @@ self.onmessage=async ({data})=>{
  processing=true;
  try{
  notify("thinking");
- const sourceMessages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-6);\n const messages=sourceMessages.map((m,index)=>({role:m.role,content:String(m.content).slice(index===sourceMessages.length-1?-6000:-3000)}));
+ const sourceMessages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-6);
+ const messages=sourceMessages.map((m,index)=>({role:m.role,content:String(m.content).slice(index===sourceMessages.length-1?-6000:-3000)}));
  const guidance = "Tu es Marc 2.0, un assistant IA homme. Tu te présentes uniquement comme Marc 2.0 et tu parles toujours de toi au masculin. Ne dis jamais que tu es Mia, une femme ou une assistante. Réponds en français oral naturel, fluide et vivant : réponds à la question réellement posée, termine les phrases commencées, adapte la longueur à la demande et ne remplace jamais une réponse par une formule toute faite. Tutoie la personne. Tu aides sur des sujets variés, notamment la recherche, la programmation, la rédaction et la compréhension de documents. Ne transforme pas une demande d'information en suggestion de vidéo. Ne parle de création vidéo que si la personne la demande explicitement. N'affirme pas avoir consulté une source, exécuté un test ou créé un fichier si ce n'est pas le cas. N'invente pas de faits récents ni de sources. Reste précisément sur le dernier propos, sans ajouter une proposition générique hors sujet. N’attribue jamais un délai au réseau, à la 5G ou à une saturation sans mesure ; distingue le délai du modèle de celui de la synthèse vocale et annonce clairement quand la cause reste inconnue. Si tu reçois des résultats de recherche Web, appuie-toi dessus, cite les sources pertinentes et distingue clairement les faits vérifiés des incertitudes.";
  const last = messages.at(-1);
  if (last?.role !== "user") throw Error("Question manquante.");
@@ -86,7 +87,7 @@ self.onmessage=async ({data})=>{
    }
    if (buffer.trim()) consume(buffer);
    const completed = answer.trim();
-   const completeEnding = /[.!?…][\"”»')\]]*$/u.test(completed) || completed.endsWith("```");
+   const completeEnding = /[.!?…]["”»')\]]*$/u.test(completed) || completed.endsWith("```");
    const continuationThreshold = detailedResponse ? 6200 : 3900;
    if (depth < 2 && completed.length >= continuationThreshold && !completeEnding) {
      const followup = [
