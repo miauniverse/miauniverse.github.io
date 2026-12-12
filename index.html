@@ -3819,10 +3819,25 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     if(modelObjectUrl) URL.revokeObjectURL(modelObjectUrl);
     root.classList.add('mia-3d-error');
     if(window.miaTalkingHead){root.classList.add('mia-3d-active');root.classList.remove('mia-3d-error');if(label)label.hidden=true;return;}
-    if(labelText) labelText.textContent='Marc 2.0 n’a pas pu charger son modèle 3D.';
-    if(percent) percent.textContent=String(error?.message||error).slice(0,240);
+    const fallback=new Image();
+    fallback.className='mia-3d-preview';
+    fallback.alt='Portrait de Marc';
+    fallback.decoding='async';
+    fallback.onload=()=>{
+      root.append(fallback);
+      if(labelText) labelText.textContent='Modèle 3D indisponible. Portrait fixe de Marc affiché.';
+      if(label) label.style.setProperty('display','none','important');
+    };
+    fallback.onerror=()=>{
+      fallback.remove();
+      if(label) label.style.removeProperty('display');
+      if(labelText) labelText.textContent='Marc 2.0 n’a pas pu charger son modèle 3D ni son portrait.';
+      if(percent) percent.textContent=String(error?.message||error).slice(0,240);
+    };
+    fallback.src='./marc-portrait-apercu.webp';
+    if(labelText) labelText.textContent='Chargement du portrait fixe de Marc…';
     if(progress) progress.hidden=true;
-    console.warn('Avatar 3D indisponible :',error);
+    console.warn('Avatar 3D indisponible, chargement du portrait de secours :',error);
   }finally{if(clockTimer!==null)clearInterval(clockTimer);}
 })();
 </script>
