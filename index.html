@@ -2442,11 +2442,20 @@ if (browserDialogue) {
 } else marcLanguageControl.hidden = true;
 let miaForceBrowserVoice = false;
 const miaUnavailableVoiceUris = new Set();
+function isMarcMasculineBrowserVoice(voice) {
+    if (!voice) return false;
+    const label = (String(voice.name || "") + " " + String(voice.voiceURI || "")).toLowerCase()
+        .normalize("NFD").replace(/\p{M}/gu, "");
+    const tokens = label.split(/[^a-z0-9]+/);
+    const feminine = /^(hortense|julie|audrey|amelie|denise|celine|marie|emma|alice|sophie|female|feminin|femme|jenny|aria|zira|susan|samantha|victoria|ava|jane|virginie|sylvie)$/;
+    const masculine = /^(thomas|henri|nicolas|louis|mathieu|paul|antoine|nathan|hugo|alexandre|julien|olivier|bruno|daniel|remy|male|masculin|homme|david|mark|guy|ryan|andrew|brian|eric|james|arthur|oliver|george|matthew|michael|alex|tom|gilles|pierre|sam|fred)$/;
+    return !tokens.some(token => feminine.test(token)) && tokens.some(token => masculine.test(token));
+}
 function chooseMiaFrenchVoice() {
     if (!globalThis.speechSynthesis) return null;
     const prefix = miaResponseLanguage === "fr" ? /^fr(?:[-_]|$)/i : /^en(?:[-_]|$)/i;
     const voices = speechSynthesis.getVoices().filter(v => prefix.test(v.lang) && !/multilingual|multilingue|spanish|español|espanol/i.test(v.name+" "+v.voiceURI));
-    const available = voices.filter(v => !miaUnavailableVoiceUris.has(v.voiceURI || v.name));
+    const available = voices.filter(v => !miaUnavailableVoiceUris.has(v.voiceURI || v.name) && (!browserDialogue || isMarcMasculineBrowserVoice(v)));
     if (miaFrenchVoice) {
         const previous = available.find(v => (v.voiceURI || v.name) === (miaFrenchVoice.voiceURI || miaFrenchVoice.name));
         if (previous) return previous;
@@ -2671,7 +2680,8 @@ function speak(content) {
             return;
         }
         const remembered = utterance.lang === "fr-FR" && piperTestMode ? marcFrenchVoiceForTab : null;
-        const frenchVoice = utterance.miaReply?.lockedBrowserVoice || remembered ||
+        const previousBrowserVoice = utterance.miaReply?.lockedBrowserVoice || remembered;
+        const frenchVoice = (previousBrowserVoice && (!browserDialogue || isMarcMasculineBrowserVoice(previousBrowserVoice)) ? previousBrowserVoice : null) ||
             (utterance.miaReply?.voiceEngine !== "piper" ? await waitForMiaFrenchVoice() : null);
         if (currentUtterance !== utterance) return;
         if (!frenchVoice || !globalThis.SpeechSynthesisUtterance) {
@@ -2683,7 +2693,7 @@ function speak(content) {
             miaLiveCaption("");
             byId("avatar").classList.remove("speaking");
             resetLips();
-            status("Aucune voix " + (miaResponseLanguage === "fr" ? "française" : "anglaise") + " disponible sur cet appareil. Active ou installe une voix dans ses réglages vocaux.");
+            status("Aucune voix d’homme " + (miaResponseLanguage === "fr" ? "en français" : "en anglais") + " disponible sur cet appareil. La réponse reste affichée.");
             if (!voiceChoice && finishCatalogReply()) return;
             scheduleListening();
             return;
