@@ -1213,7 +1213,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261212-search45", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261212-search45-watchdog240", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1437,7 +1437,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
 
         pending = { resolve, reject };
         clearTimeout(responseTimer);
-        responseTimer = setTimeout(() => { engine?.terminate(); engine = null; ready = false; loading = false; pending = null; reject(new Error("Délai dépassé. Réessaie.")); }, 180000);
+        responseTimer = setTimeout(() => { engine?.terminate(); engine = null; ready = false; loading = false; pending = null; reject(new Error("Délai dépassé. Réessaie.")); }, 240000);
 
         engine.postMessage({
 
