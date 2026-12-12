@@ -2490,7 +2490,8 @@ function speak(content) {
         resetLips();
         const transientRemoteFailure = utterance.miaRemote &&
             /(?:voice_busy|voice_upstream_unavailable|HTTP\s+(?:429|502|504)|network|fetch failed|timeout)/i.test(String(error));
-        const retryRemote = transientRemoteFailure && miaSpeechRetry < 2;
+        const firstAudioTimeout = /first audio timeout/i.test(String(error));
+        const retryRemote = transientRemoteFailure && !firstAudioTimeout && miaSpeechRetry < 2;
         const localVoiceLimit = !utterance.miaRemote && !nativeVoice && globalThis.speechSynthesis ? Math.min(5, Math.max(2, speechSynthesis.getVoices().length)) : 2;
         const retryLocal = !utterance.miaRemote && error !== "not-allowed" && miaSpeechRetry < localVoiceLimit;
         if (!voiceInterrupted && byId("voice").checked && (retryRemote || retryLocal)) {
