@@ -167,7 +167,10 @@ self.onmessage=async ({data})=>{
      const nextRead = await Promise.race([
        reader.read(),
        new Promise((_, reject) => {
-         idleTimer = setTimeout(() => reject(Error("Le flux de Marc est resté sans réponse trop longtemps. Réessaie sans actualiser la page.")), 75000);
+         idleTimer = setTimeout(() => {
+           void reader.cancel().catch(() => {});
+           reject(Error("Le flux de Marc est resté sans réponse trop longtemps. Réessaie sans actualiser la page."));
+         }, 75000);
        })
      ]).finally(() => clearTimeout(idleTimer));
      const {value, done} = nextRead;
