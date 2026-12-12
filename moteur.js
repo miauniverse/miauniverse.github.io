@@ -142,10 +142,17 @@ self.onmessage=async ({data})=>{
    : promptText;
  const detailedResponse = question.length > 420 || /(?:explique(?:-moi)? en détail|détaille|développe|approfondis|étape par étape|pas à pas|longue réponse|réponse complète|réponse détaillée|en profondeur|analyse approfondie|recherche approfondie)/i.test(question);
  notify("status",{message:"Je rédige la réponse et je vérifie qu’elle se termine correctement…"});
+ const languageText = chosenLanguage === "en" ? "\n\nAnswer only in English, even if the question is in another language." :
+   chosenLanguage === "fr" ? "\n\nRéponds uniquement en français, même si la question est dans une autre langue." : "";
+ const applyLanguage = turns => !languageText ? turns : turns.map((turn,i) => {
+   if(i !== turns.length-1 || turn.role !== "user") return turn;
+   const content = Array.isArray(turn.content) ? turn.content.map(part => part.type === "text" ? {...part,text:part.text+languageText} : part) : turn.content+languageText;
+   return {...turn,content};
+ });
  const send = turns => fetch(endpoint, {
    method: "POST",
    headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({messages:turns, style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {})}),
+   body: JSON.stringify({messages:applyLanguage(turns), style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {})}),
    signal: AbortSignal.timeout(230000)
  });
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
