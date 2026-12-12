@@ -1,13 +1,25 @@
-/* French Piper Siwis medium. Text stays in this worker; network requests download static models only. */
+/* French Piper voice test worker. Text stays in this worker; network requests download static models only. */
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.mjs";
 import {createPiperPhonemize} from "https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.5/dist/piper-o91UDS6e.js";
 
-const voiceBase = "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx";
+const voiceFiles = {
+    tom: {
+        url: "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx",
+        cache: "marc-piper-tom-9642c3d"
+    },
+    gilles: {
+        url: "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/gilles/low/fr_FR-gilles-low.onnx",
+        cache: "marc-piper-gilles-9642c3d"
+    }
+};
+const requestedVoice = new URL(self.location.href).searchParams.get("voice") || "tom";
+const selectedVoice = voiceFiles[requestedVoice] || voiceFiles.tom;
+const voiceBase = selectedVoice.url;
 const piperBase = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
 ort.env.wasm.numThreads = 1;
 const runtimeBase = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
 ort.env.wasm.wasmPaths = runtimeBase;
-const cacheName = "marc-piper-tom-9642c3d";
+const cacheName = selectedVoice.cache;
 const runtimeCacheName = "mia-piper-runtime-ort122-v1";
 async function getAsset(url, cacheModel = false, cacheRuntime = false) {
     let cache;
