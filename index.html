@@ -3995,25 +3995,10 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     if(modelObjectUrl) URL.revokeObjectURL(modelObjectUrl);
     root.classList.add('mia-3d-error');
     if(window.miaTalkingHead){root.classList.add('mia-3d-active');root.classList.remove('mia-3d-error');if(label)label.hidden=true;return;}
-    const fallback=new Image();
-    fallback.className='mia-3d-preview';
-    fallback.alt='Portrait de Marc';
-    fallback.decoding='async';
-    fallback.onload=()=>{
-      root.append(fallback);
-      if(labelText) labelText.textContent='Modèle 3D indisponible. Portrait fixe de Marc affiché.';
-      if(label) label.style.setProperty('display','none','important');
-    };
-    fallback.onerror=()=>{
-      fallback.remove();
-      if(label) label.style.removeProperty('display');
-      if(labelText) labelText.textContent='Marc 2.0 n’a pas pu charger son modèle 3D ni son portrait.';
-      if(percent) percent.textContent=String(error?.message||error).slice(0,240);
-    };
-    fallback.src='./marc-portrait-apercu.webp';
-    if(labelText) labelText.textContent='Chargement du portrait fixe de Marc…';
+    if(labelText) labelText.textContent='Le modèle 3D de Marc n’a pas pu démarrer.';
+    if(percent) percent.textContent='';
     if(progress) progress.hidden=true;
-    console.warn('Avatar 3D indisponible, chargement du portrait de secours :',error);
+    console.warn('Avatar 3D indisponible :',error);
   }finally{if(clockTimer!==null)clearInterval(clockTimer);}
 })();
 </script>
@@ -4930,53 +4915,6 @@ import "./marc-voice-client.js?v=20261212-marc-retour-lecteur-v1";
 </style>
 <script type="module" src="mia-auth-gate.js?v=optional-login-20261211"></script>
 <style id="marc-rendu-net">#avatar.mia-3d-active .mia-3d-host,#avatar.mia-3d-active .mia-3d-host canvas{filter:none!important;opacity:1!important}</style>
-<style id="marc-portrait-photo-preview">
-#avatar.marc-photo-preview .mia-3d-host{visibility:hidden!important}
-#avatar .marc-photo-stage{position:absolute;inset:0;pointer-events:none;z-index:2;display:grid;place-items:end center;background:#192424}
-#avatar .marc-photo-stage[hidden]{display:none}
-#avatar .marc-photo-stage img,#avatar .marc-photo-stage video{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;object-position:center bottom}
-#avatar .marc-photo-stage video{opacity:0}
-#avatar .marc-photo-stage[data-moving="1"] video{opacity:1}
-#avatar .marc-photo-stage small{position:absolute;top:auto;bottom:1rem;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:96%;font:600 .75rem system-ui;color:#eee;background:#182020e8;padding:.35rem .7rem;border-radius:.4rem}
-</style>
-<script>
-(()=>{
- if(new URLSearchParams(location.search).get('portrait')!=='photo')return;
- const root=document.getElementById('avatar');
- if(!root)return;
- const stage=document.createElement('div');
- stage.className='marc-photo-stage';stage.hidden=true;
- const photo=new Image();photo.alt='Marc 2.0, portrait en sweat';photo.decoding='async';
- const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='none';
- video.setAttribute('aria-hidden','true');
- const info=document.createElement('small');info.textContent='Essai photo · lèvres non synchronisées';
- stage.append(photo,video,info);root.append(stage);
- const reduction=matchMedia('(prefers-reduced-motion: reduce)');
- const allowed=()=>root.dataset.state==='thinking'&&!root.classList.contains('speaking')&&!reduction.matches&&!document.hidden;
- let played=false;
- function sync(){
-  if(!allowed()){
-   video.pause();
-   if(video.readyState)video.currentTime=0;
-   stage.dataset.moving='0';played=false;return;
-  }
-  if(played)return;
-  played=true;
-  if(!video.getAttribute('src'))video.src='./marc-reflechit-apercu.mp4';
-  video.play().catch(()=>{stage.dataset.moving='0';});
- }
- video.addEventListener('playing',()=>{if(allowed())stage.dataset.moving='1';else video.pause();});
- video.addEventListener('ended',()=>{stage.dataset.moving='0';});
- video.addEventListener('error',()=>{stage.dataset.moving='0';});
- photo.addEventListener('load',()=>{
-  stage.hidden=false;root.classList.add('marc-photo-preview');
-  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class','data-state']});
-  reduction.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
- },{once:true});
- photo.addEventListener('error',()=>stage.remove(),{once:true});
- photo.src='./marc-portrait-apercu.webp';
-})();
-</script>
 <link rel="stylesheet" href="marc-live-interface.css?v=20261211-2">
 <link rel="stylesheet" href="vision-theme.css?v=20261211-4">
 
