@@ -3651,12 +3651,11 @@ let marcAutoMicSession = false;
 function setMarcMicArrival(value) {
     marcMicArrivalBox.checked = value;
     try {
-        if (value) localStorage.setItem(marcMicArrivalKey, "yes");
-        else localStorage.removeItem(marcMicArrivalKey);
+        localStorage.setItem(marcMicArrivalKey, value ? "yes" : "no");
     } catch {}
 }
 if (browserDialogue && SpeechRecognition) {
-    try { marcMicArrivalBox.checked = localStorage.getItem(marcMicArrivalKey) === "yes"; } catch {}
+    try { marcMicArrivalBox.checked = localStorage.getItem(marcMicArrivalKey) !== "no"; } catch {}
     marcMicArrivalBox.addEventListener("change", () => {
         setMarcMicArrival(marcMicArrivalBox.checked);
         if (marcMicArrivalBox.checked) void armMarcPreviouslyAllowedMic();
