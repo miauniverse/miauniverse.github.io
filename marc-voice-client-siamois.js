@@ -151,7 +151,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   } else meter.connect(context.destination);
   const controller = new AbortController();
   const session = { context, meter, levelSamples: new Float32Array(meter.fftSize), controller, sources: new Set(), started: false, level: 0, levelRaf: 0, lastLevelAt: 0, onlevel };
-  session.streamTimeout = setTimeout(() => controller.abort(new Error("voice stream timeout")), 90000);
+  session.streamTimeout = setTimeout(() => { session.streamTimedOut = true; controller.abort(new Error("voice stream timeout")); }, 90000);
   activeSession = session;
   const forwardAbort = () => controller.abort(signal.reason);
   if (signal?.aborted) forwardAbort();
@@ -269,11 +269,14 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
           if (!scheduledBytes) throw new Error("La voix n’a renvoyé aucun audio.");
           try { onbuffered?.(); } catch {}
           maybeFinish();
-        } catch (error) { reject(error); }
+        } catch (error) { reject(session.streamTimedOut ? new Error("voice stream timeout") : error); }
       };
       void pump();
     });
     await ended;
+  } catch (error) {
+    if (session.streamTimedOut) throw new Error("voice stream timeout");
+    throw error;
   } finally {
     signal?.removeEventListener("abort", forwardAbort);
     if (activeSession === session) activeSession = null;
