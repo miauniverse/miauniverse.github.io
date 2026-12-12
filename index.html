@@ -1231,17 +1231,22 @@ function createEngine() {
                         text: spokenText, fullText: data.text, node: transcriptNode,
                         shown: 0, cursor: 0, segment: null
                     };
+                    if (miaResponseLanguage === "fr" && marcVoiceMode === "tom") allowMiaTranscriptRead(spokenReply, preview);
                 }
             }
             const transcriptView = spokenReply?.liveTranscript;
             if (transcriptView && byId("voice").checked && !voiceInterrupted) {
                 transcriptView.text = spokenText;
                 transcriptView.fullText = data.text;
-                // Keep the complete written answer visible while voice synthesis is preparing.
-                transcriptView.shown = data.text.length;
-                transcriptView.cursor = spokenText.length;
+                if (miaResponseLanguage !== "fr" || marcVoiceMode !== "tom") {
+                    transcriptView.shown = data.text.length;
+                    transcriptView.cursor = spokenText.length;
+                    transcriptView.node.textContent = data.text;
+                }
+            } else {
+                if (transcriptView) updateMiaTranscript(spokenReply);
+                preview.lastChild.textContent = data.text;
             }
-            preview.lastChild.textContent = data.text;
             byId("conversation").scrollTop = byId("conversation").scrollHeight;
             const rest = spokenText.slice(spoken.length);
             const cut = firstMiaVoiceCut(rest, true);
@@ -1806,6 +1811,8 @@ function miaLiveCaption(text){const el=document.getElementById("mia-live-subtitl
 const MiaAudioContext = globalThis.AudioContext || globalThis.webkitAudioContext;
 const canUseLocalVoice = !nativeVoice && Boolean(MiaAudioContext && globalThis.Worker && globalThis.WebAssembly);
 let localVoiceWorker;
+let localVoiceReady = false;
+const marcVoiceMode = new URLSearchParams(location.search).get("voix-test");
 let localVoiceRetryAfter = 0;
 let localVoiceJob;
 let localVoiceSource;
@@ -1822,6 +1829,7 @@ document.addEventListener("pointerup", enableMiaVoice, true);
 document.addEventListener("keydown", enableMiaVoice, true);
 // Une première question dictée ne produit pas toujours un clic préalable.
 async function playPreferredMiaVoice(utterance, fallback) {
+    if (Date.now() < localVoiceRetryAfter) { fallback(); return; }
     const context = enableMiaVoice();
     if (!context) { fallback(); return; }
     if (context.state !== "running") {
@@ -1873,6 +1881,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
 }
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
+        localVoiceReady = false;
         localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=marc-tom-natural-20261211-french-fallback", { type: "module", name: "mia-siwis" });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
@@ -1902,10 +1911,11 @@ function playLocalMiaVoice(utterance, fallback) {
     }
     try {
         getMiaVoiceWorker();
-        localVoiceJob = {id, fail, timer: setTimeout(fail, 8000), receive(message) {
+        localVoiceJob = {id, fail, timer: setTimeout(fail, localVoiceReady || marcVoiceMode !== "tom" ? 8000 : 28000), receive(message) {
             if (currentUtterance !== utterance) return;
             if (message.error || !(message.audio instanceof Float32Array) || !message.audio.length) { fail(); return; }
             clearTimeout(localVoiceJob.timer);
+            localVoiceReady = true;
             localVoiceJob = undefined;
             try {
                 const buffer = voiceContext.createBuffer(1, message.audio.length, message.sampleRate);
@@ -2404,7 +2414,7 @@ function speak(content) {
     }
 
     const useNaturalVoice = canUseLocalVoice && Date.now() >= localVoiceRetryAfter && Boolean(voiceContext);
-    const utterance = browserDialogue || nativeVoice || !globalThis.SpeechSynthesisUtterance
+    const utterance = nativeVoice || !globalThis.SpeechSynthesisUtterance
         ? {text: cleanText} : new SpeechSynthesisUtterance(cleanText);
     utterance.lang = miaResponseLanguage === "fr" ? "fr-FR" : "en-US";
     utterance.rate = 0.96;
@@ -2572,7 +2582,7 @@ function speak(content) {
         utterance.rate = 0.96;
         speechSynthesis.speak(utterance);
     };
-    if (browserDialogue && (new URLSearchParams(location.search).get("voix-test") === "tom" || miaForceBrowserVoice)) {
+    if (browserDialogue && (miaResponseLanguage === "fr" && marcVoiceMode === "tom" || miaForceBrowserVoice)) {
         // Après l'échec de Marc distant, reprendre d'abord la voix française
         // locale du site (Piper), puis la voix du navigateur si Piper échoue.
         utterance.miaRemote = false;
@@ -3139,6 +3149,10 @@ byId("composer").onsubmit = async event => {
     addMessage("user", question);
 
     status("Marc 2.0 réfléchit…");
+    if (browserDialogue && miaResponseLanguage === "fr" && marcVoiceMode === "tom" &&
+        canUseLocalVoice && byId("voice").checked && Date.now() >= localVoiceRetryAfter) {
+        try { getMiaVoiceWorker().postMessage({type:"prepare"}); } catch {}
+    }
 
     try {
 
@@ -3184,6 +3198,16 @@ byId("composer").onsubmit = async event => {
                 preview.lastChild.textContent = answer;
             }
             preview = null;
+        } else if (browserDialogue && miaResponseLanguage === "fr" && marcVoiceMode === "tom" &&
+            spokenReply && byId("voice").checked && !voiceInterrupted) {
+            const bubble = addMessage("assistant", "");
+            const node = document.createTextNode("");
+            bubble.append(node);
+            spokenReply.liveTranscript = {
+                text: answer.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim(),
+                fullText: answer, node, shown: 0, cursor: 0, segment: null
+            };
+            allowMiaTranscriptRead(spokenReply, bubble);
         } else {
             addMessage("assistant", answer);
         }
