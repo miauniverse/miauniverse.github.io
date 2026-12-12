@@ -2572,7 +2572,7 @@ function speak(content) {
         utterance.rate = 0.96;
         speechSynthesis.speak(utterance);
     };
-    if (browserDialogue && miaForceBrowserVoice) {
+    if (browserDialogue && (new URLSearchParams(location.search).get("voix-test") === "tom" || miaForceBrowserVoice)) {
         // Après l'échec de Marc distant, reprendre d'abord la voix française
         // locale du site (Piper), puis la voix du navigateur si Piper échoue.
         utterance.miaRemote = false;
