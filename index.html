@@ -2019,7 +2019,7 @@ const browserDialogue = !/Mia(?:AndroidApp|NativeVoice|LiveVoice)\//.test(naviga
 let legacyVoiceBlocked = false;
 if (!legacyVoiceBlocked) {
     byId("voice").checked = true;
-    byId("marc-voice-label").textContent = "Voix de Marc 2.0";
+    byId("marc-voice-label").textContent = voiceTestActive ? "Voix de Marc 2.0 — " + piperTestName + " (essai)" : "Voix de Marc 2.0";
 }
 let webAuthUid=null;
 const pendingWebSearches=new Set();
@@ -2051,7 +2051,7 @@ window.addEventListener("mia-auth-ready", event => {
     legacyVoiceBlocked = false;
     if (connected) {
         byId("voice").checked = true;
-        byId("marc-voice-label").textContent = "Voix de Marc 2.0";
+        byId("marc-voice-label").textContent = voiceTestActive ? "Voix de Marc 2.0 — " + piperTestName + " (essai)" : "Voix de Marc 2.0";
     }
     refresh();
     reportAvailability();
