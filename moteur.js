@@ -107,7 +107,7 @@ self.onmessage=async ({data})=>{
        method: "POST",
        headers: {"Content-Type":"application/json"},
        body: JSON.stringify({query:question}),
-       signal: AbortSignal.timeout(15000),
+       signal: AbortSignal.timeout(45000),
        cache: "no-store"
      });
      if (!webResponse.ok) throw Error("Recherche Web indisponible.");
@@ -139,13 +139,13 @@ self.onmessage=async ({data})=>{
  last.content = imageDataUrl
    ? [{type:"text",text:promptText},{type:"image_url",image_url:{url:imageDataUrl}}]
    : promptText;
- const detailedResponse = /(?:explique(?:-moi)? en détail|détaille|développe|approfondis|étape par étape|pas à pas|longue réponse|réponse complète|réponse détaillée|en profondeur|analyse approfondie|recherche approfondie)/i.test(question);
+ const detailedResponse = question.length > 420 || /(?:explique(?:-moi)? en détail|détaille|développe|approfondis|étape par étape|pas à pas|longue réponse|réponse complète|réponse détaillée|en profondeur|analyse approfondie|recherche approfondie)/i.test(question);
  notify("status",{message:"Je rédige la réponse et je vérifie qu’elle se termine correctement…"});
  const send = turns => fetch(endpoint, {
    method: "POST",
    headers: {"Content-Type": "application/json"},
    body: JSON.stringify({messages:turns, style:detailedResponse ? "detail" : "normal", stream:true}),
-   signal: AbortSignal.timeout(180000)
+   signal: AbortSignal.timeout(230000)
  });
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
    if (!response.body) throw Error("Flux de réponse indisponible.");
