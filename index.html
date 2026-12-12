@@ -1825,6 +1825,7 @@ let localVoiceWorker;
 let localVoiceReady = false;
 const marcVoiceMode = new URLSearchParams(location.search).get("voix-test") || "tom";
 let localVoiceRetryAfter = 0;
+let marcFrenchVoiceForTab = null;
 let localVoiceJob;
 let localVoiceSource;
 let localVoiceId = 0;
@@ -2489,6 +2490,8 @@ function speak(content) {
             utterance.miaReply.lockedVoice = utterance.miaRemote ? "remote" : utterance.miaFallback ? "browser" : "piper";
             utterance.miaReply.lockedBrowserVoice = utterance.miaFallback ? utterance.voice : null;
         }
+        if (browserDialogue && marcVoiceMode === "tom" && utterance.miaFallback &&
+            utterance.lang === "fr-FR" && utterance.voice) marcFrenchVoiceForTab = utterance.voice;
         miaLiveCaption(utterance.text);
         startMiaTranscript(utterance);
 
@@ -2535,6 +2538,8 @@ function speak(content) {
 
     function recover(error) {
         if (currentUtterance !== utterance) return;
+        if (utterance.miaFallback && utterance.voice && marcFrenchVoiceForTab === utterance.voice)
+            marcFrenchVoiceForTab = null;
         if (!utterance.miaRemote && !nativeVoice && utterance.voice && /(?:voice-unavailable|language-unavailable|synthesis-failed|network|audio-busy|audio-hardware)/i.test(String(error))) {
             const failedVoice = utterance.voice.voiceURI || utterance.voice.name;
             if (failedVoice) miaUnavailableVoiceUris.add(failedVoice);
@@ -2612,7 +2617,8 @@ function speak(content) {
             recover("voix indisponible");
             return;
         }
-        const frenchVoice = utterance.miaReply?.lockedBrowserVoice ||
+        const remembered = utterance.lang === "fr-FR" && marcVoiceMode === "tom" ? marcFrenchVoiceForTab : null;
+        const frenchVoice = utterance.miaReply?.lockedBrowserVoice || remembered ||
             (utterance.miaReply?.voiceEngine !== "piper" ? await waitForMiaFrenchVoice() : null);
         if (currentUtterance !== utterance) return;
         if (!frenchVoice || !globalThis.SpeechSynthesisUtterance) {
@@ -2646,7 +2652,8 @@ function speak(content) {
         speechSynthesis.speak(utterance);
     };
     const lockedVoice = utterance.miaReply?.lockedVoice;
-    if (browserDialogue && lockedVoice === "browser") {
+    if (browserDialogue && (lockedVoice === "browser" ||
+        (!lockedVoice && miaResponseLanguage === "fr" && marcVoiceMode === "tom" && marcFrenchVoiceForTab))) {
         utterance.miaRemote = false;
         void playBrowserFrench();
         return;
