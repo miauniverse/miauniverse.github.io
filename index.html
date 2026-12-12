@@ -1213,7 +1213,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261212-recherche-phrases1", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261212-flux-stable2", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -4705,7 +4705,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 }
 </style>
 <script type="module">
-import "./marc-voice-client-siamois.js?v=20261212-silence-buffer-v1";
+import "./marc-voice-client-siamois.js?v=20261212-flux-stable-v2";
 </script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
