@@ -1812,7 +1812,7 @@ const MiaAudioContext = globalThis.AudioContext || globalThis.webkitAudioContext
 const canUseLocalVoice = !nativeVoice && Boolean(MiaAudioContext && globalThis.Worker && globalThis.WebAssembly);
 let localVoiceWorker;
 let localVoiceReady = false;
-const marcVoiceMode = new URLSearchParams(location.search).get("voix-test");
+const marcVoiceMode = new URLSearchParams(location.search).get("voix-test") || "tom";
 let localVoiceRetryAfter = 0;
 let localVoiceJob;
 let localVoiceSource;
