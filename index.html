@@ -763,6 +763,9 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
                         aria-pressed="false">
                     Activer mon microphone
                 </button>
+                <label id="marc-mic-arrival-setting">
+                    <input type="checkbox" id="marc-mic-arrival"> Démarrer mon micro à l’ouverture
+                </label>
                 <p class="mic-help">Pour parler à Marc, touche « Activer mon microphone » et autorise le navigateur. Si un autre assistant écoute aussi, coupe son micro pour éviter les réponses croisées.</p>
 
                 <button id="stop-voice" type="button" aria-label="Couper la parole de Marc 2.0">Couper la voix</button>
@@ -2482,6 +2485,10 @@ function speak(content) {
 
     utterance.onstart = () => {
         if (currentUtterance !== utterance) return;
+        if (utterance.miaReply && !utterance.miaReply.lockedVoice) {
+            utterance.miaReply.lockedVoice = utterance.miaRemote ? "remote" : utterance.miaFallback ? "browser" : "piper";
+            utterance.miaReply.lockedBrowserVoice = utterance.miaFallback ? utterance.voice : null;
+        }
         miaLiveCaption(utterance.text);
         startMiaTranscript(utterance);
 
@@ -2541,6 +2548,15 @@ function speak(content) {
         byId("mia-voice-stop-compact").hidden = true;
         byId("avatar").classList.remove("speaking");
         resetLips();
+        if (utterance.miaReply?.lockedVoice) {
+            voiceInterrupted = true;
+            streamQueue = [];
+            miaSpeechRetry = 0;
+            updateMiaTranscript(utterance.miaReply);
+            status("La voix s’est interrompue. La réponse reste affichée.");
+            scheduleListening();
+            return;
+        }
         const transientRemoteFailure = utterance.miaRemote &&
             /(?:voice_busy|voice_upstream_unavailable|HTTP\s+(?:429|502|504)|network|fetch failed|timeout)/i.test(String(error));
         const firstAudioTimeout = /first audio timeout/i.test(String(error));
@@ -2592,8 +2608,12 @@ function speak(content) {
     const playBrowserFrench = async () => {
         if (currentUtterance !== utterance || utterance.miaFallback) return;
         // Les voix françaises du navigateur peuvent apparaître après le premier getVoices().
-        const frenchVoice = utterance.miaReply?.voiceEngine !== "piper"
-            ? await waitForMiaFrenchVoice() : null;
+        if (utterance.miaReply?.lockedVoice && utterance.miaReply.lockedVoice !== "browser") {
+            recover("voix indisponible");
+            return;
+        }
+        const frenchVoice = utterance.miaReply?.lockedBrowserVoice ||
+            (utterance.miaReply?.voiceEngine !== "piper" ? await waitForMiaFrenchVoice() : null);
         if (currentUtterance !== utterance) return;
         if (!frenchVoice || !globalThis.SpeechSynthesisUtterance) {
             streamQueue = [];
@@ -2625,14 +2645,21 @@ function speak(content) {
         utterance.rate = 0.96;
         speechSynthesis.speak(utterance);
     };
-    if (browserDialogue && (miaResponseLanguage === "fr" && marcVoiceMode === "tom" || miaForceBrowserVoice)) {
+    const lockedVoice = utterance.miaReply?.lockedVoice;
+    if (browserDialogue && lockedVoice === "browser") {
+        utterance.miaRemote = false;
+        void playBrowserFrench();
+        return;
+    }
+    if (browserDialogue && (lockedVoice === "piper" ||
+        (!lockedVoice && (miaResponseLanguage === "fr" && marcVoiceMode === "tom" || miaForceBrowserVoice)))) {
         // Après l'échec de Marc distant, reprendre d'abord la voix française
         // locale du site (Piper), puis la voix du navigateur si Piper échoue.
         utterance.miaRemote = false;
         void playPreferredMiaVoice(utterance, playBrowserFrench);
         return;
     }
-    if (browserDialogue && miaResponseLanguage !== "fr") {
+    if (browserDialogue && miaResponseLanguage !== "fr" && lockedVoice !== "remote") {
         utterance.miaRemote = false;
         void playBrowserFrench();
         return;
@@ -2774,6 +2801,7 @@ function handleVoiceCommand(text) {
         .test(command)
     ) {
 
+        if (browserDialogue) setMarcMicArrival(false);
         stopMicrophone();
 
         return true;
@@ -3317,6 +3345,11 @@ byId("mic").onclick = () => {
         return;
     }
 
+    if (marcAutoMicSession && session) {
+        setMarcMicArrival(false);
+        stopMicrophone();
+        return;
+    }
     // Un appui sur le micro pendant que Mia parle interrompt la lecture,
     // sans désactiver la session vocale.
     if (session && currentUtterance) {
@@ -3329,10 +3362,12 @@ byId("mic").onclick = () => {
         return;
     }
     if (session) {
+        setMarcMicArrival(false);
         stopMicrophone();
         return;
     }
 
+    marcAutoMicSession = false;
     channel?.postMessage("conversation");
 
     session = true;
@@ -3550,14 +3585,36 @@ function unlockVoiceOnInteraction(event) {
 }
 document.addEventListener("pointerdown", unlockVoiceOnInteraction, true);
 document.addEventListener("keydown", unlockVoiceOnInteraction, true);
+const marcMicArrivalKey = "interstelliarc.mic-at-opening";
+const marcMicArrivalBox = byId("marc-mic-arrival");
+let marcAutoMicSession = false;
+function setMarcMicArrival(value) {
+    marcMicArrivalBox.checked = value;
+    try {
+        if (value) localStorage.setItem(marcMicArrivalKey, "yes");
+        else localStorage.removeItem(marcMicArrivalKey);
+    } catch {}
+}
+if (browserDialogue && SpeechRecognition) {
+    try { marcMicArrivalBox.checked = localStorage.getItem(marcMicArrivalKey) === "yes"; } catch {}
+    marcMicArrivalBox.addEventListener("change", () => {
+        setMarcMicArrival(marcMicArrivalBox.checked);
+        if (marcMicArrivalBox.checked) void armMarcPreviouslyAllowedMic();
+        else if (marcAutoMicSession && session) stopMicrophone();
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden && marcAutoMicSession && session) stopMicrophone();
+    });
+} else byId("marc-mic-arrival-setting").hidden = true;
 async function armMarcPreviouslyAllowedMic() {
-    if (!browserDialogue || visualMiaBubble || legacyVoiceBlocked ||
+    if (!marcMicArrivalBox.checked || !browserDialogue || visualMiaBubble || legacyVoiceBlocked ||
         document.hidden || !SpeechRecognition || !navigator.permissions?.query ||
         document.activeElement === byId("message") || byId("message").value || busy || session) return false;
     try {
         const permission = await navigator.permissions.query({name:"microphone"});
-        if (permission.state !== "granted" || legacyVoiceBlocked || document.hidden ||
+        if (permission.state !== "granted" || !marcMicArrivalBox.checked || legacyVoiceBlocked || document.hidden ||
             document.activeElement === byId("message") || byId("message").value || busy || session) return false;
+        marcAutoMicSession = true;
         session = true;
         refresh();
         startListening();
@@ -3573,7 +3630,8 @@ if (browserDialogue) window.addEventListener("mia-auth-ready", event => {
 const bootMia = () => {
     if (visualMiaBubble) return;
     preloadModel();
-    if (!browserDialogue) void activateMicrophoneOnArrival();
+    if (browserDialogue) void armMarcPreviouslyAllowedMic();
+    else void activateMicrophoneOnArrival();
 };
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
