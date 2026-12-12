@@ -1855,7 +1855,10 @@ const canUseLocalVoice = !nativeVoice && Boolean(MiaAudioContext && globalThis.W
 let localVoiceWorker;
 let localVoiceReady = false;
 const marcVoiceMode = new URLSearchParams(location.search).get("voix-test") || "tom";
-const piperTestMode = piperTestMode || marcVoiceMode === "gilles";
+const piperTestMode = marcVoiceMode === "tom" || marcVoiceMode === "gilles";
+const voiceTestActive = piperTestMode && new URLSearchParams(location.search).has("voix-test");
+const piperTestName = marcVoiceMode === "gilles" ? "Gilles" : "Tom";
+if (voiceTestActive) byId("marc-voice-label").textContent = "Voix de Marc 2.0 — " + piperTestName + " (essai)";
 let localVoiceRetryAfter = 0;
 let marcFrenchVoiceForTab = null;
 let localVoiceJob;
@@ -1872,10 +1875,22 @@ function enableMiaVoice() {
 document.addEventListener("pointerup", enableMiaVoice, true);
 document.addEventListener("keydown", enableMiaVoice, true);
 // Une première question dictée ne produit pas toujours un clic préalable.
+function handleMiaVoiceFailure(utterance, fallback) {
+    if (!voiceTestActive) { fallback(); return; }
+    if (currentUtterance !== utterance) return;
+    streamQueue = [];
+    remotePrefetchText = "";
+    currentUtterance = null;
+    byId("mia-voice-stop-compact").hidden = true;
+    byId("avatar").classList.remove("speaking");
+    resetLips();
+    miaLiveCaption("");
+    status("Voix " + piperTestName + " indisponible. Aucune voix de secours n’est utilisée pendant cet essai.");
+}
 async function playPreferredMiaVoice(utterance, fallback) {
-    if (Date.now() < localVoiceRetryAfter) { fallback(); return; }
+    if (Date.now() < localVoiceRetryAfter) { handleMiaVoiceFailure(utterance, fallback); return; }
     const context = enableMiaVoice();
-    if (!context) { fallback(); return; }
+    if (!context) { handleMiaVoiceFailure(utterance, fallback); return; }
     if (context.state !== "running") {
         status("Si le son est bloqué, touche ou clique dans la page pour entendre Marc 2.0.");
         await new Promise(resolve => {
@@ -1893,7 +1908,7 @@ async function playPreferredMiaVoice(utterance, fallback) {
         });
     }
     if (currentUtterance !== utterance) return;
-    if (context.state !== "running") { fallback(); return; }
+    if (context.state !== "running") { handleMiaVoiceFailure(utterance, fallback); return; }
     playLocalMiaVoice(utterance, fallback);
 }
 function stopLocalMiaVoice() {
@@ -1926,7 +1941,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
         localVoiceReady = false;
-        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=voice-candidates-20261212&voice=" + encodeURIComponent(marcVoiceMode), { type: "module", name: "marc-" + marcVoiceMode });
+        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=voice-candidates-20261212-natural2&voice=" + encodeURIComponent(marcVoiceMode), { type: "module", name: "marc-" + marcVoiceMode });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
         };
@@ -1971,7 +1986,7 @@ function playLocalMiaVoice(utterance, fallback) {
         localVoiceRetryAfter = Date.now() + 20000;
         localVoiceWorker?.terminate();
         localVoiceWorker = undefined;
-        fallback();
+        handleMiaVoiceFailure(utterance, fallback);
     }
     try {
         getMiaVoiceWorker();
