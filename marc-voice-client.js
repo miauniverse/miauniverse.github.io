@@ -195,7 +195,19 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
       }
       prefetchJobs.delete(clean);
     }
-    const response = await voiceRequest(clean, token, controller.signal);
+    let response;
+    let firstAudioTimer;
+    try {
+      response = await Promise.race([
+        voiceRequest(clean, token, controller.signal),
+        new Promise((_, reject) => {
+          firstAudioTimer = setTimeout(() => {
+            controller.abort();
+            reject(new Error("voice first audio timeout"));
+          }, 6000);
+        })
+      ]);
+    } finally { clearTimeout(firstAudioTimer); }
     if (!response.ok) {
       const problem = await response.json().catch(() => null);
       throw new Error(problem?.error || "Voix de Marc indisponible (HTTP " + response.status + ").");
