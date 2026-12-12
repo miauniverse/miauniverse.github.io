@@ -1213,7 +1213,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261212-flux-stable3", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261212-search45", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
