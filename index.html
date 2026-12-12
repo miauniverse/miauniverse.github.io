@@ -3658,6 +3658,11 @@ document.addEventListener("keydown", unlockVoiceOnInteraction, true);
 const marcMicArrivalKey = "interstelliarc.mic-at-opening";
 const marcMicArrivalBox = byId("marc-mic-arrival");
 let marcAutoMicSession = false;
+let marcMicPermission = null;
+const onMarcMicPermissionChange = () => {
+    if (marcMicPermission?.state === "granted") void armMarcPreviouslyAllowedMic();
+    else if (marcAutoMicSession && session) stopMicrophone();
+};
 function setMarcMicArrival(value) {
     marcMicArrivalBox.checked = value;
     try {
@@ -3673,6 +3678,10 @@ if (browserDialogue && SpeechRecognition) {
     });
     document.addEventListener("visibilitychange", () => {
         if (document.hidden && marcAutoMicSession && session) stopMicrophone();
+        if (!document.hidden) void armMarcPreviouslyAllowedMic();
+    });
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) void armMarcPreviouslyAllowedMic();
     });
 } else byId("marc-mic-arrival-setting").hidden = true;
 async function armMarcPreviouslyAllowedMic() {
@@ -3680,7 +3689,11 @@ async function armMarcPreviouslyAllowedMic() {
         document.hidden || !SpeechRecognition || !navigator.permissions?.query ||
         document.activeElement === byId("message") || byId("message").value || busy || session) return false;
     try {
-        const permission = await navigator.permissions.query({name:"microphone"});
+        const permission = marcMicPermission || await navigator.permissions.query({name:"microphone"});
+        if (!marcMicPermission) {
+            marcMicPermission = permission;
+            permission.addEventListener?.("change", onMarcMicPermissionChange);
+        }
         if (permission.state !== "granted" || !marcMicArrivalBox.checked || legacyVoiceBlocked || document.hidden ||
             document.activeElement === byId("message") || byId("message").value || busy || session) return false;
         marcAutoMicSession = true;
