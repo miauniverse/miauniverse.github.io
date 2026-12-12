@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Essai en direct · Voix de Marc</title>
+<style>body{margin:0;background:#101b1a;color:#ecf6f0;font:1rem/1.5 system-ui}main{max-width:42rem;margin:auto;padding:2rem 1rem}button{background:#94e4bb;color:#10271c;border:0;border-radius:.5rem;padding:.7rem 1rem;margin:.25rem;font:inherit;cursor:pointer}button:disabled{opacity:.55}a{color:#94e4bb}.result{padding:1rem;background:#1a2e2b;border-radius:.5rem} h1{line-height:1.15}</style></head>
+<body><main><a href="/">← Accueil Interstelliarc</a><h1>Chronomètre de la voix de Marc</h1>
+<p>Même voix de secours et même phrase. Seule l’adresse d’un fichier du moteur change. Le micro ne s’ouvre pas. L’accueil d’Interstelliarc reste inchangé.</p>
+<p><button id="normal">Adresse actuelle</button><button id="edge">Adresse d’essai</button></p>
+<p id="status" role="status" aria-live="polite">Choisis un bouton pour écouter et mesurer.</p><div class="result"><p>Adresse actuelle : <output id="normal-time">non mesurée</output></p><p>Adresse d’essai : <output id="edge-time">non mesurée</output></p></div>
+<p>Après le premier passage, des fichiers peuvent rester en mémoire. Pour comparer équitablement, relance chaque bouton une seconde fois.</p>
+</main><script>
+"use strict";
+const edgeUrl="https://marc-runtime-essai.lespotagersduventouxinfluencen.workers.dev/runtime-1.22.0.wasm";
+const statusNode=document.getElementById("status"), buttons=[...document.querySelectorAll("button")];
+const Context=window.AudioContext||window.webkitAudioContext;
+let audio;
+async function run(mode){
+  if(buttons.some(b=>b.disabled))return;
+  buttons.forEach(b=>b.disabled=true);
+  const started=performance.now();
+  let worker,url,timer;
+  try{
+    if(!Context||!window.Worker)throw Error("Ce navigateur ne permet pas cet essai.");
+    audio ||= new Context();
+    await audio.resume();
+    statusNode.textContent="Marc prépare la phrase d’essai…";
+    const response=await fetch("./mia-voice-worker.mjs?v=20261212-premier-son");
+    if(!response.ok)throw Error("Le moteur d’essai ne se charge pas.");
+    let code=await response.text();
+    const ref='runtimeBase + "ort-wasm-simd-threaded.wasm"';
+    if(code.split(ref).length!==2)throw Error("Le moteur a changé. Essai indisponible.");
+    code=code.replace('const runtimeCacheName = "mia-piper-runtime-ort122-v1";','const runtimeCacheName = "marc-latence-test-v1-'+mode+'";');
+    if(mode==="edge")code=code.replace(ref,JSON.stringify(edgeUrl));
+    code=code.replace('.catch(() => { pendingRuntime = undefined; });','.catch(error => { pendingRuntime = undefined; throw error; });');
+    url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+    worker=new Worker(url,{type:"module"});
+    const payload=await new Promise((ok,fail)=>{
+      timer=setTimeout(()=>fail(Error("Pas de son après 30 secondes.")),30000);
+      worker.onmessage=({data})=>{if(data.id===1){if(data.error)fail(Error(data.error));else ok(data)}};
+      worker.onerror=()=>fail(Error("Le moteur vocal n’a pas démarré."));
+      worker.postMessage({type:"prepare"});
+      worker.postMessage({id:1,text:"Bonjour. Voici la même voix pour comparer le temps de démarrage."});
+    });
+    const buffer=audio.createBuffer(1,payload.audio.length,payload.sampleRate);
+    buffer.copyToChannel(payload.audio,0);
+    const source=audio.createBufferSource();source.buffer=buffer;source.connect(audio.destination);source.start();
+    const result=((performance.now()-started)/1000).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" s";
+    document.getElementById(mode+"-time").textContent=result;statusNode.textContent="Première lecture lancée après "+result+".";
+  }catch(error){statusNode.textContent=error.message||"Essai interrompu."}
+  finally{clearTimeout(timer);worker?.terminate();if(url)URL.revokeObjectURL(url);buttons.forEach(b=>b.disabled=false);}
+}
+buttons.forEach(b=>b.addEventListener("click",()=>void run(b.id)));
+</script></body></html>
