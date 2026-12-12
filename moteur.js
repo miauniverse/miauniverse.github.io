@@ -97,6 +97,11 @@ self.onmessage=async ({data})=>{
  let webContext = "";
  if (asksWeb) {
    notify("status",{message:"Je cherche des sources fiables pour vérifier les éléments historiques…"});
+   let searchWaitTicks = 0;
+   const searchProgressTimer = setInterval(() => {
+     searchWaitTicks++;
+     notify("status",{message:searchWaitTicks < 3 ? "La recherche prend plus de temps que prévu; je continue…" : "Je vérifie encore les sources, puis je commence la réponse…"});
+   }, 12000);
    try {
      const webResponse = await fetch(endpoint.replace(/\/chat$/, "/search"), {
        method: "POST",
@@ -122,6 +127,8 @@ self.onmessage=async ({data})=>{
    } catch {
      notify("status",{message:"La recherche Web n’a pas abouti. Je vérifie ce que je peux répondre sans inventer de source…"});
      webContext = "\n\nLa recherche Web a échoué. Dis-le clairement et ne prétends pas avoir consulté des sources.";
+   } finally {
+     clearInterval(searchProgressTimer);
    }
  }
  const promptText = [
