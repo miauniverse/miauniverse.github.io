@@ -5,7 +5,7 @@
 <p>Même voix de secours et même phrase. Seule l’adresse d’un fichier du moteur change. Le micro ne s’ouvre pas. L’accueil d’Interstelliarc reste inchangé.</p>
 <p><button id="normal">Adresse actuelle</button><button id="edge">Adresse d’essai</button></p>
 <p id="status" role="status" aria-live="polite">Choisis un bouton pour écouter et mesurer.</p><div class="result"><p>Adresse actuelle : <output id="normal-time">non mesurée</output></p><p>Adresse d’essai : <output id="edge-time">non mesurée</output></p></div>
-<p>Après le premier passage, des fichiers peuvent rester en mémoire. Pour comparer équitablement, relance chaque bouton une seconde fois.</p>
+<p id="phases" aria-live="polite"></p><p>Après le premier passage, des fichiers peuvent rester en mémoire. Pour comparer équitablement, relance chaque bouton une seconde fois.</p>
 </main><script>
 "use strict";
 const edgeUrl="https://marc-runtime-essai.lespotagersduventouxinfluencen.workers.dev/runtime-1.22.0.wasm";
@@ -30,11 +30,37 @@ async function run(mode){
     code=code.replace('const runtimeCacheName = "mia-piper-runtime-ort122-v1";','const runtimeCacheName = "marc-latence-test-v1-'+mode+'";');
     if(mode==="edge")code=code.replace(ref,JSON.stringify(edgeUrl));
     code=code.replace('.catch(() => { pendingRuntime = undefined; });','.catch(error => { pendingRuntime = undefined; throw error; });');
-    url=URL.createObjectURL(new Blob([code],{type:"text/javascript"}));
+
+    const timedWrappers = `
+async function measure(label, work) {
+    const start=performance.now();
+    try { return await work(); }
+    finally { self.postMessage({phase:label, elapsed:performance.now()-start}); }
+}
+async function getAsset(url, ...args) {
+    const stage = url.includes(".onnx.json") ? "Configuration" : url.includes(".onnx") ? "Modèle de voix" :
+        url.includes("piper_phonemize") ? "Prononciation : fichiers" : "Moteur : fichier";
+    return measure(stage, () => readAsset(url,...args));
+}`;
+    code=code.replace("async function getAsset(url,","async function readAsset(url,");
+    code=code.replace('ort.InferenceSession.create(model, { executionProviders: ["wasm"] })',
+        'measure("Initialisation du moteur", () => ort.InferenceSession.create(model, { executionProviders: ["wasm"] }))');
+    code=code.replace('await phonemize(text, model)','await measure("Préparation de la phrase", () => phonemize(text, model))');
+    code=code.replace('await model.session.run(inputs)','await measure("Synthèse du son", () => model.session.run(inputs))');
+    const timings={};
+    const phases=document.getElementById("phases");
+    phases.textContent="Mesure en cours…";
+    url=URL.createObjectURL(new Blob([code,timedWrappers],{type:"text/javascript"}));
     worker=new Worker(url,{type:"module"});
     const payload=await new Promise((ok,fail)=>{
       timer=setTimeout(()=>fail(Error("Pas de son après 30 secondes.")),30000);
-      worker.onmessage=({data})=>{if(data.id===1){if(data.error)fail(Error(data.error));else ok(data)}};
+      worker.onmessage=({data})=>{
+        if(data.phase){
+          timings[data.phase]=Math.max(timings[data.phase]||0,data.elapsed);
+          phases.textContent=Object.entries(timings).map(([k,v])=>k+" : "+(v/1000).toFixed(2)+" s").join(" · ")+" (étapes parfois en parallèle)";
+        }
+        if(data.id===1){if(data.error)fail(Error(data.error));else ok(data)}
+      };
       worker.onerror=()=>fail(Error("Le moteur vocal n’a pas démarré."));
       worker.postMessage({type:"prepare"});
       worker.postMessage({id:1,text:"Bonjour. Voici la même voix pour comparer le temps de démarrage."});
