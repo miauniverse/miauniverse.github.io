@@ -707,6 +707,13 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
                 <input type="checkbox" id="voice" checked disabled>
                 <span id="marc-voice-label">Voix de Marc 2.0</span>
             </label>
+            <label id="marc-language-control">Langue
+                <select id="marc-language-choice" aria-label="Langue de réponse" style="max-width:100%;font:inherit;color:inherit;background:#182331;border:1px solid #536478;border-radius:.45rem;padding:.2rem .35rem">
+                    <option value="">Automatique</option>
+                    <option value="fr" lang="fr">Français</option>
+                    <option value="en" lang="en">English</option>
+                </select>
+            </label>
 
         </div>
 
@@ -1213,7 +1220,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261212-search45-long230-v2", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261212-language-choice-v1", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1451,6 +1458,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
             type: "question",
             imageDataUrl,
             mode,
+            language: marcLanguageChoice,
 
             messages: [
 
@@ -2193,7 +2201,7 @@ function startBargeRecognition(utterance) {
     try { rec = new SpeechRecognition(); } catch { return; }
     const state = {rec, own: utterance.text, last: "", pause: null, watchdog: null, stopping: false, speechEnded: false};
     browserBarge = state;
-    rec.lang = "fr-FR";
+    rec.lang = (marcLanguageChoice || (browserDialogue ? miaResponseLanguage : "fr")) === "en" ? "en-US" : "fr-FR";
     rec.continuous = true;
     rec.interimResults = true;
 
@@ -2340,6 +2348,21 @@ function silenceMia(keepBarge = false) {
 // Priorité à une voix française native locale, sans voix multilingue.
 let miaFrenchVoice = null;
 let miaResponseLanguage = "fr";
+const marcLanguageControl = byId("marc-language-control");
+const marcLanguageSelect = byId("marc-language-choice");
+let marcLanguageChoice = "";
+if (browserDialogue) {
+    try { marcLanguageChoice = localStorage.getItem("interstelliarc.reply-language") || ""; } catch {}
+    if (marcLanguageChoice !== "fr" && marcLanguageChoice !== "en") marcLanguageChoice = "";
+    marcLanguageSelect.value = marcLanguageChoice;
+    marcLanguageSelect.addEventListener("change", () => {
+        marcLanguageChoice = ["fr","en"].includes(marcLanguageSelect.value) ? marcLanguageSelect.value : "";
+        try {
+            if (marcLanguageChoice) localStorage.setItem("interstelliarc.reply-language", marcLanguageChoice);
+            else localStorage.removeItem("interstelliarc.reply-language");
+        } catch {}
+    });
+} else marcLanguageControl.hidden = true;
 let miaForceBrowserVoice = false;
 const miaUnavailableVoiceUris = new Set();
 function chooseMiaFrenchVoice() {
@@ -2753,7 +2776,7 @@ function startListening() {
 
     recognition = rec;
 
-    rec.lang = "fr-FR";
+    rec.lang = (marcLanguageChoice || (browserDialogue ? miaResponseLanguage : "fr")) === "en" ? "en-US" : "fr-FR";
     rec.interimResults = true;
     rec.continuous = true;
 
