@@ -5,7 +5,8 @@ import {createPiperPhonemize} from "https://cdn.jsdelivr.net/npm/@mintplex-labs/
 const voiceFiles = {
     tom: {
         url: "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx",
-        cache: "marc-piper-tom-9642c3d"
+        cache: "marc-piper-tom-9642c3d",
+        scales: [0.55, 1.04, 0.65]
     },
     gilles: {
         url: "https://huggingface.co/rhasspy/piper-voices/resolve/9642c3d66c983be64ac78d7c95eaa30aee17f638/fr/fr_FR/gilles/low/fr_FR-gilles-low.onnx",
@@ -61,7 +62,7 @@ async function loadModel(cachedModel, earlyRuntime = false) {
             getAsset(piperBase + ".wasm",false,earlyRuntime), getAsset(piperBase + ".data",false,earlyRuntime), earlyRuntime ? prepareRuntime() : undefined])
             .then(async ([model, config, wasmBinary, data]) => ({
                 session: await ort.InferenceSession.create(model, { executionProviders: ["wasm"] }),
-                config: (() => { const settings = JSON.parse(new TextDecoder().decode(config)); if (settings.inference) settings.inference.length_scale = Math.min(1, Number(settings.inference.length_scale) || 1) * 0.96; return settings; })(),
+                config: JSON.parse(new TextDecoder().decode(config)),
                 wasmBinary,
                 data
             })).catch(error => { pendingModel = undefined; throw error; });
@@ -104,7 +105,7 @@ self.addEventListener("message", event => {
             const inputs = {
                 input: new ort.Tensor("int64", ids, [1, ids.length]),
                 input_lengths: new ort.Tensor("int64", BigInt64Array.of(BigInt(ids.length)), [1]),
-                scales: new ort.Tensor("float32", Float32Array.of(0.55, 1.04, 0.65), [3])
+                scales: new ort.Tensor("float32", Float32Array.from(selectedVoice.scales || [model.config.inference?.noise_scale ?? 0.667, model.config.inference?.length_scale ?? 1, model.config.inference?.noise_w ?? 0.8]), [3])
             };
             const outputs = await model.session.run(inputs);
             const audio = new Float32Array(outputs.output.data);
