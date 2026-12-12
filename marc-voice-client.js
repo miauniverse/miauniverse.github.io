@@ -37,12 +37,9 @@ export function createMarcPauseFilter() {
 
 let activeSession = null;
 let sharedContext = null;
-const prefetchedStreams = new Map();
-
-function cancelPrefetch(job) {
-  clearTimeout(job.timer);
-  job.controller.abort();
-}
+const prefetchedPcm = new Map();
+const prefetchJobs = new Map();
+const prefetchControllers = new Map();
 
 function stopSession(session) {
   if (!session) return;
@@ -63,8 +60,10 @@ export function stopMarcVoice() {
   const session = activeSession;
   activeSession = null;
   stopSession(session);
-  for (const job of prefetchedStreams.values()) cancelPrefetch(job);
-  prefetchedStreams.clear();
+  for (const controller of prefetchControllers.values()) controller.abort();
+  prefetchControllers.clear();
+  prefetchJobs.clear();
+  prefetchedPcm.clear();
 }
 
 function validAudioResponse(response) {
@@ -83,31 +82,30 @@ function voiceRequest(text, token, signal) {
 
 export async function prefetchMarcVoice(text) {
   const clean = String(text || "").trim();
+  if (!clean || clean.length > 280 || prefetchedPcm.has(clean)) return false;
+  if (prefetchJobs.has(clean)) return prefetchJobs.get(clean);
   const token = globalThis.miaFirebaseIdToken;
-  if (!clean || clean.length > 280 || typeof token !== "string" || !token) return false;
-  const previous = prefetchedStreams.get(clean);
-  if (previous?.token === token) return Boolean(await previous.response);
-  // Only keep the next phrase. Leave its body unread for the streaming player.
-  for (const job of prefetchedStreams.values()) cancelPrefetch(job);
-  prefetchedStreams.clear();
+  if (typeof token !== "string" || !token) return false;
   const controller = new AbortController();
-  const job = { controller, token };
-  job.timer = setTimeout(() => {
-    if (prefetchedStreams.get(clean) === job) prefetchedStreams.delete(clean);
-    controller.abort();
-  }, 90000);
-  job.response = voiceRequest(clean, token, controller.signal).then(response => {
-    if (validAudioResponse(response) && response.body) return response;
-    controller.abort();
-    return null;
-  }).catch(() => null);
-  prefetchedStreams.set(clean, job);
-  const ready = Boolean(await job.response);
-  if (!ready && prefetchedStreams.get(clean) === job) {
-    prefetchedStreams.delete(clean);
-    cancelPrefetch(job);
-  }
-  return ready;
+  const prefetchTimeout = setTimeout(() => controller.abort(), 90000);
+  prefetchControllers.set(clean, controller);
+  const job = (async () => {
+    const response = await voiceRequest(clean, token, controller.signal);
+    if (!validAudioResponse(response) || !response.body) return false;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!bytes.length || (bytes.length & 1) || bytes.length > 1200000) return false;
+    const compact = createMarcPauseFilter()(bytes, true);
+    if (!compact.length || (compact.length & 1)) return false;
+    prefetchedPcm.set(clean, compact);
+    while (prefetchedPcm.size > 2) prefetchedPcm.delete(prefetchedPcm.keys().next().value);
+    return true;
+  })().catch(() => false).finally(() => {
+    clearTimeout(prefetchTimeout);
+    if (prefetchControllers.get(clean) === controller) prefetchControllers.delete(clean);
+    prefetchJobs.delete(clean);
+  });
+  prefetchJobs.set(clean, job);
+  return job;
 }
 
 function pcmToBuffer(context, bytes) {
@@ -159,6 +157,19 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   if (signal?.aborted) forwardAbort();
   else signal?.addEventListener("abort", forwardAbort, { once: true });
   const startLevelMeter = () => { if (!session.levelRaf) session.levelRaf = requestAnimationFrame(() => sampleVoiceLevel(session)); };
+  const playBuffer = buffer => new Promise((resolve, reject) => {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    source.connect(meter);
+    session.sources.add(source);
+    source.onended = () => { session.sources.delete(source); try { source.disconnect(); } catch {} resolve(); };
+    source.onerror = reject;
+    source.start(context.currentTime + 0.02);
+    session.started = true;
+    try { onbuffered?.(); onstart?.(); } catch {}
+    startLevelMeter();
+  });
   try {
     if (context.state !== "running") {
       let timer;
@@ -168,31 +179,31 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
         })]);
       } finally { clearTimeout(timer); }
     }
-    const candidate = prefetchedStreams.get(clean);
+    let cached = prefetchedPcm.get(clean);
+    if (cached) {
+      prefetchedPcm.delete(clean);
+      await playBuffer(pcmToBuffer(context, cached));
+      return;
+    }
+    // A pending prefetch must not hold the next utterance until its full body arrives.
+    // Cancel it and let the normal reader start playback after its short PCM prefill.
+    if (prefetchJobs.has(clean)) {
+      const pendingPrefetch = prefetchControllers.get(clean);
+      if (pendingPrefetch) {
+        prefetchControllers.delete(clean);
+        pendingPrefetch.abort();
+      }
+      prefetchJobs.delete(clean);
+    }
     let response;
     let firstAudioTimer;
-    let adopted;
     try {
-      if (candidate) {
-        prefetchedStreams.delete(clean);
-        clearTimeout(candidate.timer);
-        if (candidate.token === token) {
-          adopted = candidate;
-          const abortAdopted = () => candidate.controller.abort();
-          if (controller.signal.aborted) abortAdopted();
-          else controller.signal.addEventListener("abort", abortAdopted, { once:true });
-        } else cancelPrefetch(candidate);
-      }
       response = await Promise.race([
-        (async () => {
-          const existing = adopted ? await adopted.response : null;
-          if (controller.signal.aborted) throw controller.signal.reason || new Error("voice aborted");
-          return existing || voiceRequest(clean, token, controller.signal);
-        })(),
+        voiceRequest(clean, token, controller.signal),
         new Promise((_, reject) => {
           firstAudioTimer = setTimeout(() => {
-            reject(new Error("voice first audio timeout"));
             controller.abort();
+            reject(new Error("voice first audio timeout"));
           }, 6000);
         })
       ]);
