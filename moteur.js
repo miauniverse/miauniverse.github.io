@@ -139,7 +139,7 @@ self.onmessage=async ({data})=>{
    method: "POST",
    headers: {"Content-Type": "application/json"},
    body: JSON.stringify({messages:turns, style:detailedResponse ? "detail" : "normal", stream:true}),
-   signal: AbortSignal.timeout(45000)
+   signal: AbortSignal.timeout(180000)
  });
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
    if (!response.body) throw Error("Flux de réponse indisponible.");
@@ -163,7 +163,14 @@ self.onmessage=async ({data})=>{
      }
    };
    while (true) {
-     const {value, done} = await reader.read();
+     let idleTimer;
+     const nextRead = await Promise.race([
+       reader.read(),
+       new Promise((_, reject) => {
+         idleTimer = setTimeout(() => reject(Error("Le flux de Marc est resté sans réponse trop longtemps. Réessaie sans actualiser la page.")), 75000);
+       })
+     ]).finally(() => clearTimeout(idleTimer));
+     const {value, done} = nextRead;
      buffer += decoder.decode(value || new Uint8Array(), {stream:!done});
      const blocks = buffer.split(/\r?\n\r?\n/);
      buffer = blocks.pop() || "";
