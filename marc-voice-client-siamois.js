@@ -1,7 +1,7 @@
 /* Streams Marc-Voix PCM audio from the authenticated Cloudflare gateway. */
 const GATEWAY = "https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/marc-voice";
 const SAMPLE_RATE = 24000;
-const PREFILL_SECONDS = 1.5;
+const PREFILL_SECONDS = 0.45;
 /* Private test: retain short pauses; limit long spans at very low PCM amplitude. */
 export function createMarcPauseFilter() {
   const size=480; // 10 ms of 24 kHz mono PCM16.
@@ -44,6 +44,7 @@ const prefetchControllers = new Map();
 function stopSession(session) {
   if (!session) return;
   session.stopped = true;
+  clearTimeout(session.streamTimeout);
   session.controller.abort();
   if (session.levelRaf) cancelAnimationFrame(session.levelRaf);
   try { session.onlevel?.(0); } catch {}
@@ -86,6 +87,7 @@ export async function prefetchMarcVoice(text) {
   const token = globalThis.miaFirebaseIdToken;
   if (typeof token !== "string" || !token) return false;
   const controller = new AbortController();
+  const prefetchTimeout = setTimeout(() => controller.abort(), 90000);
   prefetchControllers.set(clean, controller);
   const job = (async () => {
     const response = await voiceRequest(clean, token, controller.signal);
@@ -98,6 +100,7 @@ export async function prefetchMarcVoice(text) {
     while (prefetchedPcm.size > 2) prefetchedPcm.delete(prefetchedPcm.keys().next().value);
     return true;
   })().catch(() => false).finally(() => {
+    clearTimeout(prefetchTimeout);
     if (prefetchControllers.get(clean) === controller) prefetchControllers.delete(clean);
     prefetchJobs.delete(clean);
   });
@@ -148,6 +151,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   } else meter.connect(context.destination);
   const controller = new AbortController();
   const session = { context, meter, levelSamples: new Float32Array(meter.fftSize), controller, sources: new Set(), started: false, level: 0, levelRaf: 0, lastLevelAt: 0, onlevel };
+  session.streamTimeout = setTimeout(() => controller.abort(new Error("voice stream timeout")), 90000);
   activeSession = session;
   const forwardAbort = () => controller.abort(signal.reason);
   if (signal?.aborted) forwardAbort();
@@ -239,7 +243,14 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
       const pump = async () => {
         try {
           while (true) {
-            const { value, done } = await reader.read();
+            let idleTimer;
+            const nextRead = await Promise.race([
+              reader.read(),
+              new Promise((_, reject) => {
+                idleTimer = setTimeout(() => reject(new Error("voice stream timeout")), 20000);
+              })
+            ]).finally(() => clearTimeout(idleTimer));
+            const { value, done } = nextRead;
             if (done) break;
             const joined = new Uint8Array(carry.length + (value?.length || 0));
             joined.set(carry); joined.set(value || new Uint8Array(), carry.length);
