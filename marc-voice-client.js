@@ -1,7 +1,40 @@
 /* Streams Marc-Voix PCM audio from the authenticated Cloudflare gateway. */
 const GATEWAY = "https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/marc-voice";
 const SAMPLE_RATE = 24000;
-const PREFILL_SECONDS = 0.7;
+const PREFILL_SECONDS = 0.45;
+/* Private test: retain short pauses; limit long spans at very low PCM amplitude. */
+export function createMarcPauseFilter() {
+  const size=480; // 10 ms of 24 kHz mono PCM16.
+  let tail=new Uint8Array(0), hold=[], run=0, heard=false;
+  const join=(parts)=>{
+    const dst=new Uint8Array(parts.reduce((n,x)=>n+x.length,0));
+    let offset=0; for(const x of parts){dst.set(x,offset); offset+=x.length;}
+    return dst;
+  };
+  return (input, finish=false)=>{
+    const data=tail.length ? join([tail,input]) : input;
+    const out=[];
+    const drain=()=>{out.push(...hold);hold=[];run=0;};
+    let p=0;
+    for(;p+size<=data.length;p+=size){
+      const f=new Uint8Array(data.subarray(p,p+size));
+      const samples=new DataView(f.buffer);
+      let energy=0,peak=0;
+      for(let j=0;j<size;j+=2){const x=samples.getInt16(j,true);energy+=x*x;peak=Math.max(peak,Math.abs(x));}
+      const quiet=energy<=240*327.68**2&&peak<=850;
+      if(!quiet){heard=true;drain();out.push(f);continue;}
+      if(!heard){out.push(f);continue;}
+      run++;
+      if(run<=17){out.push(f);continue;}
+      hold.push(f);
+      if(run>=34)hold=hold.slice(-9);
+    }
+    tail=data.slice(p);
+    if(finish){drain();if(tail.length)out.push(tail);tail=new Uint8Array(0);}
+    return join(out);
+  };
+}
+
 let activeSession = null;
 let sharedContext = null;
 const prefetchedPcm = new Map();
@@ -11,6 +44,7 @@ const prefetchControllers = new Map();
 function stopSession(session) {
   if (!session) return;
   session.stopped = true;
+  clearTimeout(session.streamTimeout);
   session.controller.abort();
   if (session.levelRaf) cancelAnimationFrame(session.levelRaf);
   try { session.onlevel?.(0); } catch {}
@@ -53,16 +87,20 @@ export async function prefetchMarcVoice(text) {
   const token = globalThis.miaFirebaseIdToken;
   if (typeof token !== "string" || !token) return false;
   const controller = new AbortController();
+  const prefetchTimeout = setTimeout(() => controller.abort(), 90000);
   prefetchControllers.set(clean, controller);
   const job = (async () => {
     const response = await voiceRequest(clean, token, controller.signal);
     if (!validAudioResponse(response) || !response.body) return false;
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!bytes.length || (bytes.length & 1) || bytes.length > 1200000) return false;
-    prefetchedPcm.set(clean, bytes);
+    const compact = createMarcPauseFilter()(bytes, true);
+    if (!compact.length || (compact.length & 1)) return false;
+    prefetchedPcm.set(clean, compact);
     while (prefetchedPcm.size > 2) prefetchedPcm.delete(prefetchedPcm.keys().next().value);
     return true;
   })().catch(() => false).finally(() => {
+    clearTimeout(prefetchTimeout);
     if (prefetchControllers.get(clean) === controller) prefetchControllers.delete(clean);
     prefetchJobs.delete(clean);
   });
@@ -94,7 +132,7 @@ export function unlockMarcVoice() {
   } catch { return Promise.resolve(false); }
 }
 
-export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal } = {}) {
+export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal, style, playbackRate = 1 } = {}) {
   if (activeSession) { const previous = activeSession; activeSession = null; stopSession(previous); }
   const token = globalThis.miaFirebaseIdToken;
   if (typeof token !== "string" || !token) throw new Error("Compte confirmé requis pour la voix de Marc.");
@@ -103,9 +141,17 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   const context = getAudioContext();
   const meter = context.createAnalyser();
   meter.fftSize = 1024;
-  meter.connect(context.destination);
+  const acting = style === 'agace' ? [1.15,1.25] : style === 'calme' ? [.93,.85] : null;
+  const rate = acting?.[0] ?? playbackRate;
+  let actingGain, actingLimiter;
+  if(acting){
+    actingGain=context.createGain();actingGain.gain.value=acting[1];
+    actingLimiter=context.createDynamicsCompressor();actingLimiter.threshold.value=-10;actingLimiter.ratio.value=5;
+    meter.connect(actingGain);actingGain.connect(actingLimiter);actingLimiter.connect(context.destination);
+  } else meter.connect(context.destination);
   const controller = new AbortController();
   const session = { context, meter, levelSamples: new Float32Array(meter.fftSize), controller, sources: new Set(), started: false, level: 0, levelRaf: 0, lastLevelAt: 0, onlevel };
+  session.streamTimeout = setTimeout(() => { session.streamTimedOut = true; controller.abort(new Error("voice stream timeout")); }, 90000);
   activeSession = session;
   const forwardAbort = () => controller.abort(signal.reason);
   if (signal?.aborted) forwardAbort();
@@ -114,6 +160,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   const playBuffer = buffer => new Promise((resolve, reject) => {
     const source = context.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = rate;
     source.connect(meter);
     session.sources.add(source);
     source.onended = () => { session.sources.delete(source); try { source.disconnect(); } catch {} resolve(); };
@@ -150,6 +197,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
     if (response.headers.get("X-Audio-Format") !== "pcm_s16le; rate=24000; channels=1") throw new Error("Format audio inattendu.");
     if (!response.body) throw new Error("Flux audio indisponible.");
     const reader = response.body.getReader();
+    const pauseFilter = createMarcPauseFilter();
     const ended = new Promise((resolve, reject) => {
       let readerDone = false;
       let playbackStarted = false;
@@ -163,9 +211,10 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
         const buffer = pcmToBuffer(context, bytes);
         const source = context.createBufferSource();
         source.buffer = buffer;
+        source.playbackRate.value = rate;
         source.connect(meter);
         const when = Math.max(nextAt, context.currentTime + 0.02);
-        nextAt = when + buffer.duration;
+        nextAt = when + buffer.duration / rate;
         session.sources.add(source);
         source.onended = () => { session.sources.delete(source); try { source.disconnect(); } catch {} maybeFinish(); };
         source.start(when);
@@ -176,11 +225,12 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
           startLevelMeter();
         }
       };
-      const schedule = bytes => {
-        const count = bytes.length >> 1;
+      const schedule = (bytes, finish = false) => {
+        const compact = pauseFilter(bytes, finish);
+        const count = compact.length >> 1;
         if (!count) return;
         if (!playbackStarted) {
-          pending.push(bytes.slice());
+          pending.push(compact.slice());
           bufferedSeconds += count / SAMPLE_RATE;
           if (bufferedSeconds < PREFILL_SECONDS && !readerDone) return;
           playbackStarted = true;
@@ -188,12 +238,19 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
           pending = [];
           return;
         }
-        enqueue(bytes);
+        enqueue(compact);
       };
       const pump = async () => {
         try {
           while (true) {
-            const { value, done } = await reader.read();
+            let idleTimer;
+            const nextRead = await Promise.race([
+              reader.read(),
+              new Promise((_, reject) => {
+                idleTimer = setTimeout(() => reject(new Error("voice stream timeout")), 20000);
+              })
+            ]).finally(() => clearTimeout(idleTimer));
+            const { value, done } = nextRead;
             if (done) break;
             const joined = new Uint8Array(carry.length + (value?.length || 0));
             joined.set(carry); joined.set(value || new Uint8Array(), carry.length);
@@ -202,6 +259,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
             carry = alignedLength < joined.length ? joined.slice(alignedLength) : new Uint8Array(0);
           }
           if (carry.length) throw new Error("Flux audio tronqué.");
+          schedule(new Uint8Array(0), true);
           readerDone = true;
           if (!playbackStarted && pending.length) {
             playbackStarted = true;
@@ -211,15 +269,19 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
           if (!scheduledBytes) throw new Error("La voix n’a renvoyé aucun audio.");
           try { onbuffered?.(); } catch {}
           maybeFinish();
-        } catch (error) { reject(error); }
+        } catch (error) { reject(session.streamTimedOut ? new Error("voice stream timeout") : error); }
       };
       void pump();
     });
     await ended;
+  } catch (error) {
+    if (session.streamTimedOut) throw new Error("voice stream timeout");
+    throw error;
   } finally {
     signal?.removeEventListener("abort", forwardAbort);
     if (activeSession === session) activeSession = null;
     stopSession(session);
+    try{actingGain?.disconnect();actingLimiter?.disconnect();}catch{}
   }
 }
 
