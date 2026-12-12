@@ -38,9 +38,7 @@ async function getAsset(url, cacheModel = false, cacheRuntime = false) {
         // Les petits fichiers vocaux peuvent être gardés pendant que la lecture se prépare.
         // La mise en cache n’est jamais nécessaire pour pouvoir parler.
         try {
-            const saved = cache.put(url, new Response(bytes));
-            if (cacheModel) await saved;
-            else void saved.catch(() => {});
+            void cache.put(url, new Response(bytes)).catch(() => {});
         } catch {}
     }
     return bytes;
@@ -60,16 +58,16 @@ async function loadModel(cachedModel, earlyRuntime = false) {
     if (!pendingModel) {
         pendingModel = Promise.all([cachedModel ? cachedModel.arrayBuffer() : getAsset(voiceBase, true), getAsset(voiceBase + ".json",false,earlyRuntime),
             getAsset(piperBase + ".wasm",false,earlyRuntime), getAsset(piperBase + ".data",false,earlyRuntime), earlyRuntime ? prepareRuntime() : undefined])
-            .then(async ([model, config, wasmBinary, data]) => ({
-                session: await ort.InferenceSession.create(model, { executionProviders: ["wasm"] }),
-                config: JSON.parse(new TextDecoder().decode(config)),
-                wasmBinary,
-                data
-            })).catch(error => { pendingModel = undefined; throw error; });
+            .then(async ([model, config, wasmBinary, data]) => {
+                const loaded = {config:JSON.parse(new TextDecoder().decode(config)), wasmBinary, data};
+                loaded.firstPronouncer = preparePronouncer(loaded).catch(() => null);
+                loaded.session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"] });
+                return loaded;
+            }).catch(error => { pendingModel = undefined; throw error; });
     }
     return pendingModel;
 }
-async function phonemize(text, model) {
+async function preparePronouncer(model) {
     let result;
     const module = await createPiperPhonemize({
         wasmBinary: model.wasmBinary,
@@ -79,9 +77,17 @@ async function phonemize(text, model) {
         printErr: () => {},
         locateFile: filename => filename.endsWith(".wasm") ? piperBase + ".wasm" : piperBase + ".data"
     });
-    module.callMain(["-l", model.config.espeak.voice, "--input", JSON.stringify([{text}]), "--espeak_data", "/espeak-ng-data"]);
-    if (!Array.isArray(result) || !result.length) throw new Error("Prononciation indisponible");
-    return BigInt64Array.from(result, value => BigInt(value));
+    return text => {
+        module.callMain(["-l", model.config.espeak.voice, "--input", JSON.stringify([{text}]), "--espeak_data", "/espeak-ng-data"]);
+        if (!Array.isArray(result) || !result.length) throw new Error("Prononciation indisponible");
+        return BigInt64Array.from(result, value => BigInt(value));
+    };
+}
+async function phonemize(text, model) {
+    const prepared = model.firstPronouncer;
+    model.firstPronouncer = null;
+    const pronounce = (prepared && await prepared) || await preparePronouncer(model);
+    return pronounce(text);
 }
 let queue = Promise.resolve();
 self.addEventListener("message", event => {
