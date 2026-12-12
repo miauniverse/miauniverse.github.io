@@ -1901,6 +1901,26 @@ function getMiaVoiceWorker() {
     }
     return localVoiceWorker;
 }
+const prewarmedMarcWorkers = new WeakSet();
+function prepareMarcVoice({early = false} = {}) {
+    if (!browserDialogue || miaResponseLanguage !== "fr" || marcVoiceMode !== "tom" ||
+        !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
+    if (early && (marcLanguageChoice === "en" || !/^fr(?:-|$)/i.test(navigator.language || "") || navigator.connection?.saveData)) return;
+    try {
+        const worker = getMiaVoiceWorker();
+        if (prewarmedMarcWorkers.has(worker)) return;
+        worker.postMessage({type:"prepare"});
+        prewarmedMarcWorkers.add(worker);
+    } catch {}
+}
+function onMarcVoiceIntent(event) {
+    if (new URLSearchParams(location.search).get("demarrage") === "avance" && event.isTrusted && event.target instanceof Element && event.target.closest("#mic, #message, #send")) {
+        prepareMarcVoice({early:true});
+    }
+}
+document.addEventListener("pointerdown", onMarcVoiceIntent, true);
+document.addEventListener("keydown", onMarcVoiceIntent, true);
+
 function playLocalMiaVoice(utterance, fallback) {
     const cached = resumedAudio;
     resumedAudio = null;
@@ -3172,10 +3192,7 @@ byId("composer").onsubmit = async event => {
     addMessage("user", question);
 
     status("Marc 2.0 réfléchit…");
-    if (browserDialogue && miaResponseLanguage === "fr" && marcVoiceMode === "tom" &&
-        canUseLocalVoice && byId("voice").checked && Date.now() >= localVoiceRetryAfter) {
-        try { getMiaVoiceWorker().postMessage({type:"prepare"}); } catch {}
-    }
+    prepareMarcVoice();
 
     try {
 
