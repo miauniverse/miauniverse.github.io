@@ -180,14 +180,20 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
       } finally { clearTimeout(timer); }
     }
     let cached = prefetchedPcm.get(clean);
-    if (!cached && prefetchJobs.has(clean)) {
-      await prefetchJobs.get(clean);
-      cached = prefetchedPcm.get(clean);
-    }
     if (cached) {
       prefetchedPcm.delete(clean);
       await playBuffer(pcmToBuffer(context, cached));
       return;
+    }
+    // A pending prefetch must not hold the next utterance until its full body arrives.
+    // Cancel it and let the normal reader start playback after its short PCM prefill.
+    if (prefetchJobs.has(clean)) {
+      const pendingPrefetch = prefetchControllers.get(clean);
+      if (pendingPrefetch) {
+        prefetchControllers.delete(clean);
+        pendingPrefetch.abort();
+      }
+      prefetchJobs.delete(clean);
     }
     const response = await voiceRequest(clean, token, controller.signal);
     if (!response.ok) {
