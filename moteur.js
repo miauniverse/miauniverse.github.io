@@ -102,7 +102,7 @@ self.onmessage=async ({data})=>{
        method: "POST",
        headers: {"Content-Type":"application/json"},
        body: JSON.stringify({query:question}),
-       signal: AbortSignal.timeout(16000),
+       signal: AbortSignal.timeout(45000),
        cache: "no-store"
      });
      if (!webResponse.ok) throw Error("Recherche Web indisponible.");
