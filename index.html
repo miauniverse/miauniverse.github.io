@@ -1684,18 +1684,48 @@ function miaWordCompletionTimes(buffer, words) {
         return Math.min(buffer.duration,(active[i]+1)*step/buffer.sampleRate);
     });
 }
+// Compare spoken segments with the original text without requiring identical whitespace.
+function locateMarcSpeechSpan(text, cursor, fragment) {
+    const expected = [...fragment.matchAll(/\S+/g)];
+    if (!expected.length) return null;
+    const source = text.slice(cursor).matchAll(/\S+/g);
+    const quoted = [];
+    for (const word of expected) {
+        const match = source.next().value;
+        if (!match || match[0] !== word[0]) return null;
+        quoted.push(match);
+    }
+    const offset = cursor + quoted[0].index;
+    const end = cursor + quoted.at(-1).index + quoted.at(-1)[0].length;
+    return {offset, end, words:[...text.slice(offset, end).matchAll(/\S+/g)]};
+}
+function remainingMarcSpeech(text, queued) {
+    const before = queued.trim();
+    if (!before) return text.trim();
+    if (text.startsWith(before)) return text.slice(before.length).trim();
+    const span = locateMarcSpeechSpan(text, 0, before);
+    if (span) return text.slice(span.end).trim();
+    // If the final answer changed, restart only from the last shared complete sentence.
+    const expected = [...before.matchAll(/\S+/g)];
+    const actual = [...text.matchAll(/\S+/g)];
+    let continuation = 0;
+    for (let i=0;i<Math.min(expected.length,actual.length)&&expected[i][0]===actual[i][0];i++){
+        const token=actual[i];
+        if (/[.!?…][»”"]?$/.test(token[0]) && !/^\d+\.$/.test(token[0]))
+            continuation=token.index+token[0].length;
+    }
+    return text.slice(continuation).trim();
+}
+
 function startMiaTranscript(utterance) {
     const view=utterance.miaReply?.liveTranscript;
     const raw=utterance.miaTranscriptFragment;
     if(!view||!raw) return;
     let segment=view.segment;
     if(!segment || (segment.raw!==raw && segment.spoken!==utterance.text)){
-        const remaining=view.text.slice(view.cursor);
-        const clean=remaining.trimStart();
-        if(!clean.startsWith(raw))return;
-        const offset=view.cursor+remaining.length-clean.length;
-        const words=[...raw.matchAll(/\S+/g)];
-        segment=view.segment={raw,spoken:utterance.text,words,offset,end:offset+raw.length};
+        const span=locateMarcSpeechSpan(view.text,view.cursor,raw);
+        if(!span)return;
+        segment=view.segment={raw,spoken:utterance.text,...span};
     }
     utterance.miaTranscriptSegment=segment;
     const buffer=localVoiceSource?.buffer;
@@ -1736,6 +1766,7 @@ function firstMiaVoiceCut(text, allowClause) {
     const punct = /[.!?…](?:[»”"])?(?=\s|$)/g;
     for (const match of text.matchAll(punct)) {
         const before = text.slice(0,match.index);
+        if (match[0][0]==="." && /(?:^|\n)\s*\d{1,3}$/.test(before)) continue;
         if (match[0][0]==="." && /(?:\b(?:M|Mme|Mlle|Dr|Pr|St|Ste|etc|ex|p|n)|\b[A-Z])$/iu.test(before)) continue;
         if (before.trim()) {
             const cut = match.index + match[0].length;
@@ -3294,7 +3325,7 @@ byId("composer").onsubmit = async event => {
         if (byId("voice").checked) {
 
             const speechAnswer = answer.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
-            if (!voiceInterrupted) { const rest = spoken ? (speechAnswer.startsWith(spoken.trim()) ? speechAnswer.slice(spoken.trim().length).trim() : "") : speechAnswer; if(rest) streamQueue.push(rest); if (bargeResumeQueue.length) streamQueue.push(...bargeResumeQueue.splice(0)); playStream(); if (!currentUtterance && !finishCatalogReply()) scheduleListening(); } else if (!finishCatalogReply()) scheduleListening();
+            if (!voiceInterrupted) { const rest = remainingMarcSpeech(speechAnswer, spoken); if(rest) streamQueue.push(rest); if (bargeResumeQueue.length) streamQueue.push(...bargeResumeQueue.splice(0)); playStream(); if (!currentUtterance && !finishCatalogReply()) scheduleListening(); } else if (!finishCatalogReply()) scheduleListening();
 
         } else {
 
