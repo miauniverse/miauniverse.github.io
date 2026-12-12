@@ -1237,9 +1237,11 @@ function createEngine() {
             if (transcriptView && byId("voice").checked && !voiceInterrupted) {
                 transcriptView.text = spokenText;
                 transcriptView.fullText = data.text;
-            } else {
-                preview.lastChild.textContent = data.text;
+                // Keep the complete written answer visible while voice synthesis is preparing.
+                transcriptView.shown = data.text.length;
+                transcriptView.cursor = spokenText.length;
             }
+            preview.lastChild.textContent = data.text;
             byId("conversation").scrollTop = byId("conversation").scrollHeight;
             const rest = spokenText.slice(spoken.length);
             const cut = firstMiaVoiceCut(rest, true);
@@ -4705,7 +4707,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 }
 </style>
 <script type="module">
-import "./marc-voice-client-siamois.js?v=20261212-flux-stable-v3";
+import "./marc-voice-client.js?v=20261212-visible-answer-v1";
 </script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
