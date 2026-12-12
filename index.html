@@ -1941,7 +1941,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
         localVoiceReady = false;
-        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=voice-candidates-20261212-natural2&voice=" + encodeURIComponent(marcVoiceMode), { type: "module", name: "marc-" + marcVoiceMode });
+        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=20261212-premier-son&voice=" + encodeURIComponent(marcVoiceMode), { type: "module", name: "marc-" + marcVoiceMode });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
         };
