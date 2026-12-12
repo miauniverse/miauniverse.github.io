@@ -1970,8 +1970,8 @@ function onMarcVoiceIntent(event) {
         prepareMarcVoice({early:true});
     }
 }
-function prepareMarcVoiceOnArrival() {
-    const prewarm = () => prepareMarcVoice({early:true});
+function prepareCachedMarcVoiceOnArrival() {
+    const prewarm = () => prepareMarcVoice({early:true, cachedOnly:true});
     if ("requestIdleCallback" in window) window.requestIdleCallback(prewarm, {timeout:1400});
     else setTimeout(prewarm, 700);
 }
@@ -3700,7 +3700,7 @@ const bootMia = () => {
     if (visualMiaBubble) return;
     preloadModel();
     if (browserDialogue) {
-        prepareMarcVoiceOnArrival();
+        prepareCachedMarcVoiceOnArrival();
         void armMarcPreviouslyAllowedMic();
     } else void activateMicrophoneOnArrival();
 };
