@@ -1953,21 +1953,27 @@ function getMiaVoiceWorker() {
     return localVoiceWorker;
 }
 const prewarmedMarcWorkers = new WeakSet();
-function prepareMarcVoice({early = false} = {}) {
+function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
     if (!browserDialogue || miaResponseLanguage !== "fr" || !piperTestMode ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
-    if (early && (marcLanguageChoice === "en" || !/^fr(?:-|$)/i.test(navigator.language || "") || navigator.connection?.saveData)) return;
+    if (early && (document.hidden || marcLanguageChoice === "en" || navigator.connection?.saveData ||
+        (marcLanguageChoice !== "fr" && !/^fr(?:-|$)/i.test(navigator.language || "")))) return;
     try {
         const worker = getMiaVoiceWorker();
         if (prewarmedMarcWorkers.has(worker)) return;
-        worker.postMessage({type:"prepare"});
-        prewarmedMarcWorkers.add(worker);
+        worker.postMessage({type:cachedOnly ? "prepare-cached" : "prepare"});
+        if (!cachedOnly) prewarmedMarcWorkers.add(worker);
     } catch {}
 }
 function onMarcVoiceIntent(event) {
-    if (new URLSearchParams(location.search).get("demarrage") === "avance" && event.isTrusted && event.target instanceof Element && event.target.closest("#mic, #message, #send")) {
+    if (event.isTrusted && event.target instanceof Element && event.target.closest("#mic, #message, #send")) {
         prepareMarcVoice({early:true});
     }
+}
+function prepareCachedMarcVoiceOnArrival() {
+    const prewarm = () => prepareMarcVoice({early:true, cachedOnly:true});
+    if ("requestIdleCallback" in window) window.requestIdleCallback(prewarm, {timeout:1400});
+    else setTimeout(prewarm, 700);
 }
 document.addEventListener("pointerdown", onMarcVoiceIntent, true);
 document.addEventListener("keydown", onMarcVoiceIntent, true);
@@ -3684,8 +3690,10 @@ if (browserDialogue) window.addEventListener("mia-auth-ready", event => {
 const bootMia = () => {
     if (visualMiaBubble) return;
     preloadModel();
-    if (browserDialogue) void armMarcPreviouslyAllowedMic();
-    else void activateMicrophoneOnArrival();
+    if (browserDialogue) {
+        prepareCachedMarcVoiceOnArrival();
+        void armMarcPreviouslyAllowedMic();
+    } else void activateMicrophoneOnArrival();
 };
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
