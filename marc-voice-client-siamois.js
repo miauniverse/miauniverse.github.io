@@ -1,7 +1,7 @@
 /* Streams Marc-Voix PCM audio from the authenticated Cloudflare gateway. */
 const GATEWAY = "https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/marc-voice";
 const SAMPLE_RATE = 24000;
-const PREFILL_SECONDS = 0.9;
+const PREFILL_SECONDS = 1.5;
 /* Private test: retain short pauses; limit long spans at very low PCM amplitude. */
 export function createMarcPauseFilter() {
   const size=480; // 10 ms of 24 kHz mono PCM16.
@@ -92,7 +92,9 @@ export async function prefetchMarcVoice(text) {
     if (!validAudioResponse(response) || !response.body) return false;
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!bytes.length || (bytes.length & 1) || bytes.length > 1200000) return false;
-    prefetchedPcm.set(clean, bytes);
+    const compact = createMarcPauseFilter()(bytes, true);
+    if (!compact.length || (compact.length & 1)) return false;
+    prefetchedPcm.set(clean, compact);
     while (prefetchedPcm.size > 2) prefetchedPcm.delete(prefetchedPcm.keys().next().value);
     return true;
   })().catch(() => false).finally(() => {
@@ -191,6 +193,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
     if (response.headers.get("X-Audio-Format") !== "pcm_s16le; rate=24000; channels=1") throw new Error("Format audio inattendu.");
     if (!response.body) throw new Error("Flux audio indisponible.");
     const reader = response.body.getReader();
+    const pauseFilter = createMarcPauseFilter();
     const ended = new Promise((resolve, reject) => {
       let readerDone = false;
       let playbackStarted = false;
@@ -218,11 +221,12 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
           startLevelMeter();
         }
       };
-      const schedule = bytes => {
-        const count = bytes.length >> 1;
+      const schedule = (bytes, finish = false) => {
+        const compact = pauseFilter(bytes, finish);
+        const count = compact.length >> 1;
         if (!count) return;
         if (!playbackStarted) {
-          pending.push(bytes.slice());
+          pending.push(compact.slice());
           bufferedSeconds += count / SAMPLE_RATE;
           if (bufferedSeconds < PREFILL_SECONDS && !readerDone) return;
           playbackStarted = true;
@@ -230,7 +234,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
           pending = [];
           return;
         }
-        enqueue(bytes);
+        enqueue(compact);
       };
       const pump = async () => {
         try {
@@ -244,6 +248,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
             carry = alignedLength < joined.length ? joined.slice(alignedLength) : new Uint8Array(0);
           }
           if (carry.length) throw new Error("Flux audio tronqué.");
+          schedule(new Uint8Array(0), true);
           readerDone = true;
           if (!playbackStarted && pending.length) {
             playbackStarted = true;
