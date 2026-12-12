@@ -92,7 +92,7 @@ self.onmessage=async ({data})=>{
    && /\b(?:famille|nom|retrouver|identifier|archives?|r[eé]sistance|maquis|mont ventoux)\b/i.test(question);
  const asksFamilyLookup = /\b(?:retrouver|retrouve|identifier|identifie|rechercher|recherche|trouver|trouve)\b[\s\S]{0,100}\b(?:famille|nom de famille|patronyme|anc[eê]tre|r[eé]sistant|archives?)\b/i.test(question);
  const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
-   || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+)?(?:fais une recherche|effectue une recherche|recherche|cherche|trouve|consulte|navigue)\b/i.test(question)
+   || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+)?(?:fais une recherche|effectue une recherche|recherche sur (?:internet|le web)|cherche sur (?:internet|le web)|trouve des sources|consulte des sources|navigue sur le web)\b/i.test(question)
    || asksHistoricalLookup || asksFamilyLookup;
  let webContext = "";
  if (asksWeb) {
@@ -107,7 +107,7 @@ self.onmessage=async ({data})=>{
        method: "POST",
        headers: {"Content-Type":"application/json"},
        body: JSON.stringify({query:question}),
-       signal: AbortSignal.timeout(45000),
+       signal: AbortSignal.timeout(15000),
        cache: "no-store"
      });
      if (!webResponse.ok) throw Error("Recherche Web indisponible.");
@@ -139,8 +139,7 @@ self.onmessage=async ({data})=>{
  last.content = imageDataUrl
    ? [{type:"text",text:promptText},{type:"image_url",image_url:{url:imageDataUrl}}]
    : promptText;
- const detailedResponse = question.length > 420 ||
-   /(?:explique|détaille|développe|en détail|approfondis|étape par étape|longue réponse|réponse complète|complet|recherche approfondie)/i.test(question);
+ const detailedResponse = /(?:explique(?:-moi)? en détail|détaille|développe|approfondis|étape par étape|pas à pas|longue réponse|réponse complète|réponse détaillée|en profondeur|analyse approfondie|recherche approfondie)/i.test(question);
  notify("status",{message:"Je rédige la réponse et je vérifie qu’elle se termine correctement…"});
  const send = turns => fetch(endpoint, {
    method: "POST",
