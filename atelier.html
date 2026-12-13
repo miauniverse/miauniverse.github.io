@@ -26,25 +26,69 @@
     .notice p{margin:.35em 0}
     footer{text-align:center;padding:0 16px 28px;color:#a9adc5}
     @media(max-width:560px){.facts{grid-template-columns:1fr}main{margin:20px auto}}
-  </style>
+  .mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}.mode{padding:16px;border:1px solid #474d73;border-radius:14px;background:#1a2038}.mode h2{margin-top:0;font-size:1.15rem}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#mia-open{position:fixed;right:14px;bottom:14px;z-index:5;box-shadow:0 6px 20px #0006}button{cursor:pointer;border:1px solid #aeb8ed;border-radius:10px;padding:.65rem .85rem;color:#f8f7ff;background:#262d50;font:inherit}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #aaf2ff;outline-offset:3px}dialog{border:1px solid #aeb8ed;border-radius:18px;color:#f8f7ff;background:#191e35;padding:20px;max-width:min(36rem,calc(100% - 24px));max-height:calc(100dvh - 24px);width:100%;overflow:auto}dialog::backdrop{background:#090c19bb}dialog h2{margin-top:0}dialog input{width:100%;box-sizing:border-box;border:1px solid #aeb8ed;border-radius:8px;color:#f8f7ff;background:#10152c;padding:.7rem;font:inherit}#mia-reply,#mia-prompt{white-space:pre-wrap;overflow-wrap:anywhere}#mia-prompt{padding:.75rem;border:1px solid #535884;border-radius:8px}.close-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.using-mia,.quiet{font-size:.9rem;color:#cbd0ee}footer{padding-bottom:90px}button[hidden],div[hidden]{display:none}
+</style>
 </head>
 <body>
   <header><a href="/">Interstelliarc</a></header>
   <main>
-    <p class="eyebrow">Atelier vidéo</p>
-    <h1>Crée une vidéo avec l’IA</h1>
-    <p>Le générateur LTX est hébergé gratuitement par Hugging Face. Ton ordinateur ne fait pas les calculs.</p>
-    <a class="launch" href="https://huggingface.co/spaces/Lightricks/LTX-2-3" target="_blank" rel="noopener noreferrer">Ouvrir le générateur vidéo</a>
-    <div class="facts" aria-label="Limites gratuites indiquées par Hugging Face">
-      <div class="fact"><strong>5 min de GPU par jour</strong>avec un compte Hugging Face gratuit connecté</div>
-      <div class="fact"><strong>2 min par jour</strong>en accès anonyme, avec une file d’attente moins prioritaire</div>
-    </div>
-    <section class="notice" aria-label="Fonctionnement">
-      <p><strong>À savoir :</strong> le générateur s’ouvre sur Hugging Face. Les clips et leur téléchargement sont gérés là-bas, pas enregistrés dans ton compte Interstelliarc.</p>
-      <p>Le quota gratuit et la disponibilité dépendent de Hugging Face. Si le quota est épuisé ou si le service est occupé, réessaie plus tard. Cette page ne lance aucun moteur payant.</p>
-    </section>
-    <p><a href="/">← Revenir à Interstelliarc</a></p>
-  </main>
-  <footer>Génération vidéo hébergée par Hugging Face ZeroGPU.</footer>
+<p class="eyebrow">Laboratoire Interstelliarc</p>
+<h1>Atelier vidéo IA</h1>
+<p>Imagine ton clip en français avec Mia, puis lance le rendu sur Hugging Face. L’essai utilise le quota de ton compte Hugging Face, pas les crédits d’Interstelliarc.</p>
+<div class="mode-grid">
+<section class="mode"><h2>Texte seul</h2><p>Décris ce que la caméra doit voir. Le moteur invente les images.</p><button type="button" class="mia-trigger" data-mode="texte">Préparer à partir d’un texte</button></section>
+<section class="mode"><h2>À partir d’une photo</h2><p>Décris le mouvement. Tu ajoutes ta photo sur la démo externe, pas ici.</p><button type="button" class="mia-trigger" data-mode="photo">Préparer avec une photo</button></section>
+</div>
+<a class="launch" href="https://huggingface.co/spaces/Lightricks/LTX-2-3" target="_blank" rel="noopener noreferrer">Ouvrir la démo LTX 2.3 ↗</a>
+<p><a href="https://huggingface.co/spaces/Lightricks/ltx-video-distilled" target="_blank" rel="noopener noreferrer">Autre démo : LTX Video Fast ↗</a></p>
+<section class="notice" aria-label="Fonctionnement">
+<p>Commence par quelques secondes. La disponibilité, la file d’attente et les quotas dépendent d’Hugging Face. Aucun moteur payant n’est lancé depuis cette page.</p>
+<p>Les photos téléversées et les vidéos sont traitées sur le service externe. Utilise uniquement des images que tu as le droit de transmettre.</p>
+</section>
+<p><a href="/">← Revenir à Marc 2.0</a></p>
+</main>
+<button id="mia-open" type="button" aria-haspopup="dialog">Mia · Aide vidéo</button>
+<dialog id="mia-dialog" aria-labelledby="mia-title">
+<div class="close-row"><h2 id="mia-title">Mia, ton guide vidéo</h2><button id="mia-close" type="button" aria-label="Fermer le guide Mia">Fermer</button></div>
+<p class="using-mia">Je réponds aux questions sur l’atelier. Je peux aussi mettre ton idée en forme. Rien n’est envoyé au moteur vidéo depuis ce panneau.</p>
+<div class="toolbar" aria-label="Questions suggérées"><button class="mia-faq" type="button" data-q="Comment démarrer ?">Démarrer</button><button class="mia-faq" type="button" data-q="C'est gratuit ?">Quotas</button><button class="mia-faq" type="button" data-q="Où télécharger ?">Télécharger</button></div>
+<form id="mia-form"><p><label for="mia-input" id="mia-label">Ta question ou ton idée</label><input id="mia-input" maxlength="700" autocomplete="off" required placeholder="Ex. Comment créer une vidéo sans photo ?"></p><div class="toolbar"><button type="submit">Envoyer</button><button id="mia-mic" type="button" hidden>Dicter</button><button id="mia-read" type="button" hidden>Lire la réponse</button></div></form>
+<p id="mia-state" class="quiet" role="status"></p><p id="mia-reply" aria-live="polite"></p>
+<div id="mia-copy-zone" hidden><div id="mia-prompt"></div><button id="mia-copy" type="button">Copier la consigne</button></div>
+<p class="quiet">La dictée, si elle est disponible, nécessite ton accord. Ton navigateur peut confier la reconnaissance vocale à son fournisseur.</p>
+</dialog><footer><a href="conditions.html">Conditions</a> · <a href="confidentialite.html">Confidentialité</a></footer>
+<script>
+function answer(question){
+ const q=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ if(/moteur|hugging|compte|ainsi|demarrer|commencer|fonctionne/.test(q))return "Choisis Texte seul ou À partir d’une photo, prépare la consigne ici puis ouvre LTX sur Hugging Face. Colle la consigne et ajoute ta photo là-bas si nécessaire. Commence par quelques secondes.";
+ if(/prix|cout|gratuit|quota|credit|don|pay/.test(q))return "L’atelier ne lance aucune génération payante. Hugging Face fixe le quota et la file d’attente de son essai gratuit. Un don ne donne ni crédits, ni priorité, ni accès.";
+ if(/telecharg|export|mp4|enregistr|publier/.test(q))return "Une fois le rendu terminé, télécharge ton clip depuis la démo Hugging Face. Il ne sera pas enregistré ni publié dans ton compte Interstelliarc.";
+ if(/photo|image|confident/.test(q))return "La photo est facultative. Sans photo, le moteur invente la scène. Avec photo, il part de ton image. Téléverse-la uniquement sur la démo externe, si tu as le droit de la transmettre.";
+ if(/attente|bloc|erreur|indispon|echec/.test(q))return "Si la file est longue, commence par un clip plus court ou essaie l’autre démo. Si ton quota est épuisé, attends son renouvellement.";
+ if(/vertical|tiktok|format|portrait/.test(q))return "Pour un clip TikTok, choisis si possible le format vertical 9:16 et décris un seul mouvement de caméra.";
+ return "Je suis le guide de l’atelier. Je peux t’aider à démarrer, choisir le format, comprendre les quotas ou télécharger ton clip. Pour préparer une idée, utilise l’un des deux boutons du haut.";
+}
+function promptFor(idea,mode){
+ const opts=mode==='photo'?"Utilise la photo fournie comme première image. Préserve l’identité du sujet et les détails utiles.":"Crée la scène à partir du texte seul.";
+ return opts+"\nSéquence courte de quelques secondes, un seul plan.\n"+idea.trim();
+}
+(()=>{
+const by=id=>document.getElementById(id);
+const dlg=by('mia-dialog'), input=by('mia-input'), status=by('mia-state'), reply=by('mia-reply'), prompt=by('mia-prompt'), zone=by('mia-copy-zone');
+let mode=null, rec=null, previous=null;
+function open(next,button){mode=next;previous=button;input.value='';status.textContent='';zone.hidden=true;reply.textContent='';by('mia-label').textContent=next?'Décris ton idée en français':'Ta question';input.placeholder=next?'Ex. Une caméra avance entre les tomates au lever du soleil':'Ex. Comment créer une vidéo sans photo ?';if(!dlg.open)dlg.showModal();input.focus();}
+const say=(question)=>{zone.hidden=true;reply.textContent=answer(question);};
+by('mia-open').onclick=e=>open(null,e.currentTarget);
+for(const button of document.querySelectorAll('.mia-trigger'))button.onclick=()=>open(button.dataset.mode,button);
+for(const button of document.querySelectorAll('.mia-faq'))button.onclick=()=>say(button.dataset.q);
+by('mia-close').onclick=()=>dlg.close();
+dlg.addEventListener('close',()=>{if(rec){try{rec.abort();}catch{}rec=null;} if('speechSynthesis' in window)window.speechSynthesis.cancel(); if(previous)previous.focus();});
+by('mia-form').addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim();if(!q)return;status.textContent='';if(!mode){say(q);return;}prompt.textContent=promptFor(q,mode);zone.hidden=false;reply.textContent='Voici ta consigne. Relis-la, puis copie-la dans la démo. Aucun rendu n’a été lancé.';});
+by('mia-copy').onclick=async()=>{try{await navigator.clipboard.writeText(prompt.textContent);status.textContent='Consigne copiée.';}catch{status.textContent='Sélectionne la consigne pour la copier manuellement.';}};
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(Speech){const b=by('mia-mic');b.hidden=false;b.onclick=()=>{if(rec)return;try{const current=new Speech();rec=current;current.lang='fr-FR';current.onresult=e=>{if(rec===current&&dlg.open){input.value=e.results[0][0].transcript.slice(0,700);status.textContent='Dictée prête. Vérifie, puis envoie.';}};current.onerror=()=>{if(rec===current)status.textContent='La dictée est indisponible. Tu peux écrire.';};current.onend=()=>{if(rec===current)rec=null;};current.start();status.textContent='Dictée en cours…';}catch{rec=null;status.textContent='Tu peux écrire si la dictée ne démarre pas.';}}}
+if('speechSynthesis' in window&&'SpeechSynthesisUtterance' in window){const b=by('mia-read');b.hidden=false;b.onclick=()=>{if(!reply.textContent)return;const u=new SpeechSynthesisUtterance(reply.textContent);u.lang='fr-FR';window.speechSynthesis.cancel();window.speechSynthesis.speak(u);};}
+})();
+</script>
 </body>
 </html>
