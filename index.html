@@ -1838,7 +1838,19 @@ function nextVoiceSegmentText() {
     }
     return cleanMarcVoiceSegment(splitMarcVoiceSegment(pendingText, limit)[0]);
 }
+let nextLocalAudio = null;
 function prefetchNextVoice() {
+    if (browserDialogue && localVoiceSource && spokenReply && currentUtterance?.miaReply === spokenReply &&
+        streamQueue.length && !voiceInterrupted && byId("voice").checked) {
+        const text = nextVoiceSegmentText();
+        if (text && !nextLocalAudio && localVoiceWorker) {
+            const id = ++localVoiceId;
+            nextLocalAudio = {id, text, reply:spokenReply};
+            try { localVoiceWorker.postMessage({id, text}); }
+            catch { nextLocalAudio = null; }
+        }
+        return;
+    }
     if (!browserDialogue || !remoteVoiceGenerated || !streamQueue.length) return;
     const text = nextVoiceSegmentText();
     if (!text || text === remotePrefetchText) return;
@@ -1937,6 +1949,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
     source.start(0, offset);
     if (utterance.miaReply) utterance.miaReply.voiceEngine = "piper";
     utterance.onstart();
+    prefetchNextVoice();
 }
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
@@ -1944,8 +1957,10 @@ function getMiaVoiceWorker() {
         localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=20261212-premier-son&voice=" + encodeURIComponent(marcVoiceMode), { type: "module", name: "marc-" + marcVoiceMode });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
+            else if (nextLocalAudio && data?.id === nextLocalAudio.id) nextLocalAudio.result = data;
         };
         localVoiceWorker.onerror = () => {
+            nextLocalAudio = null;
             if (localVoiceJob) localVoiceJob.fail();
             else { localVoiceWorker?.terminate(); localVoiceWorker = undefined; }
         };
@@ -1985,7 +2000,9 @@ function playLocalMiaVoice(utterance, fallback) {
         try { playMiaBuffer(utterance, cached.buffer, cached.offset); return; }
         catch { stopLocalMiaVoice(); }
     }
-    const id = ++localVoiceId;
+    const prepared = nextLocalAudio?.reply === utterance.miaReply && nextLocalAudio?.text === utterance.text ? nextLocalAudio : null;
+    nextLocalAudio = null;
+    const id = prepared?.id ?? ++localVoiceId;
     function fail() {
         if (currentUtterance !== utterance) return;
         stopLocalMiaVoice();
@@ -2009,7 +2026,8 @@ function playLocalMiaVoice(utterance, fallback) {
             } catch { fail(); }
         }};
         status("Marc 2.0 prépare sa voix française…");
-        localVoiceWorker.postMessage({id, text:utterance.text});
+        if (prepared?.result) localVoiceJob.receive(prepared.result);
+        else if (!prepared) localVoiceWorker.postMessage({id, text:utterance.text});
     } catch { fail(); }
 }
 let browserBarge = null;
@@ -2407,7 +2425,7 @@ function silenceMia(keepBarge = false) {
     if (browserDialogue && currentUtterance && byId("avatar").classList.contains("speaking")) markMiaVoiceEnded(currentUtterance);
     if (!keepBarge) closeBargeRecognition();
  clearInterval(miaSpeechWatchdog); clearTimeout(miaSpeechTimer); miaSpeechRetry = 0;
- remoteVoiceGenerated = false; remotePrefetchText = "";
+ remoteVoiceGenerated = false; remotePrefetchText = ""; nextLocalAudio = null;
  miaLiveCaption("");
 
     currentUtterance = null;
