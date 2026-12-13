@@ -1231,6 +1231,7 @@ function createEngine() {
         if (data.type === "locale") { miaResponseLanguage = data.language === "fr" ? "fr" : "en"; miaFrenchVoice = null; return; }
         if (data.type === "status") { status(data.message); return; }
         if (data.type === "partial" && pending) {
+            const log=byId("conversation"), suivre=marcSuivreLesMessages(log);
             const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trimStart();
             if (!preview) {
                 preview = addMessage("assistant", "");
@@ -1257,7 +1258,7 @@ function createEngine() {
                 if (transcriptView) updateMiaTranscript(spokenReply);
                 preview.lastChild.textContent = data.text;
             }
-            byId("conversation").scrollTop = byId("conversation").scrollHeight;
+            marcFinMessages(log,suivre);
             const rest = spokenText.slice(spoken.length);
             const cut = firstMiaVoiceCut(rest, true);
             if (cut && byId("voice").checked && !voiceInterrupted) {
@@ -1517,6 +1518,14 @@ function appendSafeLinks(parent, content) {
     parent.append(document.createTextNode(value.slice(cursor)));
 }
 
+function marcSuivreLesMessages(log, actionUtilisateur = false) {
+  return !!log && log.clientHeight > 0 &&
+    (actionUtilisateur || log.scrollHeight - log.scrollTop - log.clientHeight <= 64);
+}
+function marcFinMessages(log, suivre) {
+  if (suivre && log.clientHeight > 0) log.scrollTop = log.scrollHeight;
+}
+
 function addGeneratedImage(dataUrl, prompt) {
   const bubble=document.createElement("div");
   bubble.className="bubble assistant";
@@ -1525,7 +1534,9 @@ function addGeneratedImage(dataUrl, prompt) {
   image.style.display="block";image.style.maxWidth="min(100%,640px)";image.style.maxHeight="70vh";image.style.borderRadius="12px";image.style.marginTop="8px";
   const download=document.createElement("a");download.href=dataUrl;download.download="marc-image.jpg";download.textContent="Télécharger l’image";download.style.display="inline-block";download.style.marginTop="8px";
   bubble.append(label,image,document.createElement("br"),download);
-  byId("conversation").append(bubble);byId("conversation").scrollTop=byId("conversation").scrollHeight;
+  const log=byId("conversation"), suivre=marcSuivreLesMessages(log);
+  log.append(bubble);marcFinMessages(log,suivre);
+  if(suivre){const topApresAjout=log.scrollTop;image.addEventListener("load",()=>{if(log.scrollTop>=topApresAjout-2)marcFinMessages(log,true);},{once:true});}
   status("Image créée. Tu peux la télécharger depuis la conversation.");
 }
 
@@ -1545,10 +1556,9 @@ function addMessage(role, content) {
     bubble.append(label);
     appendSafeLinks(bubble, content);
 
-    byId("conversation").append(bubble);
-
-    byId("conversation").scrollTop =
-        byId("conversation").scrollHeight;
+    const log=byId("conversation"), suivre=marcSuivreLesMessages(log,role==="user");
+    log.append(bubble);
+    marcFinMessages(log,suivre);
     return bubble;
 }
 
@@ -4826,15 +4836,18 @@ main.mia-home.chat-hidden:not(.deck-open) #avatar:not(.mia-3d-active) .mia-fallb
     toggle.querySelector(".sr-only").textContent=label;
     if(hidden&&panel.contains(document.activeElement))toggle.focus();
   }
+  let lastMessages=null;
   setChatHidden(false);
   main.dataset.miaChatReady = "true";
   toggle.addEventListener("click",()=>{
     const opening=main.classList.contains("chat-hidden");
+    const messages=document.getElementById("conversation");
+    if(!opening&&messages)lastMessages={top:messages.scrollTop,suivre:marcSuivreLesMessages(messages)};
     setChatHidden(!opening);
     if(!opening)restoreMicAfterClosingMessages();
-    if(opening && document.documentElement.classList.contains("mia-web-first-view")){
-      const messages=document.getElementById("conversation");
-      if(messages) messages.scrollTop=messages.scrollHeight;
+    if(opening&&messages&&lastMessages){
+      if(lastMessages.suivre)marcFinMessages(messages,true);
+      else messages.scrollTop=lastMessages.top;
     }
   });
 })();
