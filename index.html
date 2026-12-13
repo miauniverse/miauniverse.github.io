@@ -2715,8 +2715,7 @@ function speak(content) {
         speechSynthesis.speak(utterance);
     };
     const lockedVoice = utterance.miaReply?.lockedVoice;
-    if (browserDialogue && (lockedVoice === "browser" ||
-        (!lockedVoice && miaResponseLanguage === "fr" && piperTestMode && marcFrenchVoiceForTab))) {
+    if (browserDialogue && lockedVoice === "browser") {
         utterance.miaRemote = false;
         void playBrowserFrench();
         return;
