@@ -28,9 +28,9 @@
     @media(max-width:560px){.facts{grid-template-columns:1fr}main{margin:20px auto}}
   .mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:18px 0}.mode{padding:16px;border:1px solid #474d73;border-radius:14px;background:#1a2038}.mode h2{margin-top:0;font-size:1.15rem}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#mia-open{position:fixed;right:14px;bottom:14px;z-index:5;box-shadow:0 6px 20px #0006}button{cursor:pointer;border:1px solid #aeb8ed;border-radius:10px;padding:.65rem .85rem;color:#f8f7ff;background:#262d50;font:inherit}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #aaf2ff;outline-offset:3px}dialog{border:1px solid #aeb8ed;border-radius:18px;color:#f8f7ff;background:#191e35;padding:20px;max-width:min(36rem,calc(100% - 24px));max-height:calc(100dvh - 24px);width:100%;overflow:auto}dialog::backdrop{background:#090c19bb}dialog h2{margin-top:0}dialog input{width:100%;box-sizing:border-box;border:1px solid #aeb8ed;border-radius:8px;color:#f8f7ff;background:#10152c;padding:.7rem;font:inherit}#mia-reply,#mia-prompt{white-space:pre-wrap;overflow-wrap:anywhere}#mia-prompt{padding:.75rem;border:1px solid #535884;border-radius:8px}.close-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.using-mia,.quiet{font-size:.9rem;color:#cbd0ee}footer{padding-bottom:90px}button[hidden],div[hidden]{display:none}
 </style>
-</head>
+<link rel="stylesheet" href="interstelliarc-orbite.css"></head>
 <body>
-  <header><a href="/">Interstelliarc</a></header>
+  <nav class="orb-nav" aria-label="Navigation principale"><a class="orb-brand" href="index.html">Interstelliarc</a><a href="index.html">Accueil · Marc</a><a href="atelier.html" aria-current="page">Atelier vidéo</a><a href="guide-chatgpt.html">Apprendre avec ChatGPT</a></nav>
   <main>
 <p class="eyebrow">Laboratoire Interstelliarc</p>
 <h1>Atelier vidéo IA</h1>
@@ -45,7 +45,7 @@
 <p>Commence par quelques secondes. La disponibilité, la file d’attente et les quotas dépendent d’Hugging Face. Aucun moteur payant n’est lancé depuis cette page.</p>
 <p>Les photos téléversées et les vidéos sont traitées sur le service externe. Utilise uniquement des images que tu as le droit de transmettre.</p>
 </section>
-<p><a href="/">← Revenir à Marc 2.0</a></p>
+<section class="orb-panel" aria-labelledby="hf-start"><h2 id="hf-start">Première fois sur Hugging Face ?</h2><ol><li><a href="https://huggingface.co/join" target="_blank" rel="noopener noreferrer">Crée un compte gratuit</a> et confirme ton e-mail, ou <a href="https://huggingface.co/login" target="_blank" rel="noopener noreferrer">connecte-toi</a>.</li><li>Prépare ta consigne avec Mia, puis ouvre la démo LTX ci-dessus. Il s’agit d’un service externe.</li><li>Colle la consigne. Ajoute une photo seulement si tu veux l’animer. Choisis un clip court et, si proposé, le format vertical.</li><li>Lance le rendu puis télécharge le clip sur Hugging Face. Si la file est longue ou le quota épuisé, ne passe pas sur une offre payante pour suivre ce guide.</li></ol><p><a href="https://huggingface.co/docs/hub/fr/spaces-zerogpu" target="_blank" rel="noopener noreferrer">Comprendre le quota ZeroGPU ↗</a></p></section><p><a href="guide-chatgpt.html">Apprendre à créer son propre assistant IA →</a></p>
 </main>
 <button id="mia-open" type="button" aria-haspopup="dialog">Mia · Aide vidéo</button>
 <dialog id="mia-dialog" aria-labelledby="mia-title">
@@ -60,7 +60,7 @@
 <script>
 function answer(question){
  const q=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- if(/moteur|hugging|compte|ainsi|demarrer|commencer|fonctionne/.test(q))return "Choisis Texte seul ou À partir d’une photo, prépare la consigne ici puis ouvre LTX sur Hugging Face. Colle la consigne et ajoute ta photo là-bas si nécessaire. Commence par quelques secondes.";
+ if(/moteur|hugging|compte|ainsi|demarrer|commencer|fonctionne/.test(q))return "Crée un compte gratuit sur Hugging Face, confirme ton e-mail et connecte-toi. Sur l’atelier, choisis texte seul ou photo et prépare ta consigne. Ouvre la démo LTX, colle la consigne, ajoute une photo si nécessaire, lance le rendu puis télécharge. Le lien d’inscription est dans la rubrique Première fois sur Hugging Face.";
  if(/prix|cout|gratuit|quota|credit|don|pay/.test(q))return "L’atelier ne lance aucune génération payante. Hugging Face fixe le quota et la file d’attente de son essai gratuit. Un don ne donne ni crédits, ni priorité, ni accès.";
  if(/telecharg|export|mp4|enregistr|publier/.test(q))return "Une fois le rendu terminé, télécharge ton clip depuis la démo Hugging Face. Il ne sera pas enregistré ni publié dans ton compte Interstelliarc.";
  if(/photo|image|confident/.test(q))return "La photo est facultative. Sans photo, le moteur invente la scène. Avec photo, il part de ton image. Téléverse-la uniquement sur la démo externe, si tu as le droit de la transmettre.";
