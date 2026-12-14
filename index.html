@@ -1964,7 +1964,7 @@ function getMiaVoiceWorker() {
 }
 const prewarmedMarcWorkers = new WeakSet();
 function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
-    if (!browserDialogue || miaResponseLanguage !== "fr" || !piperTestMode ||
+    if (!browserDialogue || miaResponseLanguage !== "fr" || (!piperTestMode && !globalThis.miaFirebaseIdToken) ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
     if (early && (document.hidden || marcLanguageChoice === "en" || navigator.connection?.saveData ||
         (marcLanguageChoice !== "fr" && !/^fr(?:-|$)/i.test(navigator.language || "")))) return;
@@ -2654,7 +2654,7 @@ function speak(content) {
             miaSpeechTimer = setTimeout(playStream, retryDelay);
             return;
         }
-        if (utterance.miaRemote && !voiceInterrupted && byId("voice").checked) {
+        if (utterance.miaRemote && !utterance.miaPreferredUnavailable && !utterance.miaReply?.preferredUnavailable && !voiceInterrupted && byId("voice").checked) {
             miaForceBrowserVoice = true;
             const offset = Math.max(0, utterance.miaIndex || 0);
             streamQueue.unshift(utterance.text.slice(offset).trim() || utterance.text);
@@ -2744,7 +2744,7 @@ function speak(content) {
         void playBrowserFrench();
         return;
     }
-    if (browserDialogue) {
+    const playConnectedMarcVoice = () => {
         const remoteVoice = globalThis.miaMarcVoice;
         remoteVoiceGenerated = false;
         if (!globalThis.miaFirebaseIdToken) {
@@ -2771,6 +2771,17 @@ function speak(content) {
                 })
                 .catch(error => recover(error?.message || "voix de Marc 2.0 indisponible"));
         }
+    };
+    if (browserDialogue) {
+        if (miaResponseLanguage === "fr" && globalThis.miaFirebaseIdToken && !lockedVoice && !utterance.miaReply?.preferredUnavailable) {
+            utterance.miaRemote = false;
+            void playPreferredMiaVoice(utterance, () => {
+                if (currentUtterance !== utterance) return;
+                utterance.miaPreferredUnavailable = true;
+                if (utterance.miaReply) utterance.miaReply.preferredUnavailable = true;
+                playConnectedMarcVoice();
+            });
+        } else playConnectedMarcVoice();
     } else if (utterance.miaReply?.voiceEngine === "browser") playBrowserFrench();
     else if (useNaturalVoice) playLocalMiaVoice(utterance, playBrowserFrench);
     else playBrowserFrench();
