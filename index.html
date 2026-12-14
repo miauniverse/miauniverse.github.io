@@ -3296,6 +3296,8 @@ byId("composer").onsubmit = async event => {
     silenceMia();
 
     preview = null; spoken = ""; streamQueue = []; voiceInterrupted = false;
+    // La voix de secours ne vaut que pour la réponse qui en a besoin.
+    miaForceBrowserVoice = false;
     spokenReply = catalogEntry || null;
     addMessage("user", question);
 
