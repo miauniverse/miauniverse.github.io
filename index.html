@@ -2451,25 +2451,6 @@ if (browserDialogue) {
     });
 } else marcLanguageControl.hidden = true;
 let miaForceBrowserVoice = false;
-let marcReadyToken = null, marcReadyUntil = 0, marcProbeJob = null, marcProbeAfter = 0;
-function marcHandoffReady() {
-    return marcVoiceMode === "sopro" && miaResponseLanguage === "fr" &&
-        Boolean(globalThis.miaFirebaseIdToken) && marcReadyToken === globalThis.miaFirebaseIdToken &&
-        Date.now() < marcReadyUntil;
-}
-function warmMarcHandoff(text) {
-    const token = globalThis.miaFirebaseIdToken;
-    const remote = globalThis.miaMarcVoice;
-    if (marcVoiceMode !== "sopro" || miaResponseLanguage !== "fr" || !token ||
-        !remote?.prefetch || marcProbeJob || marcHandoffReady() || Date.now() < marcProbeAfter) return;
-    const toPrepare = nextVoiceSegmentText() || text;
-    if (!toPrepare) return;
-    marcProbeJob = remote.prefetch(toPrepare, { handoff: true }).then(ready => {
-        if (globalThis.miaFirebaseIdToken !== token) return;
-        if (ready) { marcReadyToken = token; marcReadyUntil = Date.now() + 45000; }
-        else marcProbeAfter = Date.now() + 7000;
-    }).catch(() => { marcProbeAfter = Date.now() + 7000; }).finally(() => { marcProbeJob = null; });
-}
 const miaUnavailableVoiceUris = new Set();
 function isMarcMasculineBrowserVoice(voice) {
     if (!voice) return false;
@@ -2577,8 +2558,6 @@ function speak(content) {
 
     utterance.onstart = () => {
         if (currentUtterance !== utterance) return;
-        utterance.miaVoiceStarted = true;
-        if (!utterance.miaRemote) warmMarcHandoff(cleanText);
         if (utterance.miaReply && !utterance.miaReply.lockedVoice) {
             utterance.miaReply.lockedVoice = utterance.miaRemote ? "remote" : utterance.miaFallback ? "browser" : "piper";
             utterance.miaReply.lockedBrowserVoice = utterance.miaFallback ? utterance.voice : null;
@@ -2646,24 +2625,6 @@ function speak(content) {
         byId("mia-voice-stop-compact").hidden = true;
         byId("avatar").classList.remove("speaking");
         resetLips();
-        if (utterance.miaRemote && marcVoiceMode === "sopro" && miaResponseLanguage === "fr") {
-            marcReadyUntil = 0;
-            marcProbeAfter = Date.now() + 7000;
-            if (!utterance.miaPreferredUnavailable && !utterance.miaReply?.preferredUnavailable &&
-                !voiceInterrupted && byId("voice").checked) {
-                if (utterance.miaReply) {
-                    utterance.miaReply.lockedVoice = null;
-                    utterance.miaReply.marcFallbackOnly = true;
-                }
-                miaForceBrowserVoice = true;
-                if (!utterance.miaVoiceStarted) streamQueue.unshift(content);
-                miaSpeechRetry = 0;
-                status("Marc est indisponible. Reprise avec la voix de secours…");
-                if (streamQueue.length) miaSpeechTimer = setTimeout(playStream, 0);
-                else if (!busy && !finishCatalogReply()) scheduleListening();
-                return;
-            }
-        }
         if (utterance.miaReply?.lockedVoice) {
             voiceInterrupted = true;
             streamQueue = [];
@@ -2763,12 +2724,7 @@ function speak(content) {
         utterance.rate = 0.96;
         speechSynthesis.speak(utterance);
     };
-    let lockedVoice = utterance.miaReply?.lockedVoice;
-    const readyForMarc = !utterance.miaReply?.marcFallbackOnly && marcHandoffReady();
-    if (readyForMarc && (lockedVoice === "piper" || lockedVoice === "browser")) {
-        utterance.miaReply.lockedVoice = null;
-        lockedVoice = null;
-    }
+    const lockedVoice = utterance.miaReply?.lockedVoice;
     if (browserDialogue && (lockedVoice === "browser" ||
         (!lockedVoice && miaResponseLanguage === "fr" && piperTestMode && marcFrenchVoiceForTab))) {
         utterance.miaRemote = false;
@@ -2806,7 +2762,7 @@ function speak(content) {
                 playbackRate: content === greetingText && !spokenReply ? 1.10 : 1,
                 onstart:() => utterance.onstart?.(),
                 onlevel:level => { speakingLevel = level; },
-                onbuffered:() => { remoteVoiceGenerated = true; miaForceBrowserVoice = false; marcReadyToken = globalThis.miaFirebaseIdToken; marcReadyUntil = Date.now() + 45000; prefetchNextVoice(); }
+                onbuffered:() => { remoteVoiceGenerated = true; miaForceBrowserVoice = false; prefetchNextVoice(); }
             })
                 .then(() => {
                     if (currentUtterance !== utterance) return;
@@ -2817,7 +2773,7 @@ function speak(content) {
         }
     };
     if (browserDialogue) {
-        if (miaResponseLanguage === "fr" && globalThis.miaFirebaseIdToken && !lockedVoice && !readyForMarc && !utterance.miaReply?.preferredUnavailable) {
+        if (miaResponseLanguage === "fr" && globalThis.miaFirebaseIdToken && !lockedVoice && !utterance.miaReply?.preferredUnavailable) {
             utterance.miaRemote = false;
             void playPreferredMiaVoice(utterance, () => {
                 if (currentUtterance !== utterance) return;
@@ -4991,7 +4947,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 }
 </style>
 <script type="module">
-import "./marc-voice-client.js?v=20261214-voice-handoff-v1";
+import "./marc-voice-client.js?v=20261214-sopro-vps-v1";
 </script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
