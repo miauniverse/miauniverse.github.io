@@ -81,7 +81,6 @@ function voiceRequest(text, token, signal) {
 }
 
 export async function prefetchMarcVoice(text) {
-  if (!new URLSearchParams(location.search).has("voix-test")) return false;
   const clean = String(text || "").trim();
   if (!clean || clean.length > 280 || prefetchedPcm.has(clean)) return false;
   if (prefetchJobs.has(clean)) return prefetchJobs.get(clean);
@@ -216,7 +215,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
     if (response.headers.get("X-Audio-Format") !== "pcm_s16le; rate=24000; channels=1") throw new Error("Format audio inattendu.");
     if (!response.body) throw new Error("Flux audio indisponible.");
     const reader = response.body.getReader();
-    const pauseFilter = value => value;
+    const pauseFilter = createMarcPauseFilter();
     const ended = new Promise((resolve, reject) => {
       let readerDone = false;
       let playbackStarted = false;
