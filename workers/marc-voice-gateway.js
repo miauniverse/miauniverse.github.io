@@ -2,14 +2,15 @@
  * Server-side relay for Marc's VPS voice.
  *
  * Deployment requirements (fail closed if any are missing):
- * - MARC_VOICE: Cloudflare service binding to marc-voix-prive-test
- * - MARC_VOICE_PREVIEW_KEY: secret equal to the private worker's PREVIEW_KEY
+ * - SOPRO_PRODUCTION: dedicated VPC service binding
+ * - ORIGINAL_ED25519: server-only PKCS8 signing key
  * - FIREBASE_WEB_API_KEY: Firebase Web API key for the configured auth project
  * - MARC_RATE_LIMIT: per-user Cloudflare rate-limit binding
  *
  * This file is source for a protected Worker route. It is not deployed by GitHub Pages.
  */
 const SITE = "https://miauniverse.github.io";
+const ALLOWED_SITE_ORIGINS = new Set([SITE, "https://interstelliarc.com"]);
 const NO_STORE = {
   "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
@@ -20,8 +21,8 @@ const AUDIO_FORMAT = "pcm_s16le; rate=24000; channels=1";
 function responseHeaders(origin) {
   const headers = new Headers(NO_STORE);
   headers.set("Vary", "Origin");
-  if (origin === SITE) {
-    headers.set("Access-Control-Allow-Origin", SITE);
+  if (ALLOWED_SITE_ORIGINS.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type");
     headers.set("Access-Control-Expose-Headers", "X-Audio-Format");
@@ -56,20 +57,32 @@ async function verifiedFirebaseUser(request, apiKey) {
   return { uid: String(user.localId) };
 }
 
+async function callOrigin(req,env,path,rawBody){
+ const method=path==='/health'?'GET':'POST';
+ const stamp=String(Math.floor(Date.now()/1000));
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',rawBody));
+ const hex=Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('');
+ const key=await crypto.subtle.importKey('pkcs8',Uint8Array.from(atob(env.ORIGINAL_ED25519),c=>c.charCodeAt(0)),{name:'Ed25519'},false,['sign']);
+ const canonical=[method,path,stamp,hex].join('\n');
+ const signature=new Uint8Array(await crypto.subtle.sign('Ed25519',key,new TextEncoder().encode(canonical)));
+ const headers={'X-Marc-Stamp':stamp,'X-Marc-Signature':btoa(String.fromCharCode(...signature))};
+ if(method==='POST')headers['Content-Type']='application/json';
+ return env.SOPRO_PRODUCTION.fetch('http://sopro.internal'+path,{method,redirect:'manual',signal:req.signal,headers,body:method==='POST'?rawBody:undefined});
+}
 async function handle(request, env) {
   const origin = request.headers.get("Origin") || "";
   const headers = responseHeaders(origin);
   const path = new URL(request.url).pathname;
 
   if (request.method === "OPTIONS") {
-    if (origin !== SITE) return new Response(null, { status: 403, headers });
+    if (!ALLOWED_SITE_ORIGINS.has(origin)) return new Response(null, { status: 403, headers });
     return new Response(null, { status: 204, headers });
   }
-  if (origin && origin !== SITE) return jsonError(403, "origin_not_allowed", headers);
+  if (origin && !ALLOWED_SITE_ORIGINS.has(origin)) return jsonError(403, "origin_not_allowed", headers);
   if (path !== "/marc-voice" || request.method !== "POST") {
     return jsonError(404, "not_found", headers);
   }
-  if (!env.MARC_VOICE || !env.MARC_VOICE_PREVIEW_KEY ||
+  if (!env.SOPRO_PRODUCTION || !env.ORIGINAL_ED25519 ||
       !env.FIREBASE_WEB_API_KEY || !env.MARC_RATE_LIMIT) {
     return jsonError(503, "voice_service_not_configured", headers);
   }
@@ -79,7 +92,21 @@ async function handle(request, env) {
 
   let body;
   try {
-    const raw = await request.text();
+    const reader = request.body?.getReader();
+    if (!reader) return jsonError(400, "invalid_json", headers);
+    const bytes = new Uint8Array(2048);
+    let length = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value.length > bytes.length - length) {
+        void reader.cancel().catch(() => {});
+        return jsonError(413, "request_too_large", headers);
+      }
+      bytes.set(value, length);
+      length += value.length;
+    }
+    const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0,length));
     if (raw.length > 2048) return jsonError(413, "request_too_large", headers);
     body = JSON.parse(raw);
   } catch {
@@ -107,21 +134,12 @@ async function handle(request, env) {
 
   let upstream;
   try {
-    upstream = await env.MARC_VOICE.fetch(
-      new Request("https://marc-voix-prive-test/voice", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Marc-Preview": env.MARC_VOICE_PREVIEW_KEY
-        },
-        body: JSON.stringify({ text }),
-        signal: request.signal
-      })
-    );
+    const raw = new TextEncoder().encode(JSON.stringify({ text }));
+    upstream = await callOrigin(request, env, "/speech", raw);
   } catch {
     return jsonError(502, "voice_upstream_unavailable", headers);
   }
-  if (!upstream.ok || !upstream.body) {
+  if (!upstream.ok || !upstream.body || upstream.headers.get("X-Audio-Format") !== AUDIO_FORMAT) {
     return jsonError(upstream.status === 429 ? 429 : 502,
       upstream.status === 429 ? "voice_busy" : "voice_upstream_unavailable",
       headers);

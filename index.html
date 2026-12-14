@@ -1864,7 +1864,7 @@ const MiaAudioContext = globalThis.AudioContext || globalThis.webkitAudioContext
 const canUseLocalVoice = !nativeVoice && Boolean(MiaAudioContext && globalThis.Worker && globalThis.WebAssembly);
 let localVoiceWorker;
 let localVoiceReady = false;
-const marcVoiceMode = new URLSearchParams(location.search).get("voix-test") || "tom";
+const marcVoiceMode = new URLSearchParams(location.search).get("voix-test") || "sopro";
 const piperTestMode = marcVoiceMode === "tom" || marcVoiceMode === "gilles";
 const voiceTestActive = piperTestMode && new URLSearchParams(location.search).has("voix-test");
 const piperTestName = marcVoiceMode === "gilles" ? "Gilles" : "Tom";
@@ -4934,7 +4934,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 }
 </style>
 <script type="module">
-import "./marc-voice-client.js?v=20261212-marc-retour-lecteur-v1";
+import "./marc-voice-client.js?v=20261214-sopro-vps-v1";
 </script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
