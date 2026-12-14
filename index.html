@@ -8,6 +8,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev" crossorigin>
+<link rel="modulepreload" href="./marc-voice-client.js?v=20261214-premiere-voix-v1">
 
 <title>Interstelliarc</title>
 
@@ -1977,9 +1979,10 @@ function getMiaVoiceWorker() {
 }
 const prewarmedMarcWorkers = new WeakSet();
 function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
-    if (!browserDialogue || miaResponseLanguage !== "fr" || (!piperTestMode && !globalThis.miaFirebaseIdToken) ||
+    if (!browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
-    if (early && (document.hidden || marcLanguageChoice === "en" || navigator.connection?.saveData ||
+    if (cachedOnly && !piperTestMode && !globalThis.miaFirebaseIdToken) return;
+    if (early && (document.hidden ||
         (marcLanguageChoice !== "fr" && !/^fr(?:-|$)/i.test(navigator.language || "")))) return;
     try {
         const worker = getMiaVoiceWorker();
@@ -3034,8 +3037,15 @@ function startListening() {
         clearTimeout(pauseTimer);
         // Un résultat provisoire garde le délai long et n’est jamais envoyé tout seul.
         const confirmed = browserDialogue && !voiceChoice && hasCompleteTranscript();
+        // A final transcript and a speech-end event can arrive in either order.
+        // Leave a short window for resumed speech before submitting the confirmed turn.
+        if (stopping) return;
+        if (confirmed && speechEnded) {
+            pauseTimer = setTimeout(() => finishRecognition(true), 220);
+            return;
+        }
         const delay = confirmed ? 1400 : SILENCE_DELAY;
-        if (!stopping) pauseTimer = setTimeout(() => {
+        pauseTimer = setTimeout(() => {
             if (transcript.trim()) requestRecognitionStop();
         }, delay);
     }
@@ -3062,6 +3072,7 @@ function startListening() {
 
         speechEnded = false;
         clearTimeout(pauseTimer);
+        prepareMarcVoice({early:true});
 
         lastHeard = performance.now();
     };
@@ -3897,7 +3908,7 @@ if(initialDeck && Object.hasOwn(deckPages,initialDeck))window.location.replace(i
     const previous='marc-essai44-compact-20261209';
     const current='marc-voix-bouche-20261210', oldRig='marc-voix-rig-20261210';
     const variant=choice==='tripo'?'marc-tripo-apercu':choice==='47'?'marc-realiste-essai47':choice==='original'?'marc-essai44-original-20261209':choice==='44'?previous:choice==='rig-original'?oldRig:current;
-    const fetchAvatar=name=>fetch(new URL('./'+name+'.glb',location.href),{cache:'no-store'});
+    const fetchAvatar=name=>fetch(new URL('./'+name+'.glb',location.href));
     let response;
     if(variant===current||variant===oldRig){
       response=await fetchAvatar(variant).catch(()=>null);
