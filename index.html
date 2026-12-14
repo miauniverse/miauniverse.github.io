@@ -9,8 +9,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev" crossorigin>
-<link rel="modulepreload" href="./marc-voice-client.js?v=20261214-premiere-voix-v1">
-
 <title>Interstelliarc</title>
 
 <style>
@@ -2808,6 +2806,11 @@ function speak(content) {
         void playBrowserFrench();
         return;
     }
+    if (browserDialogue) {
+        utterance.miaRemote = false;
+        void playPreferredMiaVoice(utterance, playBrowserFrench);
+        return;
+    }
     const playConnectedMarcVoice = () => {
         const remoteVoice = globalThis.miaMarcVoice;
         remoteVoiceGenerated = false;
@@ -5020,9 +5023,6 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
   body>footer.site-legal-footer a{color:#c6e4ff!important;text-decoration:underline!important}
 }
 </style>
-<script type="module">
-import "./marc-voice-client.js?v=20261214-premiere-voix-v1";
-</script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
 .site-header .brand>.portrait-mark{display:block!important;box-shadow:none!important;border:0!important;border-radius:6px!important;background:none!important;flex:0 0 29px!important;width:29px!important;height:29px!important;margin-right:8px!important}
