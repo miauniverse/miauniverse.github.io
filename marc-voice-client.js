@@ -133,7 +133,7 @@ export function unlockMarcVoice() {
   } catch { return Promise.resolve(false); }
 }
 
-export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal, style, playbackRate = 1 } = {}) {
+export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signal, style, playbackRate = 1, claim = () => true } = {}) {
   if (activeSession) { const previous = activeSession; activeSession = null; stopSession(previous); }
   const token = globalThis.miaFirebaseIdToken;
   if (typeof token !== "string" || !token) throw new Error("Compte confirmé requis pour la voix de Marc.");
@@ -159,6 +159,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
   else signal?.addEventListener("abort", forwardAbort, { once: true });
   const startLevelMeter = () => { if (!session.levelRaf) session.levelRaf = requestAnimationFrame(() => sampleVoiceLevel(session)); };
   const playBuffer = buffer => new Promise((resolve, reject) => {
+    if (!claim()) throw new Error('Une autre voix lit déjà cette phrase.');
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.playbackRate.value = rate;
@@ -227,6 +228,7 @@ export async function speakMarcVoice(text, { onstart, onlevel, onbuffered, signa
       let scheduledBytes = 0;
       const maybeFinish = () => { if (readerDone && playbackStarted && session.sources.size === 0) resolve(); };
       const enqueue = bytes => {
+        if (!session.started && !claim()) throw new Error('Une autre voix lit déjà cette phrase.');
         const buffer = pcmToBuffer(context, bytes);
         const source = context.createBufferSource();
         source.buffer = buffer;
@@ -320,4 +322,4 @@ function sampleVoiceLevel(session, now = performance.now()) {
   session.levelRaf = requestAnimationFrame(() => sampleVoiceLevel(session));
 }
 
-globalThis.miaMarcVoice = { speak: speakMarcVoice, prefetch: prefetchMarcVoice, stop: stopMarcVoice, unlock: unlockMarcVoice };
+globalThis.miaMarcVoice = { speak: speakMarcVoice, prefetch: prefetchMarcVoice, stop: stopMarcVoice, unlock: unlockMarcVoice, audioContext: getAudioContext };

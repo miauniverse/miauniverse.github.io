@@ -1822,19 +1822,29 @@ function cleanMarcVoiceSegment(content) {
         .replace(/[*#`]/g, "")
         .trim();
 }
+function relayMemberVoice() {
+    return browserDialogue && marcVoiceMode === "sopro" && miaResponseLanguage === "fr" &&
+        Boolean(globalThis.miaFirebaseIdToken && globalThis.miaMarcVoice?.audioContext);
+}
+function relayFirstSentence(text) {
+    const end = /[.!?…](?:[»”"])?(?=\s|$)/.exec(text);
+    const cut = end ? end.index + end[0].length : text.length;
+    const [first, rest] = splitMarcVoiceSegment(text.slice(0, cut), 280);
+    return [first, (rest + " " + text.slice(cut)).trim()];
+}
 function playStream() {
     if (legacyVoiceBlocked) { streamQueue = []; return; }
     if (currentUtterance) { if (byId("voice").checked && !voiceInterrupted) prefetchNextVoice(); return; }
     if (!streamQueue.length || !byId("voice").checked || voiceInterrupted) return;
     const limit = browserDialogue ? 280 : 1150;
     let pendingText = streamQueue.shift() || "";
-    while (streamQueue.length) {
+    while (!relayMemberVoice() && streamQueue.length) {
         const candidate = pendingText + " " + streamQueue[0];
         if (cleanMarcVoiceSegment(candidate).length > limit) break;
         pendingText = candidate;
         streamQueue.shift();
     }
-    const [queued, rest] = splitMarcVoiceSegment(pendingText, limit);
+    const [queued, rest] = relayMemberVoice() ? relayFirstSentence(pendingText) : splitMarcVoiceSegment(pendingText, limit);
     if (rest) streamQueue.unshift(rest);
     speak(queued);
 }
@@ -1849,7 +1859,7 @@ function nextVoiceSegmentText() {
     return cleanMarcVoiceSegment(splitMarcVoiceSegment(pendingText, limit)[0]);
 }
 function prefetchNextVoice() {
-    if (!browserDialogue || !remoteVoiceGenerated || !streamQueue.length) return;
+    if (relayMemberVoice() || !browserDialogue || !remoteVoiceGenerated || !streamQueue.length) return;
     const text = nextVoiceSegmentText();
     if (!text || text === remotePrefetchText) return;
     remoteVoiceGenerated = false;
@@ -1877,7 +1887,8 @@ let localVoiceId = 0;
 function enableMiaVoice() {
     if (!canUseLocalVoice || !byId("voice").checked) return;
     try {
-        if (!voiceContext || voiceContext.state === "closed") voiceContext = new MiaAudioContext();
+        if (relayMemberVoice()) voiceContext = globalThis.miaMarcVoice.audioContext();
+        else if (!voiceContext || voiceContext.state === "closed") voiceContext = new MiaAudioContext();
         if (voiceContext.state !== "running") void voiceContext.resume().catch(() => {});
         return voiceContext;
     } catch { localVoiceRetryAfter = Date.now() + 20000; }
@@ -1898,6 +1909,7 @@ function handleMiaVoiceFailure(utterance, fallback) {
     status("Voix " + piperTestName + " indisponible. Aucune voix de secours n’est utilisée pendant cet essai.");
 }
 async function playPreferredMiaVoice(utterance, fallback) {
+    if (utterance.relayWinner === "remote" || currentUtterance !== utterance) return;
     if (Date.now() < localVoiceRetryAfter) { handleMiaVoiceFailure(utterance, fallback); return; }
     const context = enableMiaVoice();
     if (!context) { handleMiaVoiceFailure(utterance, fallback); return; }
@@ -1917,7 +1929,7 @@ async function playPreferredMiaVoice(utterance, fallback) {
             changed();
         });
     }
-    if (currentUtterance !== utterance) return;
+    if (currentUtterance !== utterance || utterance.relayWinner === "remote") return;
     if (context.state !== "running") { handleMiaVoiceFailure(utterance, fallback); return; }
     playLocalMiaVoice(utterance, fallback);
 }
@@ -1935,6 +1947,7 @@ function stopLocalMiaVoice() {
 }
 function playMiaBuffer(utterance, buffer, offset = 0) {
     if (browserDialogue && voiceContext?.state !== "running") throw Error("Lecture audio bloquée");
+    if (utterance.claimRelay && !utterance.claimRelay("piper")) return;
     voiceMeter = voiceContext.createAnalyser();
     sampleBuffer = new Uint8Array(voiceMeter.fftSize);
     const source = voiceContext.createBufferSource();
@@ -2451,6 +2464,7 @@ if (browserDialogue) {
     });
 } else marcLanguageControl.hidden = true;
 let miaForceBrowserVoice = false;
+let relayMarcPending = null;
 const miaUnavailableVoiceUris = new Set();
 function isMarcMasculineBrowserVoice(voice) {
     if (!voice) return false;
@@ -2576,7 +2590,7 @@ function speak(content) {
         animateAvatar3D();
         animateLips(utterance);
 
-        status(browserDialogue && utterance.miaFallback ? "Marc 2.0 te parle avec la voix de secours…" : "Marc 2.0 te parle…");
+        status(browserDialogue && (utterance.miaFallback || utterance.relayWinner === "piper") ? "Marc 2.0 te parle avec la voix de secours…" : "Marc 2.0 te parle…");
         startBargeRecognition(utterance);
     };
 
@@ -2724,6 +2738,53 @@ function speak(content) {
         utterance.rate = 0.96;
         speechSynthesis.speak(utterance);
     };
+    if (relayMemberVoice()) {
+        const remote = globalThis.miaMarcVoice;
+        const token = globalThis.miaFirebaseIdToken;
+        const remoteCtl = new AbortController();
+        const active = () => currentUtterance === utterance && token === globalThis.miaFirebaseIdToken;
+        let missed = 0;
+        const miss = () => {
+            if (active() && !utterance.relayWinner && ++missed === 2) {
+                recover("aucune piste audio prête");
+            }
+        };
+        utterance.claimRelay = (voice) => {
+            if (!active() || (utterance.relayWinner && utterance.relayWinner !== voice)) return false;
+            if (!utterance.relayWinner) {
+                utterance.relayWinner = voice;
+                utterance.miaRemote = voice === "remote";
+                if (utterance.miaReply) {
+                    utterance.miaReply.lockedVoice = null;
+                    utterance.miaReply.lockedBrowserVoice = null;
+                }
+                if (voice === "remote") stopLocalMiaVoice();
+                else remoteCtl.abort();
+            }
+            return true;
+        };
+        if (relayMarcPending) miss();
+        else {
+            const job = remote.speak(cleanText, {
+                signal: remoteCtl.signal, claim: () => !remoteCtl.signal.aborted && utterance.claimRelay("remote"),
+                onstart: () => utterance.onstart?.(), onlevel: level => { if (active()) speakingLevel = level; }
+            });
+            relayMarcPending = job;
+            job.then(() => {
+                if (active() && utterance.relayWinner === "remote") {
+                    utterance.miaIndex = utterance.text.length;
+                    utterance.onend?.();
+                }
+            }).catch(() => {
+                if (!active() || remoteCtl.signal.aborted) return;
+                if (utterance.relayWinner === "remote") {
+                    utterance.onend?.();
+                } else miss();
+            }).finally(() => { if (relayMarcPending === job) relayMarcPending = null; });
+        }
+        void playPreferredMiaVoice(utterance, miss);
+        return;
+    }
     const lockedVoice = utterance.miaReply?.lockedVoice;
     if (browserDialogue && (lockedVoice === "browser" ||
         (!lockedVoice && miaResponseLanguage === "fr" && piperTestMode && marcFrenchVoiceForTab))) {
@@ -3676,7 +3737,9 @@ function unlockVoiceOnInteraction(event) {
     if (!event.target?.closest?.("#mic, #send, #message, #voice")) return;
     globalThis.miaMarcVoice?.unlock?.();
 }
-document.addEventListener("pointerdown", unlockVoiceOnInteraction, true);
+document.addEventListener("pointerdown", event => { if (event.pointerType === "mouse") unlockVoiceOnInteraction(event); }, true);
+document.addEventListener("pointerup", event => { if (event.pointerType !== "mouse") unlockVoiceOnInteraction(event); }, true);
+document.addEventListener("click", event => { if (event.detail === 0) unlockVoiceOnInteraction(event); }, true);
 document.addEventListener("keydown", unlockVoiceOnInteraction, true);
 const marcMicArrivalKey = "interstelliarc.mic-at-opening";
 const marcMicArrivalBox = byId("marc-mic-arrival");
@@ -4947,7 +5010,7 @@ html.mia-web-first-view body:not(.mia-bubble):has(main.mia-home[data-mia-chat-re
 }
 </style>
 <script type="module">
-import "./marc-voice-client.js?v=20261214-sopro-vps-v1";
+import "./marc-voice-client.js?v=20261214-premiere-voix-v1";
 </script>
 <style id="marc-compact-account">
 .site-header .brand::before{content:none!important;display:none!important}
