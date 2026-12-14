@@ -80,8 +80,8 @@ function voiceRequest(text, token, signal) {
   });
 }
 
-export async function prefetchMarcVoice(text) {
-  if (!new URLSearchParams(location.search).has("voix-test")) return false;
+export async function prefetchMarcVoice(text, { handoff = false } = {}) {
+  if (!handoff && !new URLSearchParams(location.search).has("voix-test")) return false;
   const clean = String(text || "").trim();
   if (!clean || clean.length > 280 || prefetchedPcm.has(clean)) return false;
   if (prefetchJobs.has(clean)) return prefetchJobs.get(clean);
@@ -95,7 +95,7 @@ export async function prefetchMarcVoice(text) {
     if (!validAudioResponse(response) || !response.body) return false;
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (!bytes.length || (bytes.length & 1) || bytes.length > 1200000) return false;
-    const compact = createMarcPauseFilter()(bytes, true);
+    const compact = handoff ? bytes : createMarcPauseFilter()(bytes, true);
     if (!compact.length || (compact.length & 1)) return false;
     prefetchedPcm.set(clean, compact);
     while (prefetchedPcm.size > 2) prefetchedPcm.delete(prefetchedPcm.keys().next().value);
