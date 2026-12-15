@@ -1826,7 +1826,7 @@ function cleanMarcVoiceSegment(content) {
         .trim();
 }
 function relayMemberVoice() {
-    return browserDialogue && marcVoiceMode === "sopro" && miaResponseLanguage === "fr" &&
+    return browserDialogue && !secoursSeulSurLeWeb && marcVoiceMode === "sopro" && miaResponseLanguage === "fr" &&
         Boolean(globalThis.miaFirebaseIdToken && globalThis.miaMarcVoice?.audioContext);
 }
 function relayFirstSentence(text) {
@@ -1877,6 +1877,7 @@ const MiaAudioContext = globalThis.AudioContext || globalThis.webkitAudioContext
 const canUseLocalVoice = !nativeVoice && Boolean(MiaAudioContext && globalThis.Worker && globalThis.WebAssembly);
 let localVoiceWorker;
 let localVoiceReady = false;
+const secoursSeulSurLeWeb = true;
 const marcVoiceMode = new URLSearchParams(location.search).get("voix-test") || "sopro";
 const piperTestMode = marcVoiceMode === "tom" || marcVoiceMode === "gilles";
 const voiceTestActive = piperTestMode && new URLSearchParams(location.search).has("voix-test");
@@ -1980,7 +1981,7 @@ function getMiaVoiceWorker() {
 }
 const prewarmedMarcWorkers = new WeakSet();
 function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
-    if (!browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
+    if (secoursSeulSurLeWeb || !browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
     // En visiteur aussi, préparer la voix si le modèle est déjà en cache.
     if (early && (document.hidden ||
@@ -2501,7 +2502,7 @@ globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => {
     miaUnavailableVoiceUris.clear();
     miaFrenchVoice = null;
 });
-if (!browserDialogue) globalThis.speechSynthesis?.getVoices();
+if (!browserDialogue || secoursSeulSurLeWeb) globalThis.speechSynthesis?.getVoices();
 async function waitForMiaFrenchVoice(timeout = 1800) {
     if (!globalThis.speechSynthesis || !globalThis.SpeechSynthesisUtterance) return null;
     const current = chooseMiaFrenchVoice();
@@ -2594,7 +2595,7 @@ function speak(content) {
         animateAvatar3D();
         animateLips(utterance);
 
-        status(browserDialogue && (utterance.miaFallback || utterance.relayWinner === "piper") ? "Marc 2.0 te parle avec la voix de secours…" : "Marc 2.0 te parle…");
+        status(browserDialogue && !secoursSeulSurLeWeb && (utterance.miaFallback || utterance.relayWinner === "piper") ? "Marc 2.0 te parle avec la voix de secours…" : "Marc 2.0 te parle…");
         startBargeRecognition(utterance);
     };
 
@@ -2740,8 +2741,14 @@ function speak(content) {
         }, 500);
         utterance.pitch = 0.90;
         utterance.rate = 0.96;
-        speechSynthesis.speak(utterance);
+        try {speechSynthesis.speak(utterance);}
+        catch(error) {recover(error?.message || "synthèse");}
     };
+    if (browserDialogue && secoursSeulSurLeWeb) {
+        utterance.miaRemote = false;
+        void playBrowserFrench();
+        return;
+    }
     if (relayMemberVoice()) {
         const remote = globalThis.miaMarcVoice;
         const token = globalThis.miaFirebaseIdToken;
