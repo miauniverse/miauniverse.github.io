@@ -1982,7 +1982,7 @@ const prewarmedMarcWorkers = new WeakSet();
 function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
     if (!browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
-    if (cachedOnly && !piperTestMode && !globalThis.miaFirebaseIdToken) return;
+    // En visiteur aussi, préparer la voix si le modèle est déjà en cache.
     if (early && (document.hidden ||
         (marcLanguageChoice !== "fr" && !/^fr(?:-|$)/i.test(navigator.language || "")))) return;
     try {
