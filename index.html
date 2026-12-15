@@ -3043,11 +3043,11 @@ function startListening() {
         clearTimeout(pauseTimer);
         // Un résultat provisoire garde le délai long et n’est jamais envoyé tout seul.
         const confirmed = browserDialogue && !voiceChoice && hasCompleteTranscript();
-        // A final transcript and a speech-end event can arrive in either order.
-        // Leave a short window for resumed speech before submitting the confirmed turn.
+        // Dispatch only once both speech-end and a complete transcript are known.
+        // Either event may arrive first. Interim text keeps the existing safeguard.
         if (stopping) return;
         if (confirmed && speechEnded) {
-            pauseTimer = setTimeout(() => finishRecognition(true), 220);
+            finishRecognition(true);
             return;
         }
         const delay = confirmed ? 1400 : SILENCE_DELAY;
