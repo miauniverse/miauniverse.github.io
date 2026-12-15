@@ -165,13 +165,15 @@ self.onmessage=async ({data})=>{
  const send = turns => fetch(endpoint, {
    method: "POST",
    headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({messages:applyLanguage(turns), style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {}), ...(wantsMls && turns===messages ? {voice:"mls-stream-v1",language:"fr"} : {})}),
+   body: JSON.stringify({messages:applyLanguage(turns), style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {}), ...(wantsMls ? {voice:"mls-stream-v1",language:"fr"} : {})}),
    signal: AbortSignal.timeout(230000)
  });
+ let audioOffered = false;
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
    if (!response.body) throw Error("Flux de réponse indisponible.");
-   const audioNegotiated = depth===0&&wantsMls&&response.headers.get("X-Interstelliarc-Voice")==="mls-stream-v1";
-   if(audioNegotiated)notify("mls-offer");
+   const audioNegotiated = wantsMls&&response.headers.get("X-Interstelliarc-Voice")==="mls-stream-v1";
+   if(audioNegotiated&&!audioOffered){audioOffered=true;notify("mls-offer");}
+   if(!audioNegotiated&&audioOffered)notify("mls-failed");
    const reader = response.body.getReader();
    const decoder = new TextDecoder();
    let buffer = "";
@@ -212,7 +214,6 @@ self.onmessage=async ({data})=>{
      if (done) break;
    }
    if (buffer.trim()) consume(buffer);
-   if(audioNegotiated)notify("mls-end");
    const completed = answer.trim();
    const speechBody = completed.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
    const endingCheck = speechBody.replace(/[*_~]+$/g,"").trim();
@@ -243,6 +244,7 @@ self.onmessage=async ({data})=>{
  const result = contentType.includes("text/event-stream")
    ? {reply:await readStream(response)}
    : await response.json();
+ if(audioOffered)notify("mls-end");
  if(typeof result.reply!=="string"||!result.reply.trim())throw Error("Réponse vide.");
  notify("answer",{answer:result.reply.trim()});
  }catch(e){notify("error",{error:e.message||"Connexion impossible."});}
