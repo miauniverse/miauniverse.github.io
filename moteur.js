@@ -8,6 +8,7 @@ function detectLocale(){
  if(localeCached && Date.now()<localeExpires) return Promise.resolve(localeCached);
  if(localePending) return localePending;
  localePending=(async()=>{try {
+   lastTransport = Date.now();
    const r=await fetch(endpoint.replace(/\/chat$/,"/locale"),{method:"GET",cache:"no-store",signal:AbortSignal.timeout(3500)});
    if(!r.ok)return "en";
    const l=(await r.json()).language;
@@ -16,7 +17,18 @@ function detectLocale(){
  } catch{return "en";}})().finally(()=>{localePending=null;});
  return localePending;
 }
+let lastTransport = 0;
+const WARM_AFTER = 30_000;
+function prepareTransport() {
+ if (processing || localePending || (lastTransport && Date.now()-lastTransport<WARM_AFTER)) return;
+ if (!localeCached || Date.now() >= localeExpires) { void detectLocale(); return; }
+ lastTransport = Date.now();
+ void fetch(endpoint.replace(/\/chat$/, "/locale"), {
+   method: "GET", cache: "no-store", signal: AbortSignal.timeout(4000)
+ }).then(r => r.arrayBuffer()).catch(()=>{});
+}
 self.onmessage=async ({data})=>{
+ if(data.type==="prepare-transport"){prepareTransport();return;}
  if(data.type==="init"){notify("ready",{device:"cloud"});void detectLocale();return;}
  if(data.type!=="question"||processing)return;
  processing=true;
@@ -228,5 +240,5 @@ self.onmessage=async ({data})=>{
  if(typeof result.reply!=="string"||!result.reply.trim())throw Error("Réponse vide.");
  notify("answer",{answer:result.reply.trim()});
  }catch(e){notify("error",{error:e.message||"Connexion impossible."});}
- finally{processing=false;}
+ finally{processing=false;lastTransport=Date.now();}
 };

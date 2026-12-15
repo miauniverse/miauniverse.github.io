@@ -1226,7 +1226,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261212-language-choice-v2", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261215-connexion-v1", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -3758,6 +3758,20 @@ document.addEventListener("pointerdown", event => { if (event.pointerType === "m
 document.addEventListener("pointerup", event => { if (event.pointerType !== "mouse") unlockVoiceOnInteraction(event); }, true);
 document.addEventListener("click", event => { if (event.detail === 0) unlockVoiceOnInteraction(event); }, true);
 document.addEventListener("keydown", unlockVoiceOnInteraction, true);
+// Extrait d'intégration privé : brancher après createEngine dans le prochain aperçu.
+// Aucun micro déclenché, aucune question ou identifiant envoyé par le geste.
+function reprendreConnexionMarc(event) {
+    if (!browserDialogue || !event.isTrusted ||
+        !event.target?.closest?.("#message, #mic")) return;
+    if (busy || document.hidden || navigator.onLine === false) return;
+    try {
+        createEngine();
+        engine.postMessage({type:"prepare-transport"});
+    } catch { /* La question continue de fonctionner normalement. */ }
+}
+document.addEventListener("pointerdown", reprendreConnexionMarc, true);
+document.addEventListener("focusin", reprendreConnexionMarc, true);
+
 const marcMicArrivalKey = "interstelliarc.mic-at-opening";
 const marcMicArrivalBox = byId("marc-mic-arrival");
 let marcAutoMicSession = false;
