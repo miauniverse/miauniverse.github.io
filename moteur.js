@@ -161,14 +161,17 @@ self.onmessage=async ({data})=>{
    const content = Array.isArray(turn.content) ? turn.content.map(part => part.type === "text" ? {...part,text:part.text+languageText} : part) : turn.content+languageText;
    return {...turn,content};
  });
+ const wantsMls = data.serverMls === true && responseLanguage === "fr" && !imageDataUrl;
  const send = turns => fetch(endpoint, {
    method: "POST",
    headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({messages:applyLanguage(turns), style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {})}),
+   body: JSON.stringify({messages:applyLanguage(turns), style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {}), ...(wantsMls && turns===messages ? {voice:"mls-stream-v1",language:"fr"} : {})}),
    signal: AbortSignal.timeout(230000)
  });
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
    if (!response.body) throw Error("Flux de réponse indisponible.");
+   const audioNegotiated = depth===0&&wantsMls&&response.headers.get("X-Interstelliarc-Voice")==="mls-stream-v1";
+   if(audioNegotiated)notify("mls-offer");
    const reader = response.body.getReader();
    const decoder = new TextDecoder();
    let buffer = "";
@@ -183,6 +186,8 @@ self.onmessage=async ({data})=>{
      let item;
      try { item = JSON.parse(data); } catch { return; }
      if (item.error) throw Error(String(item.error));
+     if(audioNegotiated && typeof item.audio==="string" && item.audio.length<=5500)notify("mls-frame",{audio:item.audio});
+     if(audioNegotiated && item.audio_error===true)notify("mls-failed");
      if (typeof item.response === "string" && item.response) {
        answer += item.response;
        notify("partial", {text:answer});
@@ -207,6 +212,7 @@ self.onmessage=async ({data})=>{
      if (done) break;
    }
    if (buffer.trim()) consume(buffer);
+   if(audioNegotiated)notify("mls-end");
    const completed = answer.trim();
    const speechBody = completed.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
    const endingCheck = speechBody.replace(/[*_~]+$/g,"").trim();

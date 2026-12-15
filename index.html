@@ -1226,13 +1226,17 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261215-connexion-v1", {type:"module"});
+    engine = new Worker("./moteur.js?v=marc20-20261215-mls-android-v1", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
         if(engine!==startedEngine)return;
         if (data.type === "locale") { miaResponseLanguage = data.language === "fr" ? "fr" : "en"; miaFrenchVoice = null; return; }
         if (data.type === "status") { status(data.message); return; }
+        if (["mls-offer","mls-frame","mls-failed","mls-end"].includes(data.type)) {
+            handleIncomingMls(data);
+            return;
+        }
         if (data.type === "partial" && pending) {
             const log=byId("conversation"), suivre=marcSuivreLesMessages(log);
             const spokenText = data.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trimStart();
@@ -1262,6 +1266,11 @@ function createEngine() {
                 preview.lastChild.textContent = data.text;
             }
             marcFinMessages(log,suivre);
+            if (liveMlsAttempt) {
+                liveMlsAttempt.answerText(spokenText);
+                if (liveMlsAttempt.route === "server") { spoken = spokenText; return; }
+                if (liveMlsAttempt.route === "pending") return;
+            }
             const rest = spokenText.slice(spoken.length);
             const cut = firstMiaVoiceCut(rest, true);
             if (cut && byId("voice").checked && !voiceInterrupted) {
@@ -1466,6 +1475,8 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
             imageDataUrl,
             mode,
             language: marcLanguageChoice,
+            serverMls: mode === "chat" && usingAndroidVoice() && Boolean(openLiveMls) && browserDialogue &&
+                !legacyVoiceBlocked && byId("voice").checked && voiceContext?.state === "running",
 
             messages: [
 
@@ -2049,6 +2060,8 @@ let voiceDrainScheduled = false;
 const voiceCatalog = [];
 const voiceBacklog = [];
 const browserDialogue = !/Mia(?:AndroidApp|NativeVoice|LiveVoice)\//.test(navigator.userAgent);
+const desktopVoiceListening = browserDialogue && !/(Android|iPhone|iPad|iPod|Mobile)/i.test(navigator.userAgent);
+const DESKTOP_QUESTION_PAUSE = 1900;
 // Sur le site public, aucune voix secondaire n’est autorisée.
 let legacyVoiceBlocked = false;
 if (!legacyVoiceBlocked) {
@@ -2212,9 +2225,9 @@ function offerVoiceChoice() {
         status("Transcription à confirmer dans les messages. Marc 2.0 reprend sa réponse.");
         return;
     }
-    // Après la fin de la parole, traiter automatiquement la question entendue,
-    // puis reprendre la réponse interrompue avec son audio et ses segments restants.
-    status("Marc 2.0 a terminé l’écoute. Il répond, puis reprend la conversation.");
+    // Sur PC, une nouvelle question remplace la réponse interrompue.
+    status(desktopVoiceListening ? "Question reçue. Marc 2.0 répond…" :
+        "Marc 2.0 a terminé l’écoute. Il répond, puis reprend la conversation.");
     selectVoiceChoice("switch");
 }
 
@@ -2254,8 +2267,8 @@ function selectVoiceChoice(action) {
     const nextEntry = held.entry;
     if (next && nextEntry && nextEntry.state !== "Abandonnée") nextEntry.text = next;
     if (action === "switch") {
-        held.original.state = "En attente";
-        voiceBacklog.unshift({entry: held.original, hold: held});
+        held.original.state = desktopVoiceListening ? "En pause" : "En attente";
+        if (!desktopVoiceListening) voiceBacklog.unshift({entry: held.original, hold: held});
         spokenReply = null;
         resumedAudio = null;
         nextEntry.state = "Réponse en cours";
@@ -2313,6 +2326,7 @@ function startBargeRecognition(utterance) {
     function settleSoon(ms = 1000) {
         clearTimeout(state.pause);
         if (!voiceChoice || state.stopping) return;
+        if (desktopVoiceListening) ms = Math.max(ms, DESKTOP_QUESTION_PAUSE);
         state.pause = setTimeout(() => {
             if (browserBarge !== state || state.stopping) return;
             state.stopping = true;
@@ -2374,10 +2388,11 @@ function startBargeRecognition(utterance) {
         const ownKeys = new Set(state.own.split(/\s+/).map(bargeWord));
         const filler = new Set(["mia","les","des","une","du","dans","avec","pour","est","sont","mon","ton","son","ses","mes","tes","ces","sur","par","elle","ils","qui","que","quel","quelle","aux","nous","vous","cest","pas"]);
         const novel = new Set(keys.filter(word => word.length >= 3 && !ownKeys.has(word) && !filler.has(word)));
-        const addressed = keys[0] === "mia";
+        const addressed = keys[0] === "mia" || (desktopVoiceListening && keys[0] === "marc");
         const sharedInterim = state.last && (phrase === state.last ||
             phrase.startsWith(state.last + " ") || state.last.startsWith(phrase + " "));
-        const stop = /^(mia )?(stop|silence|tais toi|arrete|arrete de parler|attends)$/.test(phrase);
+        const stop = /^(mia )?(stop|silence|tais toi|arrete|arrete de parler|attends)$/.test(
+            desktopVoiceListening ? phrase.replace(/^marc /, "mia ") : phrase);
         const credibleInterim = !final && (novel.size >= 2 ||
             (addressed && novel.size >= 1) || (novel.size >= 1 && sharedInterim));
         if (!voiceChoice && stop && (final || (credibleInterim && sharedInterim))) {
@@ -2397,9 +2412,12 @@ function startBargeRecognition(utterance) {
             const credibleFinal = final && (sufficientlyDistinct || explicitlyDirected || shortQuestion || singleClearWord);
             const credibleInterim = !final && (explicitlyDirected ||
                 (singleClearWord && sharedInterim) || (sufficientlyDistinct && (sharedInterim || novel.size >= 3)));
-            // Un bruit ou des mots provisoires isolés ne suffisent pas à couper Mia.
+            // Sur PC, ne jamais couper sur un seul mot provisoire non adressé.
+            const acceptedInterim = desktopVoiceListening ? !final && (
+                (explicitlyDirected && sharedInterim) ||
+                (sufficientlyDistinct && (sharedInterim || novel.size >= 3))) : credibleInterim;
             state.last = phrase;
-            if (!credibleFinal && !credibleInterim) return;
+            if (!credibleFinal && !acceptedInterim) return;
 
             const buffer = localVoiceSource?.buffer;
             const offset = buffer && voiceContext ?
@@ -2432,6 +2450,11 @@ function markMiaVoiceEnded(utterance) {
     webListenHoldUntil = lastSpokenAt + Math.min(380,Math.max(100,Math.ceil(measured*1000)+55));
 }
 function silenceMia(keepBarge = false) {
+    if (liveMlsAttempt) {
+        const previous = liveMlsAttempt;
+        liveMlsAttempt = null;
+        previous.stop();
+    }
     if (browserDialogue && currentUtterance && byId("avatar").classList.contains("speaking")) markMiaVoiceEnded(currentUtterance);
     if (!keepBarge) closeBargeRecognition();
  clearInterval(miaSpeechWatchdog); clearTimeout(miaSpeechTimer); miaSpeechRetry = 0;
@@ -2577,6 +2600,7 @@ function speak(content) {
 
     utterance.onstart = () => {
         if (currentUtterance !== utterance) return;
+        if (androidWebVoice && secoursSeulSurLeWeb && utterance.miaFallback) androidNativeVoiceProven=true;
         if (utterance.miaReply && !utterance.miaReply.lockedVoice) {
             utterance.miaReply.lockedVoice = utterance.miaRemote ? "remote" : utterance.miaFallback ? "browser" : "piper";
             utterance.miaReply.lockedBrowserVoice = utterance.miaFallback ? utterance.voice : null;
@@ -2978,6 +3002,57 @@ function handleVoiceCommand(text) {
     return false;
 }
 
+const androidWebVoice = /\bAndroid\b/i.test(navigator.userAgentData?.platform || navigator.userAgent || "");
+let androidNativeVoiceProven = false;
+let openLiveMls=null,liveMlsAttempt=null;
+function usingAndroidVoice() {
+    // Preserve a French browser voice that has already spoken successfully in this tab.
+    return androidWebVoice && (!androidNativeVoiceProven || !chooseMiaFrenchVoice());
+}
+if (androidWebVoice) {
+    void import("./browser-live-voice.mjs?v=20261215-android-v1").then(m=>{openLiveMls=m.liveVoiceSession;}).catch(()=>{});
+}
+function startMlsFallback(text) {
+    if (voiceInterrupted||!byId("voice").checked||spoken) return;
+    const cut=firstMiaVoiceCut(text,true);
+    if(!cut)return;
+    const segment=text.slice(0,cut);
+    spoken=segment;
+    streamQueue.push(segment.trim());
+    playStream();
+}
+function handleIncomingMls(data) {
+    if (data.type==="mls-frame") {liveMlsAttempt?.audio(data.audio);return;}
+    if (data.type==="mls-failed") {liveMlsAttempt?.audioError();return;}
+    if (data.type==="mls-end") {void liveMlsAttempt?.end();return;}
+    if (data.type!=="mls-offer"||liveMlsAttempt||!pending||!openLiveMls||!androidWebVoice||
+       !byId("voice").checked||voiceContext?.state!=="running"||currentUtterance) return;
+    let active;
+    const marker={text:"",miaIndex:0,miaReply:spokenReply,miaRemote:false};
+    active=openLiveMls({context:voiceContext,waitMs:chooseMiaFrenchVoice()?950:2300,
+        existingSpeech:startMlsFallback,stopExisting:()=>{},
+        onPlaybackStarted:(meter,ctx)=>{
+            if(liveMlsAttempt!==active||voiceInterrupted)return;
+            marker.miaAudioStarted=ctx.currentTime;
+            marker.text=spokenReply?.liveTranscript?.text||"";
+            currentUtterance=marker;
+            voiceMeter=meter;sampleBuffer=new Uint8Array(meter.fftSize);
+            byId("mia-voice-stop-compact").hidden=false;
+            byId("avatar").classList.add("speaking");
+            status("Marc 2.0 te répond.");
+            if(session)startBargeRecognition(marker);
+        },
+        onPlaybackDone:()=>{
+            if(liveMlsAttempt!==active||currentUtterance!==marker)return;
+            closeBargeRecognition();markMiaVoiceEnded(marker);currentUtterance=null;
+            voiceMeter=undefined;byId("mia-voice-stop-compact").hidden=true;
+            byId("avatar").classList.remove("speaking");resetLips();
+            if(!finishCatalogReply())scheduleListening();
+        }
+    });
+    liveMlsAttempt=active;
+}
+
 function startListening() {
 
     if (!session || busy || recognition || currentUtterance || streamQueue.length || !SpeechRecognition || (voiceChoice && !voiceChoice.ready) ||
@@ -3053,11 +3128,11 @@ function startListening() {
         // Dispatch only once both speech-end and a complete transcript are known.
         // Either event may arrive first. Interim text keeps the existing safeguard.
         if (stopping) return;
-        if (confirmed && speechEnded) {
+        if (!desktopVoiceListening && confirmed && speechEnded) {
             finishRecognition(true);
             return;
         }
-        const delay = confirmed ? 1400 : SILENCE_DELAY;
+        const delay = desktopVoiceListening ? DESKTOP_QUESTION_PAUSE : confirmed ? 1400 : SILENCE_DELAY;
         pauseTimer = setTimeout(() => {
             if (transcript.trim()) requestRecognitionStop();
         }, delay);
@@ -3464,6 +3539,10 @@ byId("composer").onsubmit = async event => {
 
         if (byId("voice").checked) {
 
+            if (liveMlsAttempt?.route === "server") {
+                void liveMlsAttempt.end();
+                return;
+            }
             const speechAnswer = answer.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
             if (!voiceInterrupted) { const rest = remainingMarcSpeech(speechAnswer, spoken); if(rest) streamQueue.push(rest); if (bargeResumeQueue.length) streamQueue.push(...bargeResumeQueue.splice(0)); playStream(); if (!currentUtterance && !finishCatalogReply()) scheduleListening(); } else if (!finishCatalogReply()) scheduleListening();
 
