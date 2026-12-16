@@ -717,6 +717,11 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
         </div>
 
+        <details id="marc-dialogue-pilot" hidden>
+          <summary>Essai conversation</summary>
+          <label><input id="marc-dialogue-optin" type="checkbox"> Activer l’écoute et les réponses en parallèle</label>
+          <p>Pour interrompre sur mobile, commence ta question par « Marc ». Les tâches continuent tant que l’onglet reste ouvert. Si deux réponses se croisent sur Android, la seconde reste écrite pendant que la première se termine.</p>
+        </details>
         <details id="mia-question-catalog" hidden><summary>Questions de cet échange</summary><ol id="mia-question-list"></ol></details>
 <div id="conversation"
              role="log"
@@ -1178,7 +1183,7 @@ function refresh() {
         if (pill && pill.textContent !== label) pill.textContent = label;
     }
 
-    byId("send").disabled = busy || listening;
+    byId("send").disabled = listening || (busy && !canKeepWorking());
     if (nativeVoice) showFiles(miaConnected);
 
     byId("reset").disabled = busy;
@@ -1470,7 +1475,8 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
 
     return new Promise((resolve, reject) => {
 
-        pending = { resolve, reject };
+        pending = { resolve, reject, mode, entry:spokenReply };
+        refresh();
         clearTimeout(responseTimer);
         responseTimer = setTimeout(() => { engine?.terminate(); engine = null; ready = false; loading = false; pending = null; reject(new Error("Délai dépassé. Réessaie.")); }, 240000);
 
@@ -1480,7 +1486,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
             imageDataUrl,
             mode,
             language: marcLanguageChoice,
-            serverTom: mode === "chat" && usingAndroidVoice() &&
+            serverTom: mode === "chat" && usingAndroidVoice() && (!dialoguePilot() || !backgroundAnswers.size) &&
                 browserDialogue && !legacyVoiceBlocked && byId("voice").checked && Boolean(MiaAudioContext),
 
             messages: [
@@ -2064,6 +2070,69 @@ let incomingCatalogEntry = null;
 let voiceDrainScheduled = false;
 const voiceCatalog = [];
 const voiceBacklog = [];
+const backgroundAnswers = new Set();
+const BACKGROUND_LIMIT = 1;
+const dialogueOption=byId("marc-dialogue-optin");
+function dialoguePilot(){return browserDialogue && dialogueOption.checked;}
+queueMicrotask(()=>{byId("marc-dialogue-pilot").hidden=!browserDialogue;});
+dialogueOption.addEventListener("change",()=>refresh());
+function canKeepWorking() {
+    return dialoguePilot() && pending?.mode === "chat" && Boolean(pending.entry && engine) &&
+        backgroundAnswers.size < BACKGROUND_LIMIT;
+}
+function interruptPendingReply(message) {
+    if (!pending) return;
+    const old = pending;
+    ++turnVersion;
+    pending = null;
+    clearTimeout(responseTimer);
+    engine?.terminate();
+    engine = null;
+    ready = loading = busy = false;
+    old.reject(new Error(message));
+    if (preview) { preview.lastChild.textContent = message; preview = null; }
+    silenceMia();
+}
+function keepForegroundAnswerInBackground() {
+    if(!canKeepWorking()) return false;
+    const old=pending, worker=engine, entry=old.entry;
+    updateMiaTranscript(entry);
+    const bubble=preview||addMessage("assistant","");
+    const info=document.createElement("details");
+    const title=document.createElement("summary");
+    title.textContent="En arrière-plan : "+entry.text.slice(0,100);
+    const result=document.createElement("p");
+    result.textContent="Marc poursuit cette réponse pendant que tu poses une autre question.";
+    const cancel=document.createElement("button");
+    cancel.type="button";cancel.textContent="Annuler cette réponse";
+    info.append(title,result,cancel);
+    bubble.replaceChildren(info);
+    const job={worker,timer:0,cancel:()=>finish("Annulée","Réponse annulée.")};
+    function finish(state,text){
+        if(!backgroundAnswers.delete(job))return;
+        clearTimeout(job.timer);worker.terminate();
+        entry.state=state;
+        title.textContent=(state==="Répondue"?"Prête : ":state+" : ")+entry.text.slice(0,100);
+        result.textContent=text;cancel.remove();renderVoiceCatalog();refresh();
+    }
+    cancel.onclick=job.cancel;
+    backgroundAnswers.add(job);
+    job.timer=setTimeout(()=>finish("À reprendre","Le délai est dépassé. La question est conservée."),240000);
+    worker.onmessage=({data})=>{
+        if(data.type==="partial"&&typeof data.text==="string")result.textContent=data.text;
+        if(data.type==="answer"&&typeof data.answer==="string")finish("Répondue",data.answer);
+        if(data.type==="error")finish("À reprendre","La réponse n’a pas abouti. La question est conservée.");
+        // Les événements audio de cette réponse ne sont jamais joués.
+    };
+    worker.onerror=()=>finish("À reprendre","Le traitement s’est arrêté. La question est conservée.");
+    ++turnVersion;
+    clearTimeout(responseTimer);
+    pending=null;engine=null;preview=null;ready=loading=busy=false;
+    entry.state="En arrière-plan";
+    old.reject(new Error("Réponse déplacée en arrière-plan."));
+    renderVoiceCatalog();
+    return true;
+}
 const browserDialogue = !/Mia(?:AndroidApp|NativeVoice|LiveVoice)\//.test(navigator.userAgent);
 const desktopVoiceListening = browserDialogue && !/(Android|iPhone|iPad|iPod|Mobile)/i.test(navigator.userAgent);
 const DESKTOP_QUESTION_PAUSE = 1900;
@@ -2191,6 +2260,7 @@ function finishCatalogReply() {
     return true;
 }
 function cancelVoiceSession() {
+    for (const job of [...backgroundAnswers]) job.cancel();
     closeBargeRecognition();
     spokenReply = resumedAudio = incomingCatalogEntry = voiceChoice = null;
     voiceCatalog.length = voiceBacklog.length = 0;
@@ -2272,13 +2342,21 @@ function selectVoiceChoice(action) {
     const nextEntry = held.entry;
     if (next && nextEntry && nextEntry.state !== "Abandonnée") nextEntry.text = next;
     if (action === "switch") {
-        held.original.state = desktopVoiceListening ? "En pause" : "En attente";
-        if (!desktopVoiceListening) voiceBacklog.unshift({entry: held.original, hold: held});
+        held.original.state = dialoguePilot() ? "Consultable" : desktopVoiceListening ? "En pause" : "En attente";
+        if(!dialoguePilot()&&!desktopVoiceListening)voiceBacklog.unshift({entry:held.original,hold:held});
+        if(dialoguePilot() && nextEntry && /^(et |aussi |attends[, ]+|au fait[, ]+|en plus[, ]+)/i.test(next)) nextEntry.previousQuestion=held.original.text;
+        // L’ancien résultat reste affiché ou se termine en arrière-plan, jamais en lecture automatique.
         spokenReply = null;
         resumedAudio = null;
         nextEntry.state = "Réponse en cours";
         renderVoiceCatalog();
-        if (busy) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
+        if(busy && !dialoguePilot()) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
+        if(busy && !keepForegroundAnswerInBackground()){
+            nextEntry.state="En attente";
+            voiceBacklog.push({entry:nextEntry});
+            renderVoiceCatalog();
+            return;
+        }
         submitCatalogQuestion(nextEntry);
         return;
     }
@@ -2317,7 +2395,7 @@ function handleSpokenChoice(text) {
 }
 
 function startBargeRecognition(utterance) {
-    if (tomOnlyFrenchReply() || !browserDialogue || !session || document.hidden || !SpeechRecognition ||
+    if ((tomOnlyFrenchReply()&&!dialoguePilot()) || !browserDialogue || !session || document.hidden || !SpeechRecognition ||
         !spokenReply || voiceChoice || browserBarge || recognition || webDraftNeedsConfirmation) return;
 
     let rec;
@@ -2331,7 +2409,8 @@ function startBargeRecognition(utterance) {
     function settleSoon(ms = 1000) {
         clearTimeout(state.pause);
         if (!voiceChoice || state.stopping) return;
-        if (desktopVoiceListening) ms = Math.max(ms, DESKTOP_QUESTION_PAUSE);
+        if (dialoguePilot()) ms = Math.max(ms, 2100);
+        else if(desktopVoiceListening) ms = Math.max(ms, DESKTOP_QUESTION_PAUSE);
         state.pause = setTimeout(() => {
             if (browserBarge !== state || state.stopping) return;
             state.stopping = true;
@@ -2365,6 +2444,8 @@ function startBargeRecognition(utterance) {
     rec.onresult = event => {
         if (browserBarge !== state || !session || (!voiceChoice && currentUtterance !== utterance)) return;
         const results = Array.from(event.results);
+        const liveVoiceText=spokenReply?.liveTranscript?.text;
+        if(typeof liveVoiceText==="string"&&liveVoiceText.length>state.own.length)state.own=liveVoiceText;
         const selected = results.map(row => ({
             text: unmixBargeEcho(row[0].transcript, state.own),
             final: row.isFinal
@@ -2393,11 +2474,11 @@ function startBargeRecognition(utterance) {
         const ownKeys = new Set(state.own.split(/\s+/).map(bargeWord));
         const filler = new Set(["mia","les","des","une","du","dans","avec","pour","est","sont","mon","ton","son","ses","mes","tes","ces","sur","par","elle","ils","qui","que","quel","quelle","aux","nous","vous","cest","pas"]);
         const novel = new Set(keys.filter(word => word.length >= 3 && !ownKeys.has(word) && !filler.has(word)));
-        const addressed = keys[0] === "mia" || (desktopVoiceListening && keys[0] === "marc");
+        const addressed = keys[0] === "mia" || keys[0] === "marc";
         const sharedInterim = state.last && (phrase === state.last ||
             phrase.startsWith(state.last + " ") || state.last.startsWith(phrase + " "));
-        const stop = /^(mia )?(stop|silence|tais toi|arrete|arrete de parler|attends)$/.test(
-            desktopVoiceListening ? phrase.replace(/^marc /, "mia ") : phrase);
+        const stop = (!tomOnlyFrenchReply() || addressed) &&
+            /^(mia )?(stop|silence|tais toi|arrete|arrete de parler|attends)$/.test(phrase.replace(/^marc /, "mia "));
         const credibleInterim = !final && (novel.size >= 2 ||
             (addressed && novel.size >= 1) || (novel.size >= 1 && sharedInterim));
         if (!voiceChoice && stop && (final || (credibleInterim && sharedInterim))) {
@@ -2414,13 +2495,15 @@ function startBargeRecognition(utterance) {
             const shortQuestion = novel.size >= 1 && /^(pourquoi|comment|quand|combien|lequel|laquelle)$/.test(phrase);
             const explicitlyDirected = addressed && novel.size >= 1;
             const singleClearWord = novel.size >= 1 && phrase.length >= 4;
-            const credibleFinal = final && (sufficientlyDistinct || explicitlyDirected || shortQuestion || singleClearWord);
+            const credibleFinal = final && (tomOnlyFrenchReply()
+                ? (explicitlyDirected || (sufficientlyDistinct&&novel.size>=3 && sharedInterim))
+                : (sufficientlyDistinct || explicitlyDirected || shortQuestion || singleClearWord));
             const credibleInterim = !final && (explicitlyDirected ||
                 (singleClearWord && sharedInterim) || (sufficientlyDistinct && (sharedInterim || novel.size >= 3)));
             // Sur PC, ne jamais couper sur un seul mot provisoire non adressé.
-            const acceptedInterim = desktopVoiceListening ? !final && (
+            const acceptedInterim = (desktopVoiceListening || tomOnlyFrenchReply()) ? !final && (
                 (explicitlyDirected && sharedInterim) ||
-                (sufficientlyDistinct && (sharedInterim || novel.size >= 3))) : credibleInterim;
+                (!tomOnlyFrenchReply() && sufficientlyDistinct && (sharedInterim || novel.size >= 3))) : credibleInterim;
             state.last = phrase;
             if (!credibleFinal && !acceptedInterim) return;
 
@@ -3114,6 +3197,7 @@ function playSavedAndroidReply(waiting) {
     byId("avatar").classList.add("speaking");
     showAndroidVoice("Voix de synthèse (Piper)");
     animateLips(marker);
+    if(session)startBargeRecognition(marker);
     return true;
 }
 function resumePendingAndroidAudio() {
@@ -3138,6 +3222,7 @@ function resumePendingAndroidAudio() {
             status("Marc 2.0 te répond.");
             showAndroidVoice("Voix de synthèse (Piper)");
             animateLips(marker);
+            if(session)startBargeRecognition(marker);
         },
         onPlaybackDone:()=>{
             if(liveMlsAttempt!==active||currentUtterance!==marker)return;
@@ -3229,11 +3314,8 @@ function startListening() {
         // Dispatch only once both speech-end and a complete transcript are known.
         // Either event may arrive first. Interim text keeps the existing safeguard.
         if (stopping) return;
-        if (!desktopVoiceListening && confirmed && speechEnded) {
-            finishRecognition(true);
-            return;
-        }
-        const delay = desktopVoiceListening ? DESKTOP_QUESTION_PAUSE : confirmed ? 1400 : SILENCE_DELAY;
+        if(!dialoguePilot()&&!desktopVoiceListening&&confirmed&&speechEnded){finishRecognition(true);return;}
+        const delay = dialoguePilot()?2100:desktopVoiceListening?DESKTOP_QUESTION_PAUSE:confirmed?1400:SILENCE_DELAY;
         pauseTimer = setTimeout(() => {
             if (transcript.trim()) requestRecognitionStop();
         }, delay);
@@ -3360,7 +3442,13 @@ function startListening() {
         status(details[event.error] || "Erreur du microphone : " + event.error);
     };
 
-    rec.onend = () => finishRecognition();
+    rec.onend = () => {
+        if(dialoguePilot() && !stopping && transcript.trim() && recognition===rec){
+            // Le service de dictée peut s'arrêter seul : garder l'ébauche sans la soumettre.
+            finalTranscript="";
+        }
+        finishRecognition();
+    };
 
     try {
 
@@ -3528,7 +3616,11 @@ byId("composer").onsubmit = async event => {
         return;
     }
     if (listening || voiceChoice) return;
-    if (busy) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
+    if(busy && !dialoguePilot()) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
+    if(busy && !keepForegroundAnswerInBackground()){
+        status("Marc traite déjà deux demandes. Termine ou annule la réponse en arrière-plan.");
+        return;
+    }
     webDraftNeedsConfirmation=false;
     if(browserDialogue)refresh();
     if (liveVoice && (!networkAllowed || !navigator.onLine)) {
@@ -3582,6 +3674,7 @@ byId("composer").onsubmit = async event => {
         const webDocument = selectedWebAttachment?.text || "";
         const prompt = [
             question,
+            catalogEntry?.previousQuestion ? "Question précédente, à utiliser seulement si la demande s’y rapporte : " + catalogEntry.previousQuestion.slice(0,2000) : "",
             documentText ? "Texte à analyser :\n" + documentText : "",
             webDocument ? "Document joint (" + selectedWebAttachment.name + ") :\n" + webDocument : ""
         ].filter(Boolean).join("\n\n");
