@@ -111,6 +111,7 @@ self.onmessage=async ({data})=>{
  const asksWeb = /\b(?:google|sur internet|sur le web|en ligne|actualit[eé]s?|derni[eè]res nouvelles|m[eé]t[eé]o|pr[eé]visions|temp[eé]rature actuelle)\b/i.test(question)
    || /^(?:(?:marc(?:\s+(?:2[.,]0|(?:2|deux)\s+point\s+z[ée]ro))?|s'il te plaît)[, ]+)?(?:(?:peux-tu|pourrais-tu|tu peux|est-ce que tu peux)\s+)?(?:fais une recherche|effectue une recherche|recherche sur (?:internet|le web)|cherche sur (?:internet|le web)|trouve des sources|consulte des sources|navigue sur le web)\b/i.test(question)
    || /\b(?:donne|envoie|trouve|fournis|cherche)(?:-moi)? (?:[\wÀ-ÿ'-]+ ){0,4}(?:liens?|adresses?|sites? officiels?)\b/i.test(question)
+   || (responseLanguage==="en" && /\b(?:search (?:online|the web|the internet)|look (?:it up online|it up on the web)|(?:find|show|give)(?: me)?(?: some| official| reliable)? (?:sources|links)(?= (?:to|for|about|on)\b|[.!?]?$)|latest news)\b/i.test(question))
    || asksHistoricalLookup || asksFamilyLookup;
  let webContext = "";
  const sources=[]; let sourceState="";
