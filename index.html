@@ -591,6 +591,11 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 .web-ai-attachment-note{margin:2px 0 7px;font-size:.78rem;color:#aaa5be}
 @media(max-width:760px){.web-ai-attachment-row button{padding:7px 9px}}
 </style>
+<style id="marc-private-history-style">
+#marc-private-history[hidden]{display:none!important}
+#marc-private-history{flex:0 0 auto;min-width:0;max-height:28svh;overflow:auto;overflow-wrap:anywhere;padding:3px 8px}
+#marc-private-history button{min-height:36px}
+</style>
 </head>
 
 <body id="orbit-interface" class="orbit-1512">
@@ -720,7 +725,15 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
         <details id="marc-dialogue-pilot" hidden>
           <summary>Essai conversation</summary>
           <label><input id="marc-dialogue-optin" type="checkbox"> Activer l’écoute et les réponses en parallèle</label>
-          <p>Pour interrompre sur mobile, commence ta question par « Marc ». Les tâches continuent tant que l’onglet reste ouvert. Si deux réponses se croisent sur Android, la seconde reste écrite pendant que la première se termine.</p>
+          <p>Pour interrompre sur mobile, commence ta question par « Marc ». Les tâches continuent tant que l’onglet reste ouvert. Si deux réponses se croisent sur Android, la seconde reste écrite pendant que la première se termine. Ensuite, dis ou écris « Reprends la première question » pour réécouter la réponse gardée.</p>
+        </details>
+        <details id="marc-private-history" hidden>
+          <summary>Historique privé</summary>
+          <label><input id="marc-private-history-optin" type="checkbox" disabled> Garder mes prochains échanges dans ce navigateur</label>
+          <p>Non synchronisé. Sur un appareil partagé, les personnes utilisant le même profil peuvent voir l’historique visiteur. Jusqu’à 40 échanges des 7 derniers jours.</p>
+          <button id="marc-private-history-export" type="button" disabled>Télécharger l’historique (.txt)</button>
+          <button id="marc-private-history-delete" type="button" disabled>Effacer l’historique enregistré</button>
+          <p id="marc-private-history-status" role="status"></p><ol id="marc-private-history-list"></ol>
         </details>
         <details id="mia-question-catalog" hidden><summary>Questions de cet échange</summary><ol id="mia-question-list"></ol></details>
 <div id="conversation"
@@ -1233,7 +1246,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur-tom-android.js?v=20261216-honor-2", {type:"module"});
+    engine = new Worker("./moteur-tom-android.js?v=20261216-sources-1", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1241,7 +1254,10 @@ function createEngine() {
         if (data.type === "locale") { miaResponseLanguage = data.language === "fr" ? "fr" : "en"; miaFrenchVoice = null; return; }
         if (data.type === "status") { status(data.message); return; }
         if (["mls-offer","mls-frame","mls-failed","mls-end"].includes(data.type)) {
-            if(tomOnlyFrenchReply() && data.model==="piper-tom-stream-v1") handleIncomingMls(data);
+            if(tomOnlyFrenchReply() && data.model==="piper-tom-stream-v1") {
+                rememberMarcResumeAudio(pending?.entry,data);
+                handleIncomingMls(data);
+            }
             return;
         }
         if (data.type === "partial" && pending) {
@@ -1353,6 +1369,7 @@ function createEngine() {
 
             lastReply = typeof data.answer === "string" ? data.answer : "";
             showFiles(true);
+            pending?.onSources?.(data.sources, data.sourceState);
             pending?.resolve(data.answer);
             pending = null;
 
@@ -1429,7 +1446,7 @@ function preloadModel() {
     }
 }
 
-function answerQuestion(question, imageDataUrl = "", mode = "chat") {
+function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = null) {
 
     createEngine();
 
@@ -1478,7 +1495,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
 
     return new Promise((resolve, reject) => {
 
-        pending = { resolve, reject, mode, entry:spokenReply };
+        pending = { resolve, reject, mode, entry:spokenReply, onSources };
         refresh();
         clearTimeout(responseTimer);
         responseTimer = setTimeout(() => { engine?.terminate(); engine = null; ready = false; loading = false; pending = null; reject(new Error("Délai dépassé. Réessaie.")); }, 240000);
@@ -1546,6 +1563,34 @@ function appendSafeLinks(parent, content) {
     parent.append(document.createTextNode(value.slice(cursor)));
 }
 
+function appendResearchSources(parent,items,state) {
+    if(!parent||!["available","none","unavailable"].includes(state))return;
+    const section=document.createElement("section"),title=document.createElement("div"),list=document.createElement("ol"),seen=new Set();
+    section.className="research-sources";
+    section.style.cssText="margin-top:12px;padding-top:8px;border-top:1px solid currentColor";
+    section.setAttribute("aria-label","Sources de la recherche");
+    title.textContent="Sources de la recherche";title.style.fontWeight="bold";section.append(title);
+    for(const entry of(Array.isArray(items)?items.slice(0,5):[])){
+        try {
+            if(typeof entry?.url!=="string"||entry.url.length>2000)continue;
+            const url=new URL(entry.url);
+            if(url.protocol!=="https:"||url.username||url.password||seen.has(url.href))continue;
+            seen.add(url.href);
+            const li=document.createElement("li"),a=document.createElement("a");
+            a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";
+            a.textContent=String(entry.title||url.hostname).trim().slice(0,180)||url.hostname;
+            a.style.cssText="color:var(--accent);text-decoration:underline;overflow-wrap:anywhere";
+            li.append(a);list.append(li);
+        } catch {}
+    }
+    if(list.childElementCount)section.append(list);
+    else {
+        const note=document.createElement("p");
+        note.textContent=state==="unavailable"?"Recherche indisponible : aucune source n’a pu être récupérée.":"Aucune source exploitable trouvée.";
+        section.append(note);
+    }
+    parent.append(section);
+}
 function marcSuivreLesMessages(log, actionUtilisateur = false) {
   return !!log && log.clientHeight > 0 &&
     (actionUtilisateur || log.scrollHeight - log.scrollTop - log.clientHeight <= 64);
@@ -1582,7 +1627,8 @@ function addMessage(role, content) {
         role === "user" ? "Toi" : "Marc 2.0";
 
     bubble.append(label);
-    appendSafeLinks(bubble, content);
+    if (role==="user" || nativeVoice || liveVoice) appendSafeLinks(bubble, content);
+    else bubble.append(document.createTextNode(String(content||"")));
 
     const log=byId("conversation"), suivre=marcSuivreLesMessages(log,role==="user");
     log.append(bubble);
@@ -2075,10 +2121,106 @@ const voiceCatalog = [];
 const voiceBacklog = [];
 const backgroundAnswers = new Set();
 const BACKGROUND_LIMIT = 1;
+// One foreground capture and one interrupted answer; never stored outside this tab.
+let marcResumeLatest=null,marcResumeSaved=null,marcResumeCapture=null,marcResumeAudio=null;
+function clearMarcResume(){
+    marcResumeLatest=marcResumeSaved=marcResumeCapture=marcResumeAudio=null;
+}
+function keepMarcResumeEntry(entry){
+    if(!dialoguePilot()||!entry||marcResumeSaved?.entry===entry)return;
+    const final=marcResumeLatest?.entry===entry?marcResumeLatest.text:"";
+    marcResumeSaved={entry,text:final,state:final?"ready":"pending"};
+    marcResumeAudio=marcResumeCapture?.entry===entry?marcResumeCapture:null;
+}
+function rememberMarcResumeAnswer(entry,text){
+    if(!dialoguePilot()||!entry||typeof text!=="string"||!text.trim())return;
+    marcResumeLatest={entry,text};
+    if(marcResumeSaved?.entry===entry){
+        marcResumeSaved.text=text;
+        marcResumeSaved.state="ready";
+    }
+}
+function rememberMarcResumeAudio(entry,data){
+    if(!entry||!dialoguePilot()||!tomOnlyFrenchReply()||data?.model!=="piper-tom-stream-v1")return;
+    if(data.type==="mls-offer"){
+        const record={entry,frames:[],size:0,ended:false,failed:false};
+        if(marcResumeSaved?.entry===entry)marcResumeAudio=record;
+        else marcResumeCapture=record;
+        return;
+    }
+    const a=marcResumeAudio?.entry===entry?marcResumeAudio:marcResumeCapture?.entry===entry?marcResumeCapture:null;
+    if(!a||a.failed||a.ended)return;
+    if(data.type==="mls-frame"){
+        if(typeof data.audio!=="string"||!data.audio.length||data.audio.length>5500||a.size+data.audio.length>2646000){
+            a.failed=true;a.frames.length=0;return;
+        }
+        a.frames.push(data.audio);a.size+=data.audio.length;
+    }else if(data.type==="mls-failed"){
+        a.failed=true;a.frames.length=0;
+    }else if(data.type==="mls-end")a.ended=true;
+}
+function isMarcResumeCommand(text){
+    return /^(?:(?:marc|mia) )?(?:(?:reprends?|reprendre|relis) la premiere (?:question|reponse)|reprends? le premier sujet)$/.test(normalizeCommand(text));
+}
+function resumeMarcSavedAnswer(){
+    const saved=marcResumeSaved;
+    if(busy||currentUtterance||voiceChoice){
+        status("Attends la fin de la réponse en cours, puis demande de reprendre la première.");
+        return;
+    }
+    if(!saved||saved.state==="unavailable"){
+        status("Aucune réponse interrompue à reprendre dans cet échange.");
+        scheduleListening();return;
+    }
+    if(saved.state!=="ready"){
+        status("La première réponse n’est pas encore prête. Elle reste dans les messages.");
+        scheduleListening();return;
+    }
+    if(!byId("voice").checked){
+        status("La voix est coupée. La première réponse reste dans les messages.");
+        scheduleListening();return;
+    }
+    const text=saved.text.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
+    if(!text){status("La réponse reste consultable dans les messages.");scheduleListening();return;}
+    const android=tomOnlyFrenchReply();
+    const recorded=marcResumeAudio?.entry===saved.entry?marcResumeAudio:null;
+    if(android&&(!recorded?.ended||recorded.failed||!recorded.frames.length)){
+        status("Je n’ai pas l’audio complet de la première réponse. Tu peux la relire dans les messages.");
+        scheduleListening();return;
+    }
+    const replay={text:saved.entry.text,state:"Réécoute"}; // not a new question or history entry
+    silenceMia();
+    voiceInterrupted=false;
+    spokenReply=replay;
+    if(android){
+        const waiting={...recorded,text};
+        const ctx=enableMiaVoice();
+        if(ctx?.state!=="running"){
+            pendingAndroidAudio=waiting;
+            androidVoiceUnlock.hidden=false;
+            if(ctx)ctx.addEventListener("statechange",resumePendingAndroidAudio,{once:true});
+            status("Appuie sur « Écouter la réponse » pour reprendre la première.");
+            return;
+        }
+        try {
+            if(playSavedAndroidReply(waiting)){
+                status("Marc reprend la première réponse.");
+                return;
+            }
+        } catch {}
+        spokenReply=null;
+        status("La reprise audio est indisponible. La première réponse reste dans les messages.");
+        scheduleListening();return;
+    }
+    status("Marc reprend la première réponse.");
+    streamQueue=[text];
+    playStream();
+    if(!currentUtterance&&!streamQueue.length&&!finishCatalogReply())scheduleListening();
+}
 const dialogueOption=byId("marc-dialogue-optin");
 function dialoguePilot(){return browserDialogue && dialogueOption.checked;}
 queueMicrotask(()=>{byId("marc-dialogue-pilot").hidden=!browserDialogue;});
-dialogueOption.addEventListener("change",()=>refresh());
+dialogueOption.addEventListener("change",()=>{if(!dialoguePilot())clearMarcResume();refresh();});
 function canKeepWorking() {
     return dialoguePilot() && pending?.mode === "chat" && Boolean(pending.entry && engine) &&
         backgroundAnswers.size < BACKGROUND_LIMIT;
@@ -2099,6 +2241,7 @@ function interruptPendingReply(message) {
 function keepForegroundAnswerInBackground() {
     if(!canKeepWorking()) return false;
     const old=pending, worker=engine, entry=old.entry;
+    keepMarcResumeEntry(entry);
     updateMiaTranscript(entry);
     const bubble=preview||addMessage("assistant","");
     const info=document.createElement("details");
@@ -2111,19 +2254,29 @@ function keepForegroundAnswerInBackground() {
     info.append(title,result,cancel);
     bubble.replaceChildren(info);
     const job={worker,timer:0,cancel:()=>finish("Annulée","Réponse annulée.")};
-    function finish(state,text){
+    function finish(state,text,items,sourceState){
         if(!backgroundAnswers.delete(job))return;
         clearTimeout(job.timer);worker.terminate();
         entry.state=state;
+        if(marcResumeSaved?.entry===entry){
+            if(state==="Répondue")rememberMarcResumeAnswer(entry,text);
+            else {marcResumeSaved.state="unavailable";marcResumeSaved.text="";marcResumeAudio=null;}
+        }
         title.textContent=(state==="Répondue"?"Prête : ":state+" : ")+entry.text.slice(0,100);
-        result.textContent=text;cancel.remove();renderVoiceCatalog();refresh();
+        result.textContent=text;
+        if(state==="Répondue") {
+            appendResearchSources(info,items,sourceState);
+            void window.marcPrivateHistory?.finish(entry.privateHistoryTicket,entry.text,text);
+        }
+        cancel.remove();renderVoiceCatalog();refresh();
     }
     cancel.onclick=job.cancel;
     backgroundAnswers.add(job);
     job.timer=setTimeout(()=>finish("À reprendre","Le délai est dépassé. La question est conservée."),240000);
     worker.onmessage=({data})=>{
+        if(marcResumeSaved?.entry===entry)rememberMarcResumeAudio(entry,data);
         if(data.type==="partial"&&typeof data.text==="string")result.textContent=data.text;
-        if(data.type==="answer"&&typeof data.answer==="string")finish("Répondue",data.answer);
+        if(data.type==="answer"&&typeof data.answer==="string")finish("Répondue",data.answer,data.sources,data.sourceState);
         if(data.type==="error")finish("À reprendre","La réponse n’a pas abouti. La question est conservée.");
         // Les événements audio de cette réponse ne sont jamais joués.
     };
@@ -2271,6 +2424,7 @@ function finishCatalogReply() {
     return true;
 }
 function cancelVoiceSession() {
+    clearMarcResume();
     for (const job of [...backgroundAnswers]) job.cancel();
     closeBargeRecognition();
     spokenReply = resumedAudio = incomingCatalogEntry = voiceChoice = null;
@@ -2353,6 +2507,23 @@ function selectVoiceChoice(action) {
     const nextEntry = held.entry;
     if (next && nextEntry && nextEntry.state !== "Abandonnée") nextEntry.text = next;
     if (action === "switch") {
+        if(dialoguePilot()&&isMarcResumeCommand(next)){
+            // A replay command is local, not an extra question or background task.
+            if(nextEntry){
+                const i=voiceCatalog.indexOf(nextEntry);
+                if(i>=0)voiceCatalog.splice(i,1);
+            }
+            renderVoiceCatalog();
+            if(busy){
+                status("Attends la fin de la réponse en cours, puis demande de reprendre la première.");
+                playHeldReply(held);
+            }else{
+                spokenReply=null;
+                resumeMarcSavedAnswer();
+            }
+            return;
+        }
+        if(dialoguePilot()&&held.original.state!=="Réécoute")keepMarcResumeEntry(held.original);
         held.original.state = dialoguePilot() ? "Consultable" : desktopVoiceListening ? "En pause" : "En attente";
         if(!dialoguePilot()&&!desktopVoiceListening)voiceBacklog.unshift({entry:held.original,hold:held});
         if(dialoguePilot() && nextEntry && /^(et |aussi |attends[, ]+|au fait[, ]+|en plus[, ]+)/i.test(next)) nextEntry.previousQuestion=held.original.text;
@@ -2524,7 +2695,7 @@ function startBargeRecognition(utterance) {
             const audio = buffer ? {text: utterance.text, buffer, offset} : null;
             const fragment = buffer ? utterance.text : utterance.text.slice(utterance.miaIndex || 0).trim();
             voiceChoice = {original: spokenReply, fragment, queue: [...streamQueue], audio, next: candidate, final, ready: false};
-            spokenReply.state = "En pause";
+            if(spokenReply.state!=="Réécoute")spokenReply.state = "En pause";
             renderVoiceCatalog();
             streamQueue = [];
             voiceInterrupted = true;
@@ -3059,6 +3230,10 @@ function normalizeCommand(text) {
 function handleVoiceCommand(text) {
 
     const command = normalizeCommand(text);
+    if(dialoguePilot()&&isMarcResumeCommand(text)){
+        resumeMarcSavedAnswer();
+        return true;
+    }
     if (liveVoice && /^(mia )?(coupe mon micro|arrete le microphone|arrete de m ecouter)$/.test(command)) {
         liveMicWanted = false;
         try { localStorage.setItem(micPreference, "true"); } catch {}
@@ -3627,6 +3802,11 @@ byId("composer").onsubmit = async event => {
         return;
     }
     if (listening || voiceChoice) return;
+    if(dialoguePilot()&&isMarcResumeCommand(question)){
+        input.value="";
+        resumeMarcSavedAnswer();
+        return;
+    }
     if(busy && !dialoguePilot()) interruptPendingReply("Réponse interrompue par ta nouvelle question.");
     if(busy && !keepForegroundAnswerInBackground()){
         status("Marc traite déjà deux demandes. Termine ou annule la réponse en arrière-plan.");
@@ -3661,6 +3841,7 @@ byId("composer").onsubmit = async event => {
     incomingCatalogEntry = null;
     if (catalogEntry) {
         catalogEntry.state = "Réponse en cours";
+        catalogEntry.privateHistoryTicket=window.marcPrivateHistory?.begin();
         renderVoiceCatalog();
     }
 
@@ -3691,7 +3872,8 @@ byId("composer").onsubmit = async event => {
         ].filter(Boolean).join("\n\n");
         if (prompt.length > 8000) throw Error("Le texte joint est trop long. Raccourcis-le puis réessaie.");
         if (aiImageMode && (documentText || webDocument || selectedWebAttachment?.imageDataUrl)) throw Error("Retire la pièce jointe avant de créer une image.");
-        const reply = answerQuestion(prompt, selectedWebAttachment?.imageDataUrl || "", aiImageMode ? "image" : "chat");
+        let researched;
+        const reply = answerQuestion(prompt, selectedWebAttachment?.imageDataUrl || "", aiImageMode ? "image" : "chat", (items,state)=>{researched={items,state};});
         const answer = await reply;
         if(version!==turnVersion)return;
         if (answer && typeof answer === "object" && answer.kind === "generated-image") {
@@ -3706,6 +3888,7 @@ byId("composer").onsubmit = async event => {
             return;
         }
         if (!guestMode) history = [...history.slice(-98), {role:"user", content:question}, {role:"assistant", content:answer}];
+        if(catalogEntry) void window.marcPrivateHistory?.finish(catalogEntry.privateHistoryTicket,question,answer);
         saveHistory();
         if (documentText) { attachedText = ""; byId("attachment-info").textContent = ""; }
         if (selectedWebAttachment) clearWebAttachment();
@@ -3713,7 +3896,10 @@ byId("composer").onsubmit = async event => {
 
         if (version !== turnVersion) return;
 
-        if (catalogEntry) spokenReply = catalogEntry;
+        if (catalogEntry) {
+            rememberMarcResumeAnswer(catalogEntry,answer);
+            spokenReply = catalogEntry;
+        }
         if (liveVoice) miaLiveCaption(answer);
         if (preview) {
             const transcriptView = spokenReply?.liveTranscript;
@@ -3723,6 +3909,7 @@ byId("composer").onsubmit = async event => {
             } else {
                 preview.lastChild.textContent = answer;
             }
+            appendResearchSources(preview,researched?.items,researched?.state);
             preview = null;
         } else if (!tomOnlyFrenchReply() && browserDialogue && miaResponseLanguage === "fr" && piperTestMode &&
             spokenReply && byId("voice").checked && !voiceInterrupted) {
@@ -3734,8 +3921,9 @@ byId("composer").onsubmit = async event => {
                 fullText: answer, node, shown: 0, cursor: 0, segment: null
             };
             allowMiaTranscriptRead(spokenReply, bubble);
+            appendResearchSources(bubble,researched?.items,researched?.state);
         } else {
-            addMessage("assistant", answer);
+            appendResearchSources(addMessage("assistant", answer),researched?.items,researched?.state);
         }
 
         busy = false;
@@ -3772,7 +3960,12 @@ byId("composer").onsubmit = async event => {
 
         if (version !== turnVersion) return;
         console.error(error);
-        if (catalogEntry) { catalogEntry.state = "À reprendre"; renderVoiceCatalog(); }
+        if (catalogEntry) {
+            if(marcResumeSaved?.entry===catalogEntry){
+                marcResumeSaved.state="unavailable";marcResumeSaved.text="";marcResumeAudio=null;
+            }
+            catalogEntry.state = "À reprendre"; renderVoiceCatalog();
+        }
         streamQueue = []; silenceMia();
         // Une erreur du service IA est temporaire : garder la session micro active.
         // L'écoute reprend dans finally après la remise à zéro de busy.
@@ -5585,5 +5778,6 @@ html.mia-web-first-view body#orbit-interface.orbit-1512:not(.mia-bubble)>footer.
  body#orbit-interface.orbit-1512 .studio .bar>#marc-language-control>select{min-width:0!important;width:100%!important;padding:6px 2px!important;font-size:11px!important}
 }
 </style>
+<script src="./marc-historique-prive.js?v=20261216-1"></script>
 </body>
 </html>
