@@ -19,13 +19,30 @@
     p{color:#c4cbe0}
     .launch{display:inline-flex;align-items:center;justify-content:center;min-height:50px;margin:12px 0;padding:12px 20px;border-radius:12px;background:linear-gradient(110deg,#a99aff,#79dce9);color:#141426;font-weight:800;text-decoration:none}
     .launch:hover{filter:brightness(1.08)}
-    .facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
-    .fact,.notice{padding:16px;border:1px solid #3c4761;border-radius:14px;background:#151b2a}
-    .fact strong{display:block;color:#f4f4ff;font-size:1.1rem}
+    .notice{padding:16px;border:1px solid #3c4761;border-radius:14px;background:#151b2a}
     .notice{font-size:.92rem}
     .notice p{margin:.35em 0}
+    .steps{margin:28px 0}
+    .jump-links{display:flex;flex-wrap:wrap;gap:.45rem 1rem;margin:.5rem 0 1.5rem}
+    .comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:1rem 0}
+    .tool-card{min-width:0;padding:16px;border:1px solid #3c4761;border-radius:14px;background:#151b2a}
+    .tool-card h3{margin:.25rem 0 .45rem;font-size:1.13rem}
+    .tool-card p{margin:.5rem 0}
+    .tag{font-size:.76rem;font-weight:700;color:#a7d8ff;text-transform:uppercase;letter-spacing:.07em}
+    .option-detail{margin:1rem 0;padding:.75rem .9rem;border:1px solid #3c4761;border-radius:10px}
+    .option-detail summary{font-weight:700;cursor:pointer}
+    @media(max-width:620px){.comparison{grid-template-columns:1fr}}
+    .steps h2{font-size:clamp(1.25rem,3vw,1.58rem);line-height:1.2}
+    .steps ol{padding-inline-start:1.5rem;color:#c4cbe0}
+    .steps li{padding-inline-start:.3rem;margin:.75rem 0}
+    .steps li strong,.prompt-label{color:#f2f5ff}
+    .prompt-label{display:block;font-weight:700;margin-bottom:.5rem}
+    .example-prompt{display:block;width:100%;min-height:8rem;resize:vertical;box-sizing:border-box;padding:.8rem;border:1px solid #576884;border-radius:10px;background:#111827;color:#f2f5ff;font:inherit;line-height:1.5}
+    .copy-prompt{font:inherit;margin-top:.65rem;min-height:42px;padding:.4rem .8rem;border:1px solid #576884;border-radius:10px;background:#23314c;color:#f2f5ff;cursor:pointer}
+    .copy-prompt:focus-visible,.example-prompt:focus-visible{outline:2px solid #a7d8ff;outline-offset:3px}
+    .copy-status{font-size:.9rem;margin-inline-start:.5rem;display:inline-block}
     footer{text-align:center;padding:0 16px 28px;color:#a9adc5}
-    @media(max-width:560px){.facts{grid-template-columns:1fr}main{margin:20px auto}}
+    @media(max-width:560px){main{margin:20px auto}}
   </style>
 </head>
 <body>
@@ -35,16 +52,98 @@
     <h1>Solution vidéo IA</h1>
     <p>Pour créer une vidéo avec l’IA, ouvre LTX sur Hugging Face. Interstelliarc ne génère pas les vidéos directement.</p>
     <a class="launch" href="https://huggingface.co/spaces/Lightricks/LTX-2-3" target="_blank" rel="noopener noreferrer">Ouvrir LTX sur Hugging Face</a>
-    <div class="facts" aria-label="Limites gratuites indiquées par Hugging Face">
-      <div class="fact"><strong>5 min de GPU par jour</strong>avec un compte Hugging Face gratuit connecté</div>
-      <div class="fact"><strong>2 min par jour</strong>en accès anonyme, avec une file d’attente moins prioritaire</div>
-    </div>
+    <nav class="jump-links" aria-label="Dans cette page">
+      <a href="#first-video">Première vidéo</a>
+      <a href="#compare">Comparer les outils</a>
+      <a href="#pro-check">Avant de publier</a>
+    </nav>
+    <section class="steps" aria-labelledby="first-video">
+      <h2 id="first-video">Créer ta première vidéo</h2>
+      <ol>
+        <li><strong>Ouvre LTX sur Hugging Face</strong> avec le bouton ci-dessus. Si le service te demande de te connecter, utilise ton compte Hugging Face, pas ton compte Interstelliarc.</li>
+        <li><strong>Décris une seule scène</strong> dans <span lang="en">Prompt</span> : le sujet, ce qui bouge et le mouvement de caméra. Tu peux aussi ajouter ta propre image dans <span lang="en">Input Image (Optional)</span> pour l’animer ; sinon, laisse ce champ vide.</li>
+        <li><strong>Commence par 3 secondes</strong> dans <span lang="en">Duration (seconds)</span>. Pour un premier essai plus léger, décoche <span lang="en">High Resolution</span> et laisse les réglages avancés tels quels.</li>
+        <li><strong>Lance le rendu</strong> avec <span lang="en">Generate Video</span>, puis garde l’onglet ouvert pendant l’attente.</li>
+        <li><strong>Récupère le clip</strong> dans <span lang="en">Generated Video</span>. Lis-le, puis utilise l’icône de téléchargement du lecteur pour enregistrer le fichier MP4. Il n’est pas enregistré dans ton compte Interstelliarc.</li>
+      </ol>
+      <label class="prompt-label" for="example-prompt">Exemple à copier</label>
+      <textarea class="example-prompt" id="example-prompt" rows="3" readonly>Plan rapproché d’une tomate rouge couverte de rosée, au lever du soleil dans un potager. Les feuilles bougent doucement dans la brise. La caméra avance lentement. Lumière naturelle, rendu réaliste, sans texte à l’écran.</textarea>
+      <button class="copy-prompt" type="button" id="copy-prompt" hidden>Copier l’exemple</button><span class="copy-status" id="copy-status" role="status"></span>
+      <details class="option-detail">
+        <summary>Format, qualité et dépannage</summary>
+        <p><strong>Format :</strong> une image de départ verticale oriente LTX vers un clip vertical. Pour Reels, Shorts ou TikTok, prévois ensuite un export en 9:16 ; le préréglage vertical de cette démo n’a pas forcément ce rapport exact. Pour YouTube en paysage, prépare un export en 16:9.</p>
+        <p><strong>Qualité :</strong> demande un seul mouvement de caméra, une lumière claire et un sujet facile à suivre. Vérifie le petit clip avec le son ; si le résultat est bon, teste la haute résolution sur ce plan seulement.</p>
+        <p><strong>File, quota ou erreur :</strong> si une file s’affiche, attends sans relancer plusieurs fois. Si le quota est épuisé, attends sa remise à zéro. Si la génération échoue, essaie une scène plus simple, une durée plus courte ou sans haute résolution.</p>
+        <p><a href="https://huggingface.co/spaces/Lightricks/LTX-2-3/blob/main/app.py" target="_blank" rel="noopener noreferrer">Réglages de la démo LTX</a> · <a href="https://huggingface.co/docs/hub/spaces-zerogpu" target="_blank" rel="noopener noreferrer">Fonctionnement de ZeroGPU</a></p>
+      </details>
+    </section>
+    <section class="steps" aria-labelledby="compare">
+      <h2 id="compare">Outils pour un rendu professionnel</h2>
+      <p>Les services en ligne font les calculs à distance. Le gratuit sert surtout à essayer ou à préparer quelques plans. Avant un abonnement, compare le nombre de clips utilisables que tu obtiens, pas seulement le nombre de crédits.</p>
+      <div class="comparison">
+        <article class="tool-card">
+          <span class="tag">Gratuit sous quota · en ligne</span>
+          <h3>LTX sur Hugging Face</h3>
+          <p>Pour tester une scène à partir d’un texte ou d’une photo, sans installation. La file, le quota et la disponibilité sont gérés par Hugging Face. Ce n’est pas un hébergement vidéo pour le site.</p>
+          <p><strong>Usage commercial :</strong> lis la licence LTX et les conditions du service avant de monétiser. La licence du modèle a ses propres conditions.</p>
+          <p><a href="https://huggingface.co/Lightricks/LTX-2.3/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licence LTX</a> · <a href="https://huggingface.co/terms-of-service" target="_blank" rel="noopener noreferrer">Conditions Hugging Face</a></p>
+        </article>
+        <article class="tool-card">
+          <span class="tag">Essai gratuit puis offres payantes · en ligne</span>
+          <h3>Runway</h3>
+          <p>Pour préparer plusieurs plans et comparer des variantes. Le gratuit donne des crédits une seule fois, avec un filigrane. Avant de payer, vérifie le modèle inclus, le coût des clips en crédits et les conditions d’export.</p>
+          <p><strong>Usage commercial :</strong> Runway indique l’autoriser sur les créations, y compris au niveau gratuit. Le filigrane du gratuit reste une contrainte distincte.</p>
+          <p><a href="https://runway.com/pricing" target="_blank" rel="noopener noreferrer">Formules</a> · <a href="https://help.runwayml.com/hc/en-us/articles/50404627334547-Free-plan-details" target="_blank" rel="noopener noreferrer">Limites du gratuit</a> · <a href="https://help.runwayml.com/hc/en-us/articles/18927776141715-Usage-rights" target="_blank" rel="noopener noreferrer">Droits d’usage</a></p>
+        </article>
+        <article class="tool-card">
+          <span class="tag">Offres payantes à crédits · en ligne</span>
+          <h3>Adobe Firefly</h3>
+          <p>À comparer si tu montes déjà avec Adobe ou si tu veux générer des plans pour une vidéo de marque. Sélectionne le modèle vidéo Adobe Firefly et vérifie que ton offre couvre la vidéo.</p>
+          <p><strong>Usage commercial :</strong> Adobe autorise les résultats de ses fonctions Firefly hors bêta dans les projets commerciaux. Si tu choisis un modèle partenaire, vérifie ses propres conditions.</p>
+          <p><a href="https://www.adobe.com/fr/products/firefly/plans.html" target="_blank" rel="noopener noreferrer">Formules Adobe</a> · <a href="https://helpx.adobe.com/firefly/web/get-started/learn-the-basics/adobe-firefly-faq.html" target="_blank" rel="noopener noreferrer">FAQ sur les droits d’usage</a></p>
+        </article>
+        <article class="tool-card">
+          <span class="tag">Modèle gratuit · sur ton PC</span>
+          <h3>Wan 2.2</h3>
+          <p>Pour générer localement sans acheter de crédits, si tu possèdes déjà une carte graphique adaptée. Le projet indique 24 Go de mémoire vidéo pour son exemple 720p avec le modèle TI2V‑5B. Ce n’est pas un bon choix sur un portable sans carte dédiée.</p>
+          <p><strong>Licence :</strong> modèles sous Apache 2.0. Pas d’abonnement au modèle, mais le matériel, le temps de calcul et l’électricité restent à ta charge.</p>
+          <p><a href="https://github.com/Wan-Video/Wan2.2" target="_blank" rel="noopener noreferrer">Installation, matériel et licence du projet</a></p>
+        </article>
+      </div>
+    </section>
+    <section class="steps" aria-labelledby="pro-check">
+      <h2 id="pro-check">Du premier essai à une vidéo publiable</h2>
+      <ol>
+        <li><strong>Prépare trois plans courts :</strong> un plan large pour situer, un plan rapproché pour montrer le détail, un dernier plan pour conclure. Garde des descriptions cohérentes d’un plan à l’autre.</li>
+        <li><strong>Génère en brouillon :</strong> teste d’abord la composition et le mouvement. Change une chose à la fois, puis relance en meilleure qualité les plans qui valent la peine.</li>
+        <li><strong>Assemble et relis :</strong> harmonise couleurs et volume, ajoute titres ou sous-titres au montage. Vérifie les visages, les mains, le texte à l’image et le son avant d’exporter.</li>
+        <li><strong>Vérifie les droits :</strong> utilise des images, voix et musiques que tu as le droit d’utiliser. Relis les conditions du modèle choisi et les règles de la plateforme avant toute publication monétisée.</li>
+      </ol>
+    </section>
     <section class="notice" aria-label="Fonctionnement">
-      <p><strong>À savoir :</strong> le générateur s’ouvre sur Hugging Face. Les clips et leur téléchargement sont gérés là-bas, pas enregistrés dans ton compte Interstelliarc.</p>
-      <p>Le quota gratuit et la disponibilité dépendent de Hugging Face. Si le quota est épuisé ou si le service est occupé, réessaie plus tard. Cette page ne lance aucun moteur payant.</p>
+      <p><strong>Où sont tes fichiers ?</strong> Le générateur s’ouvre sur Hugging Face. Le traitement et le téléchargement se font là-bas ; Interstelliarc ne stocke pas tes clips. N’envoie pas d’images ou de fichiers confidentiels sans avoir lu les conditions du service choisi.</p>
+      <p>Les tarifs, quotas et conditions peuvent évoluer. Les liens officiels ci-dessus te donnent les détails à jour. Aucun abonnement n’est pris sur Interstelliarc.</p>
     </section>
     <p><a href="/">← Revenir à Interstelliarc</a></p>
   </main>
   <footer>Génération vidéo hébergée par Hugging Face ZeroGPU.</footer>
+  <script>
+    (() => {
+      const field = document.getElementById('example-prompt');
+      const copy = document.getElementById('copy-prompt');
+      const status = document.getElementById('copy-status');
+      copy.hidden = false;
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(field.value.trim());
+          status.textContent = 'Exemple copié.';
+        } catch {
+          field.focus();
+          field.select();
+          status.textContent = 'Texte sélectionné. Choisis « Copier » dans ton navigateur.';
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
