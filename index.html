@@ -1194,11 +1194,11 @@ function refresh() {
         (!browserDialogue && !nativeVoice && !globalThis.speechSynthesis && !canUseLocalVoice);
 
     const micControl=byId("mic");
-    const actualAndroidMic=Boolean(session && listening && webMicAudioReady && browserDialogue && androidWebVoice);
-    micControl.textContent = actualAndroidMic
+    const actualWebMic=Boolean(session && listening && webMicAudioReady && browserDialogue);
+    micControl.textContent = actualWebMic
         ? "Microphone activé"
         : session ? "Couper mon microphone" : "Activer mon microphone";
-    if (actualAndroidMic) micControl.setAttribute("aria-label","Microphone activé — couper mon microphone");
+    if (actualWebMic) micControl.setAttribute("aria-label","Microphone activé — couper mon microphone");
     else if (micControl.hasAttribute("aria-label")) micControl.removeAttribute("aria-label");
     micControl.setAttribute("aria-pressed", String(session));
     if (liveVoice) {
@@ -2172,7 +2172,7 @@ window.addEventListener("mia-auth-ready", event => {
     const nextUid=String(event.detail?.user?.uid||"")||null;
     const connected=Boolean(nextUid);
     if(webAuthUid!==nextUid){
-        const wasAutoListening=androidWebVoice && marcAutoMicSession && session;
+        const wasAutoListening=marcAutoMicSession && session;
         webAuthUid=nextUid;
         clearBrowserConversationForAccountChange();
         if (wasAutoListening) {
@@ -3836,7 +3836,7 @@ byId("mic").onclick = () => {
     }
 
     marcAutoMicSession = false;
-    if (browserDialogue && androidWebVoice) {
+    if (browserDialogue) {
         try { localStorage.removeItem(marcMicAutoOffKey); } catch {}
     }
     channel?.postMessage("conversation");
@@ -4036,8 +4036,8 @@ function reprendreConnexionMarc(event) {
 document.addEventListener("pointerdown", reprendreConnexionMarc, true);
 document.addEventListener("focusin", reprendreConnexionMarc, true);
 
-// Android web: only reuse a browser grant; never request capture in a hidden tab.
-const marcMicAutoOffKey = "interstelliarc.android.skip-auto-listen.v1";
+// Browser only: reuse prior permission; never request capture in a hidden tab.
+const marcMicAutoOffKey = androidWebVoice ? "interstelliarc.android.skip-auto-listen.v1" : "interstelliarc.desktop.skip-auto-listen.v1";
 let marcAutoMicSession = false;
 let marcAutoMicChecked = false;
 let marcAutoMicUserOverride = false;
@@ -4045,13 +4045,13 @@ function setMarcMicArrival(enabled) {
     if (!enabled) {
         marcAutoMicUserOverride = true;
         marcAutoMicSession = false;
-        if (browserDialogue && androidWebVoice) {
+        if (browserDialogue) {
             try { localStorage.setItem(marcMicAutoOffKey,"1"); } catch {}
         }
     }
 }
 async function tryMarcMicArrival() {
-    if (!browserDialogue || !androidWebVoice || nativeVoice || liveVoice || !SpeechRecognition ||
+    if (!browserDialogue || nativeVoice || liveVoice || !SpeechRecognition ||
         document.hidden || !navigator.permissions?.query ||
         marcAutoMicChecked || marcAutoMicUserOverride || session || busy) return;
     marcAutoMicChecked = true;
@@ -4068,7 +4068,7 @@ async function tryMarcMicArrival() {
     } catch { /* No permission dialog, and the normal mic button stays available. */ }
 }
 document.addEventListener("visibilitychange",()=>{
-    if (!browserDialogue || !androidWebVoice) return;
+    if (!browserDialogue || nativeVoice || liveVoice) return;
     if (document.hidden && marcAutoMicSession && session) {
         closeBargeRecognition();
         stopMicrophone();
@@ -4079,9 +4079,9 @@ document.addEventListener("visibilitychange",()=>{
     }
 });
 const bootMia = () => {
-    if (browserDialogue && androidWebVoice) {
+    if (browserDialogue) {
         const help=document.querySelector(".mic-help");
-        if (help) help.textContent="Le micro s’ouvre sur Android si tu l’as déjà autorisé dans Chrome. Utilise « Couper mon microphone » pour le désactiver aussi aux prochaines visites. À la première visite, autorise le micro si tu veux parler.";
+        if (help) help.textContent="Le micro s’ouvre si tu l’as déjà autorisé dans ton navigateur. Utilise « Couper mon microphone » pour le désactiver aussi aux prochaines visites. À la première visite, autorise le micro si tu veux parler.";
     }
     if (!visualMiaBubble) preloadModel();
 };
