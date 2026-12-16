@@ -2168,7 +2168,15 @@ window.addEventListener("mia-auth-ready", event => {
     if (!browserDialogue) return;
     const nextUid=String(event.detail?.user?.uid||"")||null;
     const connected=Boolean(nextUid);
-    if(webAuthUid!==nextUid){webAuthUid=nextUid;clearBrowserConversationForAccountChange();}
+    if(webAuthUid!==nextUid){
+        const wasAutoListening=androidWebVoice && marcAutoMicSession && session;
+        webAuthUid=nextUid;
+        clearBrowserConversationForAccountChange();
+        if (wasAutoListening) {
+            marcAutoMicChecked=false;
+            void tryMarcMicArrival();
+        }
+    }
     legacyVoiceBlocked = false;
     if (connected) {
         byId("voice").checked = true;
@@ -3807,11 +3815,6 @@ byId("mic").onclick = () => {
         return;
     }
 
-    if (marcAutoMicSession && session) {
-        setMarcMicArrival(false);
-        stopMicrophone();
-        return;
-    }
     // Un appui sur le micro pendant que Mia parle interrompt la lecture,
     // sans désactiver la session vocale.
     if (session && currentUtterance) {
@@ -3830,6 +3833,9 @@ byId("mic").onclick = () => {
     }
 
     marcAutoMicSession = false;
+    if (browserDialogue && androidWebVoice) {
+        try { localStorage.removeItem(marcMicAutoOffKey); } catch {}
+    }
     channel?.postMessage("conversation");
 
     session = true;
@@ -4027,7 +4033,8 @@ function reprendreConnexionMarc(event) {
 document.addEventListener("pointerdown", reprendreConnexionMarc, true);
 document.addEventListener("focusin", reprendreConnexionMarc, true);
 
-// Private preview only: try already-authorized capture once in a visible Android tab.
+// Android web: only reuse a browser grant; never request capture in a hidden tab.
+const marcMicAutoOffKey = "interstelliarc.android.skip-auto-listen.v1";
 let marcAutoMicSession = false;
 let marcAutoMicChecked = false;
 let marcAutoMicUserOverride = false;
@@ -4035,25 +4042,44 @@ function setMarcMicArrival(enabled) {
     if (!enabled) {
         marcAutoMicUserOverride = true;
         marcAutoMicSession = false;
+        if (browserDialogue && androidWebVoice) {
+            try { localStorage.setItem(marcMicAutoOffKey,"1"); } catch {}
+        }
     }
 }
 async function tryMarcMicArrival() {
-    if (!new URLSearchParams(location.search).has("essai-micro-arrivee") ||
-        !browserDialogue || !androidWebVoice || nativeVoice || liveVoice || !SpeechRecognition ||
+    if (!browserDialogue || !androidWebVoice || nativeVoice || liveVoice || !SpeechRecognition ||
         document.hidden || !navigator.permissions?.query ||
         marcAutoMicChecked || marcAutoMicUserOverride || session || busy) return;
     marcAutoMicChecked = true;
+    try { if (localStorage.getItem(marcMicAutoOffKey)==="1") return; } catch {}
     try {
         const grant = await navigator.permissions.query({name:"microphone"});
         if (grant.state !== "granted" || document.hidden || marcAutoMicUserOverride ||
             session || busy || webDraftNeedsConfirmation || byId("message").value.trim() ||
             document.activeElement === byId("message")) return;
+        marcAutoMicSession = true;
         session = true;
         refresh();
         startListening();
     } catch { /* No permission dialog, and the normal mic button stays available. */ }
 }
+document.addEventListener("visibilitychange",()=>{
+    if (!browserDialogue || !androidWebVoice) return;
+    if (document.hidden && marcAutoMicSession && session) {
+        closeBargeRecognition();
+        stopMicrophone();
+        marcAutoMicSession=false;
+        marcAutoMicChecked=false;
+    } else if (!document.hidden) {
+        void tryMarcMicArrival();
+    }
+});
 const bootMia = () => {
+    if (browserDialogue && androidWebVoice) {
+        const help=document.querySelector(".mic-help");
+        if (help) help.textContent="Le micro s’ouvre sur Android si tu l’as déjà autorisé dans Chrome. Utilise « Couper mon microphone » pour le désactiver aussi aux prochaines visites. À la première visite, autorise le micro si tu veux parler.";
+    }
     if (!visualMiaBubble) preloadModel();
     void tryMarcMicArrival();
 };
