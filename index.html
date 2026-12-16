@@ -763,9 +763,6 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
                         aria-pressed="false">
                     Activer mon microphone
                 </button>
-                <label id="marc-mic-arrival-setting">
-                    <input type="checkbox" id="marc-mic-arrival"> Démarrer mon micro à l’ouverture
-                </label>
                 <p class="mic-help">Pour parler à Marc, touche « Activer mon microphone » et autorise le navigateur. Si un autre assistant écoute aussi, coupe son micro pour éviter les réponses croisées.</p>
 
                 <button id="stop-voice" type="button" aria-label="Couper la parole de Marc 2.0">Couper la voix</button>
@@ -1228,7 +1225,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur.js?v=marc20-20261215-mls-android-v2", {type:"module"});
+    engine = new Worker("./moteur-tom-android.js?v=20261216-private-1", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1236,7 +1233,7 @@ function createEngine() {
         if (data.type === "locale") { miaResponseLanguage = data.language === "fr" ? "fr" : "en"; miaFrenchVoice = null; return; }
         if (data.type === "status") { status(data.message); return; }
         if (["mls-offer","mls-frame","mls-failed","mls-end"].includes(data.type)) {
-            handleIncomingMls(data);
+            if(tomOnlyFrenchReply() && data.model==="piper-tom-stream-v1") handleIncomingMls(data);
             return;
         }
         if (data.type === "partial" && pending) {
@@ -1258,7 +1255,7 @@ function createEngine() {
             if (transcriptView && byId("voice").checked && !voiceInterrupted) {
                 transcriptView.text = spokenText;
                 transcriptView.fullText = data.text;
-                if (miaResponseLanguage !== "fr" || !piperTestMode) {
+                if (tomOnlyFrenchReply() || miaResponseLanguage !== "fr" || !piperTestMode) {
                     transcriptView.shown = data.text.length;
                     transcriptView.cursor = spokenText.length;
                     transcriptView.node.textContent = data.text;
@@ -1278,6 +1275,7 @@ function createEngine() {
                 if (liveMlsAttempt.route === "server") { spoken = spokenText; return; }
                 if (liveMlsAttempt.route === "pending") return;
             }
+            if (tomOnlyFrenchReply()) return;
             const rest = spokenText.slice(spoken.length);
             const cut = firstMiaVoiceCut(rest, true);
             if (cut && byId("voice").checked && !voiceInterrupted) {
@@ -1482,7 +1480,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
             imageDataUrl,
             mode,
             language: marcLanguageChoice,
-            serverMls: mode === "chat" && usingAndroidVoice() && Boolean(androidMlsModule) &&
+            serverTom: mode === "chat" && usingAndroidVoice() && Boolean(androidMlsModule) &&
                 browserDialogue && !legacyVoiceBlocked && byId("voice").checked && Boolean(MiaAudioContext),
 
             messages: [
@@ -1999,7 +1997,7 @@ function getMiaVoiceWorker() {
 }
 const prewarmedMarcWorkers = new WeakSet();
 function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
-    if (secoursSeulSurLeWeb || !browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
+    if (androidWebVoice || secoursSeulSurLeWeb || !browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
     // En visiteur aussi, préparer la voix si le modèle est déjà en cache.
     if (early && (document.hidden ||
@@ -3024,22 +3022,16 @@ function showAndroidVoice(name) {
     androidVoiceLabel.textContent="Dernière voix utilisée : "+name;
     androidVoiceLabel.hidden=false;
 }
-function usingAndroidVoice() {
-    // Preserve a French browser voice that has already spoken successfully in this tab.
-    return androidWebVoice && (!androidNativeVoiceProven || !chooseMiaFrenchVoice());
-}
+function usingAndroidVoice() { return androidWebVoice; }
+function tomOnlyFrenchReply() { return androidWebVoice && browserDialogue && miaResponseLanguage==="fr"; }
 if (androidWebVoice) {
-    androidMlsModule=import("./browser-live-voice.mjs?v=20261215-android-v1")
+    androidMlsModule=import("./browser-live-voice-tom.mjs?v=20261216-private-1")
         .then(m=>{openLiveMls=m.liveVoiceSession;resumePendingAndroidAudio();})
         .catch(()=>{
             androidMlsModule=null;
             const saved=pendingAndroidAudio;
             pendingAndroidAudio=null;androidVoiceUnlock.hidden=true;
-            if(saved?.text&&!voiceInterrupted&&byId("voice").checked){
-                spoken=saved.text;
-                streamQueue.push(saved.text);
-                playStream();
-            }
+            if(saved?.text&&!finishCatalogReply())scheduleListening();
         });
     androidVoiceUnlock.onclick=()=>{
         if(!pendingAndroidAudio||!byId("voice").checked)return;
@@ -3048,14 +3040,10 @@ if (androidWebVoice) {
         else if(ctx)void ctx.resume().then(resumePendingAndroidAudio).catch(()=>{});
     };
 }
-function startMlsFallback(text) {
-    if (voiceInterrupted||!byId("voice").checked||spoken) return;
-    const cut=busy ? firstMiaVoiceCut(text,true) : text.length;
-    if(!cut)return;
-    const segment=text.slice(0,cut);
-    spoken=segment;
-    streamQueue.push(segment.trim());
-    playStream();
+function startMlsFallback() {
+    // Tom is the only authorised French synthesis route for these replies.
+    // Finish the text even if the relay failed, without speaking browser/MLS audio.
+    if(!busy && !finishCatalogReply())scheduleListening();
 }
 function handleIncomingMls(data) {
     if (data.type==="mls-offer") {
@@ -3115,7 +3103,7 @@ function playSavedAndroidReply(waiting) {
     voiceMeter=meter;sampleBuffer=new Uint8Array(meter.fftSize);
     byId("mia-voice-stop-compact").hidden=false;
     byId("avatar").classList.add("speaking");
-    showAndroidVoice("MLS (serveur)");
+    showAndroidVoice("Voix de synthèse");
     if(session)startBargeRecognition(marker);
     return true;
 }
@@ -3127,7 +3115,7 @@ function resumePendingAndroidAudio() {
     try{if(playSavedAndroidReply(waiting))return;}catch{}
     let active;
     const marker={text:"",miaIndex:0,miaReply:spokenReply,miaRemote:false};
-    active=openLiveMls({context:voiceContext,waitMs:chooseMiaFrenchVoice()?950:2300,
+    active=openLiveMls({context:voiceContext,waitMs:2300,
         existingSpeech:startMlsFallback,stopExisting:()=>{},
         onPlaybackStarted:(meter,ctx)=>{
             if(liveMlsAttempt!==active||voiceInterrupted)return;
@@ -3138,7 +3126,7 @@ function resumePendingAndroidAudio() {
             byId("mia-voice-stop-compact").hidden=false;
             byId("avatar").classList.add("speaking");
             status("Marc 2.0 te répond.");
-            showAndroidVoice("MLS (serveur)");
+            showAndroidVoice("Voix de synthèse");
             if(session)startBargeRecognition(marker);
         },
         onPlaybackDone:()=>{
@@ -3622,7 +3610,7 @@ byId("composer").onsubmit = async event => {
                 preview.lastChild.textContent = answer;
             }
             preview = null;
-        } else if (browserDialogue && miaResponseLanguage === "fr" && piperTestMode &&
+        } else if (!tomOnlyFrenchReply() && browserDialogue && miaResponseLanguage === "fr" && piperTestMode &&
             spokenReply && byId("voice").checked && !voiceInterrupted) {
             const bubble = addMessage("assistant", "");
             const node = document.createTextNode("");
@@ -3651,6 +3639,10 @@ byId("composer").onsubmit = async event => {
             if (liveMlsAttempt && (liveMlsAttempt.route === "server" || liveMlsAttempt.route === "pending")) {
                 void liveMlsAttempt.end();
                 if(liveMlsAttempt.route !== "existing")return;
+            }
+            if(tomOnlyFrenchReply()){
+                if(!finishCatalogReply())scheduleListening();
+                return;
             }
             const speechAnswer = answer.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
             if (!voiceInterrupted) { const rest = remainingMarcSpeech(speechAnswer, spoken); if(rest) streamQueue.push(rest); if (bargeResumeQueue.length) streamQueue.push(...bargeResumeQueue.splice(0)); playStream(); if (!currentUtterance && !finishCatalogReply()) scheduleListening(); } else if (!finishCatalogReply()) scheduleListening();
@@ -3906,42 +3898,6 @@ byId("message").addEventListener("input",()=>{
 });
 byId("message").value="";
 refresh();reportAvailability();
-/* Au chargement, Mia demande l'autorisation du microphone et commence à écouter.
-   Le navigateur doit toujours afficher sa demande d'autorisation : aucun accès silencieux. */
-async function activateMicrophoneOnArrival() {
-    if (liveVoice) { syncLiveMic(); void replayOfflineQuestions(); return; }
-    if (nativeVoice) return;
-    if (!navigator.mediaDevices?.getUserMedia) {
-        if (browserDialogue) { webMicUnavailable = true; refresh(); }
-        status("Micro automatique indisponible. Tu peux écrire à Marc 2.0 dans Messages.");
-        return;
-    }
-    if (!SpeechRecognition) {
-        if (browserDialogue) { webMicUnavailable = true; refresh(); }
-        status("Ce navigateur ne reconnaît pas la parole. Tu peux écrire à Marc 2.0 dans Messages.");
-        return;
-    }
-    try {
-        status("Autorise le microphone dans la fenêtre du navigateur pour parler directement à Marc 2.0.");
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop());
-        if (browserDialogue && (document.hidden || document.activeElement === byId("message") ||
-            byId("message").value || busy || session)) return;
-        session = true;
-        channel?.postMessage("conversation");
-        preloadModel();
-        refresh();
-        startListening();
-    } catch (error) {
-        session = false;
-        refresh();
-        const message = error?.name === "NotAllowedError"
-            ? "Le microphone n'a pas été autorisé. Autorise-le dans les paramètres du site, puis recharge la page."
-            : "Impossible d'activer le microphone automatiquement. Vérifie le microphone et les permissions du navigateur.";
-        if (browserDialogue) { webMicUnavailable = true; refresh(); }
-        status(message);
-    }
-}
 // Prépare la lecture pendant le geste utilisateur, avant l'attente de la réponse.
 function unlockVoiceOnInteraction(event) {
     if (!browserDialogue || legacyVoiceBlocked || !event.isTrusted) return;
@@ -3967,67 +3923,11 @@ function reprendreConnexionMarc(event) {
 document.addEventListener("pointerdown", reprendreConnexionMarc, true);
 document.addEventListener("focusin", reprendreConnexionMarc, true);
 
-const marcMicArrivalKey = "interstelliarc.mic-at-opening";
-const marcMicArrivalBox = byId("marc-mic-arrival");
+// Opening is passive on desktop and Android. The mic button remains manual.
 let marcAutoMicSession = false;
-let marcMicPermission = null;
-const onMarcMicPermissionChange = () => {
-    if (marcMicPermission?.state === "granted") void armMarcPreviouslyAllowedMic();
-    else if (marcAutoMicSession && session) stopMicrophone();
-};
-function setMarcMicArrival(value) {
-    marcMicArrivalBox.checked = value;
-    try {
-        localStorage.setItem(marcMicArrivalKey, value ? "yes" : "no");
-    } catch {}
-}
-if (browserDialogue && SpeechRecognition) {
-    try { marcMicArrivalBox.checked = localStorage.getItem(marcMicArrivalKey) !== "no"; } catch {}
-    marcMicArrivalBox.addEventListener("change", () => {
-        setMarcMicArrival(marcMicArrivalBox.checked);
-        if (marcMicArrivalBox.checked) void armMarcPreviouslyAllowedMic();
-        else if (marcAutoMicSession && session) stopMicrophone();
-    });
-    document.addEventListener("visibilitychange", () => {
-        if (document.hidden && marcAutoMicSession && session) stopMicrophone();
-        if (!document.hidden) void armMarcPreviouslyAllowedMic();
-    });
-    window.addEventListener("pageshow", event => {
-        if (event.persisted) void armMarcPreviouslyAllowedMic();
-    });
-} else byId("marc-mic-arrival-setting").hidden = true;
-async function armMarcPreviouslyAllowedMic() {
-    if (!marcMicArrivalBox.checked || !browserDialogue || visualMiaBubble || legacyVoiceBlocked ||
-        document.hidden || !SpeechRecognition || !navigator.permissions?.query ||
-        document.activeElement === byId("message") || byId("message").value || busy || session) return false;
-    try {
-        const permission = marcMicPermission || await navigator.permissions.query({name:"microphone"});
-        if (!marcMicPermission) {
-            marcMicPermission = permission;
-            permission.addEventListener?.("change", onMarcMicPermissionChange);
-        }
-        if (permission.state !== "granted" || !marcMicArrivalBox.checked || legacyVoiceBlocked || document.hidden ||
-            document.activeElement === byId("message") || byId("message").value || busy || session) return false;
-        marcAutoMicSession = true;
-        session = true;
-        refresh();
-        startListening();
-        return true;
-    } catch { return false; }
-}
-let marcMicOfferedAfterLogin = false;
-if (browserDialogue) window.addEventListener("mia-auth-ready", event => {
-    if (!event.detail?.user || marcMicOfferedAfterLogin) return;
-    marcMicOfferedAfterLogin = true;
-    void armMarcPreviouslyAllowedMic();
-});
+function setMarcMicArrival() { /* No automatic microphone preference. */ }
 const bootMia = () => {
-    if (visualMiaBubble) return;
-    preloadModel();
-    if (browserDialogue) {
-        prepareCachedMarcVoiceOnArrival();
-        void armMarcPreviouslyAllowedMic();
-    } else void activateMicrophoneOnArrival();
+    if (!visualMiaBubble) preloadModel();
 };
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
