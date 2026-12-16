@@ -1225,7 +1225,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur-tom-android.js?v=20261216-private-1", {type:"module"});
+    engine = new Worker("./moteur-tom-android.js?v=20261216-honor-2", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1480,7 +1480,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat") {
             imageDataUrl,
             mode,
             language: marcLanguageChoice,
-            serverTom: mode === "chat" && usingAndroidVoice() && Boolean(androidMlsModule) &&
+            serverTom: mode === "chat" && usingAndroidVoice() &&
                 browserDialogue && !legacyVoiceBlocked && byId("voice").checked && Boolean(MiaAudioContext),
 
             messages: [
@@ -2317,7 +2317,7 @@ function handleSpokenChoice(text) {
 }
 
 function startBargeRecognition(utterance) {
-    if (!browserDialogue || !session || document.hidden || !SpeechRecognition ||
+    if (tomOnlyFrenchReply() || !browserDialogue || !session || document.hidden || !SpeechRecognition ||
         !spokenReply || voiceChoice || browserBarge || recognition || webDraftNeedsConfirmation) return;
 
     let rec;
@@ -2558,6 +2558,14 @@ async function waitForMiaFrenchVoice(timeout = 1800) {
 
 function speak(content) {
     if (legacyVoiceBlocked || visualMiaBubble) return;
+    if (tomOnlyFrenchReply()) {
+        streamQueue = [];
+        if (!busy && !currentUtterance) {
+            status("La voix Piper n’a pas pu lire cette réponse. Le texte reste affiché.");
+            if(!finishCatalogReply())scheduleListening();
+        }
+        return;
+    }
     if (
         (!nativeVoice && !globalThis.speechSynthesis && !canUseLocalVoice && !(browserDialogue && globalThis.miaMarcVoice)) ||
         !byId("voice").checked
@@ -3025,7 +3033,7 @@ function showAndroidVoice(name) {
 function usingAndroidVoice() { return androidWebVoice; }
 function tomOnlyFrenchReply() { return androidWebVoice && browserDialogue && miaResponseLanguage==="fr"; }
 if (androidWebVoice) {
-    androidMlsModule=import("./browser-live-voice-tom.mjs?v=20261216-private-1")
+    androidMlsModule=import("./browser-live-voice-tom.mjs?v=20261216-honor-2")
         .then(m=>{openLiveMls=m.liveVoiceSession;resumePendingAndroidAudio();})
         .catch(()=>{
             androidMlsModule=null;
@@ -3043,11 +3051,12 @@ if (androidWebVoice) {
 function startMlsFallback() {
     // Tom is the only authorised French synthesis route for these replies.
     // Finish the text even if the relay failed, without speaking browser/MLS audio.
+    status("La voix Piper n’a pas pu lire cette réponse. Le texte reste affiché.");
     if(!busy && !finishCatalogReply())scheduleListening();
 }
 function handleIncomingMls(data) {
     if (data.type==="mls-offer") {
-        if(liveMlsAttempt||pendingAndroidAudio||!pending||!androidMlsModule||!androidWebVoice||
+        if(liveMlsAttempt||pendingAndroidAudio||!pending||!androidWebVoice||
             !byId("voice").checked||voiceInterrupted||currentUtterance)return;
         pendingAndroidAudio={frames:[],size:0,text:"",ended:false,failed:false};
         const ctx=enableMiaVoice();
@@ -3103,8 +3112,8 @@ function playSavedAndroidReply(waiting) {
     voiceMeter=meter;sampleBuffer=new Uint8Array(meter.fftSize);
     byId("mia-voice-stop-compact").hidden=false;
     byId("avatar").classList.add("speaking");
-    showAndroidVoice("Voix de synthèse");
-    if(session)startBargeRecognition(marker);
+    showAndroidVoice("Voix de synthèse (Piper)");
+    animateLips(marker);
     return true;
 }
 function resumePendingAndroidAudio() {
@@ -3115,8 +3124,9 @@ function resumePendingAndroidAudio() {
     try{if(playSavedAndroidReply(waiting))return;}catch{}
     let active;
     const marker={text:"",miaIndex:0,miaReply:spokenReply,miaRemote:false};
-    active=openLiveMls({context:voiceContext,waitMs:2300,
+    active=openLiveMls({context:voiceContext,waitMs:5500,
         existingSpeech:startMlsFallback,stopExisting:()=>{},
+        onPlaybackError:()=>status("La lecture Piper s’est interrompue. Le texte reste affiché."),
         onPlaybackStarted:(meter,ctx)=>{
             if(liveMlsAttempt!==active||voiceInterrupted)return;
             marker.miaAudioStarted=ctx.currentTime;
@@ -3126,8 +3136,8 @@ function resumePendingAndroidAudio() {
             byId("mia-voice-stop-compact").hidden=false;
             byId("avatar").classList.add("speaking");
             status("Marc 2.0 te répond.");
-            showAndroidVoice("Voix de synthèse");
-            if(session)startBargeRecognition(marker);
+            showAndroidVoice("Voix de synthèse (Piper)");
+            animateLips(marker);
         },
         onPlaybackDone:()=>{
             if(liveMlsAttempt!==active||currentUtterance!==marker)return;

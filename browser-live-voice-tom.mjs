@@ -3,7 +3,7 @@ import {playPcmMls} from './pcm-player.mjs';
 import {audioResponse} from './mux.mjs';
 
 // The page creates exactly one instance per answer. Current speech remains the fallback.
-export function liveVoiceSession({context,onPlaybackStarted,onPlaybackDone,onGap,existingSpeech,stopExisting,waitMs=500}) {
+export function liveVoiceSession({context,onPlaybackStarted,onPlaybackDone,onPlaybackError,onGap,existingSpeech,stopExisting,waitMs=500}) {
  const stop=new AbortController();
  let controller=null,playing=null,ready=false,ending=false,received=0;
  const queue=new ReadableStream({start(c){controller=c;},cancel(){controller=null;}});
@@ -21,7 +21,7 @@ export function liveVoiceSession({context,onPlaybackStarted,onPlaybackDone,onGap
     playing=playPcmMls(audioResponse(queue),context,{
      signal:stop.signal,connectTo:dest,onGap,
      claimStart:claim,onStart:(_t,ctx)=>{ready=true;onPlaybackStarted?.(dest,ctx);}
-    }).catch(()=>{if(!stop.signal.aborted)guard.serverFailed();}).finally(()=>{
+    }).catch(()=>{if(!stop.signal.aborted){if(guard.route==="server")onPlaybackError?.();else guard.serverFailed();}}).finally(()=>{
      dest.disconnect();if(ready)onPlaybackDone?.();
     });
    }
@@ -36,7 +36,7 @@ export function liveVoiceSession({context,onPlaybackStarted,onPlaybackDone,onGap
    if(typeof base64!=='string'||base64.length>5500)return;
    try{const b=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));if(b.length&&b.length%2===0)guard.offerAudio(b);}catch{guard.serverFailed();}
   },
-  audioError:guard.serverFailed,
+  audioError(){if(guard.route==="server")onPlaybackError?.();else guard.serverFailed();},
   end(){
    ending=true;if(controller){try{controller.close();}catch{}controller=null;}
    if(!playing)guard.serverFailed();
