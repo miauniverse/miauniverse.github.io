@@ -1193,11 +1193,14 @@ function refresh() {
     byId("voice").disabled = legacyVoiceBlocked ||
         (!browserDialogue && !nativeVoice && !globalThis.speechSynthesis && !canUseLocalVoice);
 
-    byId("mic").textContent = session
-        ? "Couper mon microphone"
-        : "Activer mon microphone";
-
-    byId("mic").setAttribute("aria-pressed", String(session));
+    const micControl=byId("mic");
+    const actualAndroidMic=Boolean(session && listening && webMicAudioReady && browserDialogue && androidWebVoice);
+    micControl.textContent = actualAndroidMic
+        ? "Microphone activé"
+        : session ? "Couper mon microphone" : "Activer mon microphone";
+    if (actualAndroidMic) micControl.setAttribute("aria-label","Microphone activé — couper mon microphone");
+    else if (micControl.hasAttribute("aria-label")) micControl.removeAttribute("aria-label");
+    micControl.setAttribute("aria-pressed", String(session));
     if (liveVoice) {
         byId("mic").disabled = false;
         byId("mic").textContent = liveMicReady ? "Micro ouvert" : "Activer le micro";
@@ -4081,8 +4084,10 @@ const bootMia = () => {
         if (help) help.textContent="Le micro s’ouvre sur Android si tu l’as déjà autorisé dans Chrome. Utilise « Couper mon microphone » pour le désactiver aussi aux prochaines visites. À la première visite, autorise le micro si tu veux parler.";
     }
     if (!visualMiaBubble) preloadModel();
-    void tryMarcMicArrival();
 };
+// This inline script is below the microphone controls. Do not wait for unrelated
+// module scripts before requesting already-authorized recognition.
+void tryMarcMicArrival();
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
 const deckPages={"decouverte.html":"Découverte","atelier.html":"Atelier vidéo","conditions.html":"Conditions","confidentialite.html":"Confidentialité"};
