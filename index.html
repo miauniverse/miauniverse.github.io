@@ -465,14 +465,14 @@ main.mia-home:not(.deck-open)>#avatar{min-height:0!important;height:100%!importa
 main.mia-home:not(.deck-open)>.studio{min-height:0!important;height:100%!important}
 }
 </style>
-<meta name="description" content="Discute avec Marc 2.0, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
+<meta name="description" content="Discute avec Marc 2.0, ton assistant personnel. La rubrique Vidéos donne accès à un générateur externe.">
 <link rel="canonical" href="https://miauniverse.github.io/">
-<meta property="og:title" content="Interstelliarc — Marc 2.0, assistant personnel et studio vidéo IA">
-<meta property="og:description" content="Discute avec Marc 2.0, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
+<meta property="og:title" content="Interstelliarc — Marc 2.0, assistant personnel et ressources vidéo">
+<meta property="og:description" content="Discute avec Marc 2.0, ton assistant personnel. La rubrique Vidéos donne accès à un générateur externe.">
 <meta property="og:image" content="https://miauniverse.github.io/mia-site-logo.webp">
 <meta name="theme-color" content="#07101f">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Interstelliarc","url":"https://miauniverse.github.io/","description":"Discute avec Marc 2.0, ton assistant personnel. L’atelier vidéo est temporairement en pause.","inLanguage":"fr-FR"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Interstelliarc","url":"https://miauniverse.github.io/","description":"Discute avec Marc 2.0, ton assistant personnel. La rubrique Vidéos donne accès à un générateur externe.","inLanguage":"fr-FR"}</script>
 <style id="mia-neon-ui-inline">
 /* Thème intégré depuis mia-neon-ui.css : pas de requête bloquant l’accueil. */
 /* Identité visuelle commune M’IA : panneaux clairs, fond nuit, accents néon. */
@@ -542,8 +542,8 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Interstelliarc">
 <meta property="og:locale" content="fr_FR">
-<meta name="twitter:title" content="Interstelliarc — Marc 2.0, assistant personnel et studio vidéo IA">
-<meta name="twitter:description" content="Discute avec Marc 2.0, ton assistant personnel. L’atelier vidéo est temporairement en pause.">
+<meta name="twitter:title" content="Interstelliarc — Marc 2.0, assistant personnel et ressources vidéo">
+<meta name="twitter:description" content="Discute avec Marc 2.0, ton assistant personnel. La rubrique Vidéos donne accès à un générateur externe.">
 <meta name="twitter:image" content="https://miauniverse.github.io/mia-site-logo.webp">
 <meta property="al:android:app_name" content="SURVIVOR 2.0">
 <style id="mia-home-nav-fix">
@@ -609,7 +609,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
     <nav class="site-nav" aria-label="Menu principal">
         <a href="index.html" aria-current="page">Accueil</a>
-        <a href="atelier.html">Atelier vidéo en pause</a>
+        <a href="atelier.html">Vidéos</a>
         <a href="outils.html">Outils</a>
         <a href="decouverte.html">Mes créations</a>
         <details class="nav-group"><summary>Infos</summary><div class="nav-menu"><a href="vision.html">La vision</a><a href="conditions.html">Conditions d’utilisation</a><a href="confidentialite.html">Confidentialité</a><a href="contact.html">Contact</a></div></details>
@@ -645,7 +645,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
          role="group"
          aria-label="Marc 2.0 en direct">
 
-        <div class="live-top"><span class="live-pill">MARC 2.0 EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Atelier vidéo en pause">VIDÉO EN PAUSE</a></div>
+        <div class="live-top"><span class="live-pill">MARC 2.0 EN DIRECT</span><a class="live-name studio-link" href="atelier.html" aria-label="Vidéos">VIDÉOS</a></div>
         <div id="mia-3d-host" class="mia-3d-host" aria-hidden="true"></div><div id="mia-live-subtitles" class="live-subtitles" aria-live="off">Parle à Marc 2.0 pour commencer…</div>
         
         
@@ -747,7 +747,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
                 <p id="greeting" hidden></p>
 
-                <p class="video-readiness-note"><strong>Atelier vidéo en pause.</strong> Tu peux toujours discuter avec Marc 2.0 ici.</p>
+                <p class="video-readiness-note"><strong>Vidéos.</strong> Le générateur s’ouvre sur Hugging Face.</p>
 
 
             </div>
@@ -4283,7 +4283,7 @@ const bootMia = () => {
 void tryMarcMicArrival();
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
-const deckPages={"decouverte.html":"Découverte","atelier.html":"Atelier vidéo","conditions.html":"Conditions","confidentialite.html":"Confidentialité"};
+const deckPages={"decouverte.html":"Découverte","atelier.html":"Vidéos","conditions.html":"Conditions","confidentialite.html":"Confidentialité"};
 // Navigate to standalone pages instead of displaying an iframe over Mia's chat.
 function openDeck(page){if(Object.hasOwn(deckPages,page))window.location.assign(page);}
 function closeDeck(){window.location.assign("index.html");}
