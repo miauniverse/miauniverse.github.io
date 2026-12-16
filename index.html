@@ -3791,6 +3791,7 @@ byId("composer").onsubmit = async event => {
    ========================================= */
 
 byId("mic").onclick = () => {
+    marcAutoMicUserOverride=true;
     webMicPausedForEditing=false;
     if (liveVoice) {
         liveMicWanted = !liveMicReady;
@@ -4026,11 +4027,35 @@ function reprendreConnexionMarc(event) {
 document.addEventListener("pointerdown", reprendreConnexionMarc, true);
 document.addEventListener("focusin", reprendreConnexionMarc, true);
 
-// Opening is passive on desktop and Android. The mic button remains manual.
+// Private preview only: try already-authorized capture once in a visible Android tab.
 let marcAutoMicSession = false;
-function setMarcMicArrival() { /* No automatic microphone preference. */ }
+let marcAutoMicChecked = false;
+let marcAutoMicUserOverride = false;
+function setMarcMicArrival(enabled) {
+    if (!enabled) {
+        marcAutoMicUserOverride = true;
+        marcAutoMicSession = false;
+    }
+}
+async function tryMarcMicArrival() {
+    if (!new URLSearchParams(location.search).has("essai-micro-arrivee") ||
+        !browserDialogue || !androidWebVoice || nativeVoice || liveVoice || !SpeechRecognition ||
+        document.hidden || !navigator.permissions?.query ||
+        marcAutoMicChecked || marcAutoMicUserOverride || session || busy) return;
+    marcAutoMicChecked = true;
+    try {
+        const grant = await navigator.permissions.query({name:"microphone"});
+        if (grant.state !== "granted" || document.hidden || marcAutoMicUserOverride ||
+            session || busy || webDraftNeedsConfirmation || byId("message").value.trim() ||
+            document.activeElement === byId("message")) return;
+        session = true;
+        refresh();
+        startListening();
+    } catch { /* No permission dialog, and the normal mic button stays available. */ }
+}
 const bootMia = () => {
     if (!visualMiaBubble) preloadModel();
+    void tryMarcMicArrival();
 };
 if (browserDialogue) document.addEventListener("DOMContentLoaded", bootMia, {once:true});
 else window.addEventListener("load", bootMia, {once:true});
