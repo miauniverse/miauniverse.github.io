@@ -3,6 +3,9 @@
 const endpoint="https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/chat";
 let processing=false;
 const notify=(type,data={})=>self.postMessage({type,...data});
+const textAnswer=value=>typeof value==="string"?value:typeof value==="number"&&Number.isFinite(value)?String(value):"";
+const isNumericOnly=text=>/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(text);
+
 let localePending=null, localeCached=null, localeExpires=0;
 function detectLocale(){
  if(localeCached && Date.now()<localeExpires) return Promise.resolve(localeCached);
@@ -199,8 +202,9 @@ self.onmessage=async ({data})=>{
      if (item.error) throw Error(String(item.error));
      if(audioNegotiated && typeof item.audio==="string" && item.audio.length<=5500)notify("mls-frame",{audio:item.audio,model:"piper-tom-stream-v1"});
      if(audioNegotiated && item.audio_error===true)notify("mls-failed",{model:"piper-tom-stream-v1"});
-     if (typeof item.response === "string" && item.response) {
-       answer += item.response;
+     const part=textAnswer(item.response);
+     if (part) {
+       answer += part;
        notify("partial", {text:answer});
      }
    };
@@ -227,7 +231,7 @@ self.onmessage=async ({data})=>{
    const speechBody = completed.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
    const endingCheck = speechBody.replace(/[*_~]+$/g,"").trim();
    const completeEnding = speechBody.endsWith(String.fromCharCode(96).repeat(3)) || /[.!?…]["”»')\]]*$/u.test(endingCheck);
-   const needsContinuation = Boolean(speechBody) && !completeEnding;
+   const needsContinuation = Boolean(speechBody) && !completeEnding && !isNumericOnly(endingCheck);
    if (depth < 2 && needsContinuation) {
      const followup = [
        ...turnMessages,
@@ -254,8 +258,9 @@ self.onmessage=async ({data})=>{
    ? {reply:await readStream(response)}
    : await response.json();
  if(audioOffered)notify("mls-end",{model:"piper-tom-stream-v1"});
- if(typeof result.reply!=="string"||!result.reply.trim())throw Error("Réponse vide.");
- notify("answer",{answer:result.reply.trim(), ...(asksWeb ? {sourceState,sources:sources.map(({title,url})=>({title,url}))} : {})});
+ const finalReply=textAnswer(result.reply).trim();
+ if(!finalReply)throw Error("Réponse vide.");
+ notify("answer",{answer:finalReply, ...(asksWeb ? {sourceState,sources:sources.map(({title,url})=>({title,url}))} : {})});
  }catch(e){notify("error",{error:e.message||"Connexion impossible."});}
  finally{processing=false;lastTransport=Date.now();}
 };
