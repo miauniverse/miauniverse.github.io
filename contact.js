@@ -9,6 +9,7 @@ const language = byId("language");
 const message = byId("message");
 const button = byId("submit");
 const status = byId("status");
+const email = byId("email");
 function reflectSubject() {
   const wantsLanguage = subject.value === "Demander une langue";
   byId("language-block").hidden = !wantsLanguage;
@@ -22,14 +23,12 @@ function reflectSubject() {
   else message.removeAttribute("aria-describedby");
 }
 function reflectReply() {
-  const reply = byId("reply").value;
-  for (const [field, method] of [["email","E-mail"], ["phone","Téléphone"]]) {
-    const active = reply === method;
-    byId(field + "-block").hidden = !active;
-    byId(field).disabled = !active;
-    byId(field).required = active;
-    if (!active) byId(field).value = "";
-  }
+  const wantsPhone = byId("reply").value === "Téléphone";
+  const phone = byId("phone");
+  byId("phone-block").hidden = !wantsPhone;
+  phone.disabled = !wantsPhone;
+  phone.required = wantsPhone;
+  if (!wantsPhone) phone.value = "";
 }
 byId("reply").addEventListener("change", reflectReply);
 reflectReply();
@@ -38,6 +37,11 @@ reflectSubject();
 form.addEventListener("submit", async event => {
   event.preventDefault();
   if (!/^[a-z0-9]{6,32}$/.test(FORM_ID) || button.disabled) return;
+  if (!email.checkValidity() || !email.value.trim()) {
+    status.textContent = "Indiquez une adresse e-mail valide avant d’envoyer.";
+    email.reportValidity();
+    return;
+  }
   if ((language.required && !language.value.trim()) ||
       (message.required && !message.value.trim())) {
     status.textContent = language.required ? "Indiquez la langue souhaitée." : "Écrivez un message avant d’envoyer.";
@@ -69,3 +73,4 @@ if (/^[a-z0-9]{6,32}$/.test(FORM_ID)) {
   fields.disabled = false;
   status.textContent = "";
 }
+
