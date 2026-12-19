@@ -1138,6 +1138,13 @@ let responseTimer, preview = null, spoken = "", streamQueue = [], voiceInterrupt
 let remoteVoiceGenerated = false;
 let remotePrefetchText = "";
 let history = [];
+let marcTabContext = [];
+function rememberMarcTabTurn(question, answer) {
+    if (!guestMode || !browserDialogue || typeof answer !== "string") return;
+    marcTabContext = [...marcTabContext.slice(-4),
+        {role:"user", content:String(question).slice(0,900)},
+        {role:"assistant", content:answer.slice(0,1200)}];
+}
 const memoryKey = "mia.conversation.v1";
 // Visiteur sans historique persistant. Anciennes donnees preservees pour migration future.
 let guestMode = !nativeVoice && !liveVoice;
@@ -1259,6 +1266,8 @@ function createEngine() {
         if (data.type === "locale") { miaResponseLanguage = data.language === "fr" ? "fr" : "en"; miaFrenchVoice = null; return; }
         if (data.type === "status") { status(data.message); return; }
         if (["mls-offer","mls-frame","mls-failed","mls-end"].includes(data.type)) {
+            if(data.type==="mls-offer" && data.model==="piper-tom-stream-v1" &&
+                browserDialogue && pending?.serverTom && miaResponseLanguage==="fr") marcTomStreamActive=true;
             if(tomOnlyFrenchReply() && data.model==="piper-tom-stream-v1") {
                 rememberMarcResumeAudio(pending?.entry,data);
                 handleIncomingMls(data);
@@ -1467,7 +1476,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = 
         "Réponds directement à sa question. " +
         "Formule des phrases naturelles et complètes, en adaptant la longueur à la demande. " +
         "Ne remplace pas la réponse par une formule toute faite. Si les mots reçus ne forment pas une question complète, demande une précision. " +
-        "Ne répète pas les salutations. " +
+        "Commence par le fait, la réponse ou l’action utile à la dernière demande. Ne commence pas une réponse à une question par une salutation, une présentation ou une formule du type « ravi de te rencontrer », et n’ajoute pas de relance automatique. Si le message n’est qu’une salutation, salue brièvement. Pour un suivi, reprends les faits déjà établis et dis clairement ce que tu ne sais pas. " +
         "Si tu ignores une réponse, dis-le. " +
         "Tu es également un assistant de programmation : tu peux concevoir, expliquer, corriger et refactoriser du code HTML, CSS, JavaScript, Python, JSON et des API. " +
         "Quand on te demande de coder, fournis du code complet et copiable, précise le nom du fichier et les étapes d’installation, et explique les erreurs concrètement. " +
@@ -1500,7 +1509,12 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = 
 
     return new Promise((resolve, reject) => {
 
-        pending = { resolve, reject, mode, entry:spokenReply, onSources };
+        marcTomStreamActive=false;
+        const serverTom = mode === "chat" && !imageDataUrl && (androidWebVoice || Boolean(openLiveMls)) &&
+            (!dialoguePilot() || !backgroundAnswers.size) &&
+            browserDialogue && !legacyVoiceBlocked && byId("voice").checked && Boolean(MiaAudioContext) &&
+            (!voiceTestActive || androidWebVoice);
+        pending = { resolve, reject, mode, entry:spokenReply, onSources, serverTom };
         refresh();
         clearTimeout(responseTimer);
         responseTimer = setTimeout(() => { engine?.terminate(); engine = null; ready = false; loading = false; pending = null; reject(new Error("Délai dépassé. Réessaie.")); }, 240000);
@@ -1511,8 +1525,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = 
             imageDataUrl,
             mode,
             language: marcLanguageChoice,
-            serverTom: mode === "chat" && usingAndroidVoice() && (!dialoguePilot() || !backgroundAnswers.size) &&
-                browserDialogue && !legacyVoiceBlocked && byId("voice").checked && Boolean(MiaAudioContext),
+            serverTom,
 
             messages: [
 
@@ -1521,7 +1534,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = 
                     content: instructions
                 },
 
-                ...(guestMode ? [] : history.slice(-4)),
+                ...(guestMode ? marcTabContext.slice(-6) : history.slice(-4)),
 
                 user
             ]
@@ -1963,6 +1976,7 @@ let localVoiceRetryAfter = 0;
 let marcFrenchVoiceForTab = null;
 let localVoiceJob;
 let localVoiceSource;
+let localTimbreCleanup;
 let localVoiceId = 0;
 function enableMiaVoice() {
     if (!canUseLocalVoice || !byId("voice").checked) return;
@@ -2022,6 +2036,8 @@ function stopLocalMiaVoice() {
         localVoiceSource.disconnect();
         localVoiceSource = undefined;
     }
+    localTimbreCleanup?.();
+    localTimbreCleanup=undefined;
     voiceMeter?.disconnect();
     voiceMeter = undefined;
 }
@@ -2033,7 +2049,9 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
     const source = voiceContext.createBufferSource();
     source.buffer = buffer;
     source.connect(voiceMeter);
-    voiceMeter.connect(voiceContext.destination);
+    if (useMarcTimbre10()) {
+        try{localTimbreCleanup=connectMarcTimbre10(voiceContext,voiceMeter);}catch{voiceMeter.connect(voiceContext.destination);}
+    } else voiceMeter.connect(voiceContext.destination);
     localVoiceSource = source;
     source.onended = () => { stopLocalMiaVoice(); utterance.onend(); };
     utterance.miaAudioStarted = voiceContext.currentTime - offset;
@@ -2041,10 +2059,17 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
     if (utterance.miaReply) utterance.miaReply.voiceEngine = "piper";
     utterance.onstart();
 }
+function useMarcTimbre10() {
+    return browserDialogue && !visualMiaBubble && miaResponseLanguage==="fr" &&
+        !new URLSearchParams(location.search).has("voix-test");
+}
 function getMiaVoiceWorker() {
     if (!localVoiceWorker) {
         localVoiceReady = false;
-        localVoiceWorker = new Worker("./mia-voice-worker.mjs?v=20261212-premier-son&voice=" + encodeURIComponent(marcVoiceMode), { type: "module", name: "marc-" + marcVoiceMode });
+        const profile=useMarcTimbre10() ? "tom-timbre10" : marcVoiceMode;
+        const script=useMarcTimbre10() ? "./mia-voice-worker-timbre10.mjs?v=1" :
+            "./mia-voice-worker.mjs?v=20261212-premier-son&voice=" + encodeURIComponent(marcVoiceMode);
+        localVoiceWorker = new Worker(script, { type:"module", name:"marc-"+profile });
         localVoiceWorker.onmessage = ({ data }) => {
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
         };
@@ -2057,7 +2082,7 @@ function getMiaVoiceWorker() {
 }
 const prewarmedMarcWorkers = new WeakSet();
 function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
-    if (androidWebVoice || secoursSeulSurLeWeb || !browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
+    if ((!useMarcTimbre10() && (androidWebVoice || secoursSeulSurLeWeb)) || !browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
     // En visiteur aussi, préparer la voix si le modèle est déjà en cache.
     if (early && (document.hidden ||
@@ -2314,6 +2339,7 @@ function clearBrowserConversationForAccountChange(){
     stopMicrophone();
     cancelVoiceSession();
     history=[];
+    marcTabContext=[];
     spoken="";
     recentSpoken="";
     bargeResumeQueue=[];
@@ -3058,7 +3084,9 @@ function speak(content) {
     };
     if (browserDialogue && secoursSeulSurLeWeb) {
         utterance.miaRemote = false;
-        void playBrowserFrench();
+        if(useMarcTimbre10() && !utterance.miaReply?.lockedBrowserVoice) {
+            void playPreferredMiaVoice(utterance,playBrowserFrench);
+        } else void playBrowserFrench();
         return;
     }
     if (relayMemberVoice()) {
@@ -3296,6 +3324,7 @@ function handleVoiceCommand(text) {
 
 const androidWebVoice = /\bAndroid\b/i.test((navigator.userAgentData?.platform || "")+" "+(navigator.userAgent || ""));
 let androidNativeVoiceProven = false;
+let marcTomStreamActive = false;
 let openLiveMls=null,liveMlsAttempt=null,pendingAndroidAudio=null,androidMlsModule=null;
 const androidVoiceUnlock=byId("android-voice-unlock");
 const androidVoiceLabel=byId("android-last-voice");
@@ -3304,9 +3333,8 @@ function showAndroidVoice(name) {
     androidVoiceLabel.textContent="Dernière voix utilisée : "+name;
     androidVoiceLabel.hidden=false;
 }
-function usingAndroidVoice() { return androidWebVoice; }
-function tomOnlyFrenchReply() { return androidWebVoice && browserDialogue && miaResponseLanguage==="fr"; }
-if (androidWebVoice) {
+function tomOnlyFrenchReply() { return (marcTomStreamActive || androidWebVoice && voiceTestActive) && browserDialogue && miaResponseLanguage==="fr"; }
+if (browserDialogue && !visualMiaBubble) {
     androidMlsModule=import("./browser-live-voice-tom.mjs?v=20261216-honor-2")
         .then(m=>{openLiveMls=m.liveVoiceSession;resumePendingAndroidAudio();})
         .catch(()=>{
@@ -3330,7 +3358,7 @@ function startMlsFallback() {
 }
 function handleIncomingMls(data) {
     if (data.type==="mls-offer") {
-        if(liveMlsAttempt||pendingAndroidAudio||!pending||!androidWebVoice||
+        if(liveMlsAttempt||pendingAndroidAudio||!pending||!tomOnlyFrenchReply()||
             !byId("voice").checked||voiceInterrupted||currentUtterance)return;
         pendingAndroidAudio={frames:[],size:0,text:"",ended:false,failed:false};
         const ctx=enableMiaVoice();
@@ -3356,6 +3384,19 @@ function handleIncomingMls(data) {
     if (data.type==="mls-failed"){liveMlsAttempt?.audioError();return;}
     if (data.type==="mls-end"){void liveMlsAttempt?.end();return;}
 }
+// Variante 10 de Tom : mêmes gains et fréquences que l’extrait d’écoute.
+function connectMarcTimbre10(context, analyser, replaceDirect=false) {
+    const gain=context.createGain();
+    gain.gain.value=Math.pow(10,-2/20);
+    const low=context.createBiquadFilter(), high=context.createBiquadFilter();
+    low.type=high.type="peaking";
+    low.frequency.value=450;low.Q.value=0.9;low.gain.value=-4;
+    high.frequency.value=2100;high.Q.value=1;high.gain.value=3;
+    gain.connect(low);low.connect(high);high.connect(context.destination);
+    if(replaceDirect) analyser.disconnect(context.destination);
+    analyser.connect(gain);
+    return ()=>{try{analyser.disconnect(gain);}catch{}gain.disconnect();low.disconnect();high.disconnect();};
+}
 function playSavedAndroidReply(waiting) {
     if(!waiting.ended||!waiting.frames.length||waiting.failed)return false;
     const chunks=waiting.frames.map(frame=>Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0)));
@@ -3369,12 +3410,14 @@ function playSavedAndroidReply(waiting) {
         for(let i=0;i<chunk.length;i+=2)pcm[pos++]=view.getInt16(i,true)/32768;
     }
     const node=ctx.createBufferSource(), meter=ctx.createAnalyser();
+    let clearTone=()=>{};
+    try{if(voiceTestActive)meter.connect(ctx.destination);else clearTone=connectMarcTimbre10(ctx,meter);}catch{meter.connect(ctx.destination);}
     const marker={text:waiting.text,miaIndex:0,miaReply:spokenReply,miaRemote:false,miaAudioStarted:ctx.currentTime};
     const owner={route:"server",audio(){},answerText(){},audioError(){},end(){return Promise.resolve();},
-        stop(){node.onended=null;try{node.stop();}catch{}node.disconnect();meter.disconnect();}};
-    node.buffer=buffer;node.connect(meter);meter.connect(ctx.destination);
+        stop(){node.onended=null;try{node.stop();}catch{}node.disconnect();clearTone();meter.disconnect();}};
+    node.buffer=buffer;node.connect(meter);
     node.onended=()=>{
-        node.disconnect();meter.disconnect();
+        node.disconnect();clearTone();meter.disconnect();
         if(liveMlsAttempt!==owner||currentUtterance!==marker)return;
         closeBargeRecognition();markMiaVoiceEnded(marker);currentUtterance=null;
         voiceMeter=undefined;byId("mia-voice-stop-compact").hidden=true;
@@ -3397,13 +3440,23 @@ function resumePendingAndroidAudio() {
         !byId("voice").checked||voiceInterrupted||currentUtterance)return;
     pendingAndroidAudio=null;androidVoiceUnlock.hidden=true;
     try{if(playSavedAndroidReply(waiting))return;}catch{}
-    let active;
+    let active, clearTone=()=>{};
     const marker={text:"",miaIndex:0,miaReply:spokenReply,miaRemote:false};
+    const fallback=text=>{
+        if(androidWebVoice && voiceTestActive){startMlsFallback();return;}
+        marcTomStreamActive=false;
+        // Aucune voix serveur n’a commencé : la voix habituelle reste disponible.
+        if(voiceInterrupted||!byId("voice").checked||busy)return;
+        const rest=remainingMarcSpeech(text,spoken);
+        if(rest){streamQueue.push(rest);playStream();}
+        if(!currentUtterance&&!finishCatalogReply())scheduleListening();
+    };
     active=openLiveMls({context:voiceContext,waitMs:5500,
-        existingSpeech:startMlsFallback,stopExisting:()=>{},
+        existingSpeech:fallback,stopExisting:()=>{},
         onPlaybackError:()=>status("La lecture Piper s’est interrompue. Le texte reste affiché."),
         onPlaybackStarted:(meter,ctx)=>{
             if(liveMlsAttempt!==active||voiceInterrupted)return;
+            try{if(!voiceTestActive)clearTone=connectMarcTimbre10(ctx,meter,true);}catch{}
             marker.miaAudioStarted=ctx.currentTime;
             marker.text=spokenReply?.liveTranscript?.text||"";
             currentUtterance=marker;
@@ -3416,6 +3469,7 @@ function resumePendingAndroidAudio() {
             if(session)startBargeRecognition(marker);
         },
         onPlaybackDone:()=>{
+            clearTone();
             if(liveMlsAttempt!==active||currentUtterance!==marker)return;
             closeBargeRecognition();markMiaVoiceEnded(marker);currentUtterance=null;
             voiceMeter=undefined;byId("mia-voice-stop-compact").hidden=true;
@@ -3423,6 +3477,8 @@ function resumePendingAndroidAudio() {
             if(!finishCatalogReply())scheduleListening();
         }
     });
+    const stopPlayback=active.stop;
+    active.stop=()=>{clearTone();stopPlayback();};
     liveMlsAttempt=active;
     if(waiting.text)active.answerText(waiting.text);
     for(const frame of waiting.frames)active.audio(frame);
@@ -3895,11 +3951,14 @@ byId("composer").onsubmit = async event => {
         if (!guestMode) history = [...history.slice(-98), {role:"user", content:question}, {role:"assistant", content:answer}];
         if(catalogEntry) void window.marcPrivateHistory?.finish(catalogEntry.privateHistoryTicket,question,answer);
         saveHistory();
+        const hadWebAttachment = Boolean(selectedWebAttachment);
         if (documentText) { attachedText = ""; byId("attachment-info").textContent = ""; }
         if (selectedWebAttachment) clearWebAttachment();
         lastReply = answer;
 
         if (version !== turnVersion) return;
+        // Only completed ordinary turns, not uploaded files or transcripts.
+        if (!documentText && !webDocument && !hadWebAttachment) rememberMarcTabTurn(question,answer);
 
         if (catalogEntry) {
             rememberMarcResumeAnswer(catalogEntry,answer);
@@ -4134,6 +4193,7 @@ byId("reset").onclick = () => {
     silenceMia();
 
     history = [];
+    marcTabContext = [];
     if (liveVoice) persistOfflineQueue([]);
     saveHistory();
     attachedText = ""; lastReply = ""; byId("attachment-info").textContent = "";
