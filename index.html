@@ -3976,7 +3976,11 @@ byId("composer").onsubmit = async event => {
         if (prompt.length > 8000) throw Error("Le texte joint est trop long. Raccourcis-le puis réessaie.");
         if (aiImageMode && (documentText || webDocument || selectedWebAttachment?.imageDataUrl)) throw Error("Retire la pièce jointe avant de créer une image.");
         let researched;
-        const reply = answerQuestion(prompt, selectedWebAttachment?.imageDataUrl || "", aiImageMode ? "image" : "chat", (items,state)=>{researched={items,state};});
+        // Use the actual submitted text, not the turn with added background.
+        const fragmentText=question.toLowerCase().trim().replace(/^\s*(?:(?:bonjour|salut)\s+)?agent\s+i[.\s]*a\.?[\s,;:!—-]+/u,'').replace(/^est[\s-]*ce\s+que\s+/u,'').trim();
+        const shortFragment=/^(?:(?:dis(?:-moi)?|alors|euh)[\s,]+)?(?:(?:tu peux|tu pourrais|tu voudrais|peux-tu|pourrais-tu|j’aimerais|j'aimerais|je voudrais)\s+(?:me|nous|te)|(?:tu peux|tu pourrais|peux-tu|pourrais-tu)\s*…)(?:\s*(?:…|\.{2,}))?$/u;
+        const clearlyCut=browserDialogue && !aiImageMode && !documentText && !selectedWebAttachment && marcLanguageChoice!=="en" && (marcLanguageChoice==="fr" || miaResponseLanguage==="fr") && question.length<100 && shortFragment.test(fragmentText);
+        const reply = clearlyCut ? Promise.resolve("Ta phrase s’est coupée, tu peux répéter ?") : answerQuestion(prompt, selectedWebAttachment?.imageDataUrl || "", aiImageMode ? "image" : "chat", (items,state)=>{researched={items,state};});
         const answer = await reply;
         if(version!==turnVersion)return;
         if (answer && typeof answer === "object" && answer.kind === "generated-image") {
