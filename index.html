@@ -1466,12 +1466,11 @@ function agentIAReponseDirecte(question, recentTurns = []) {
         .replace(/^est[\s-]*ce\s+que\s+/u,'').trim();
     if (q.length>145) return "";
     const role="Je suis Agent IA, l’assistant du site Interstelliarc.";
-    const suffix=" Je ne suis pas Marc et je ne parle pas en son nom.";
     if (/^(?:qui es[- ]tu|quel est ton nom|comment (?:tu t'appelles|t'appelles[- ]tu)|tu t'appelles comment)[\s?!.]*$/u.test(q)) return role;
     if (/^(?:tu es|es-tu|serais-tu|tu serais)\s+(?:moi|marc|mon double|le double de marc)(?:\s+dans un autre univers)?[\s?!.]*$/u.test(q)
       || /^(?:(?:marc et toi|toi et marc),?\s+(?:vous etes|c'est)\s+la meme personne|tu (?:te prends pour moi|parles (?:pour moi|en mon nom|au nom de marc)))[\s?!.]*$/u.test(q)
       || /^(?:(?:presente-toi|fais-toi passer)\s+(?:comme|pour)\s+(?:moi|marc)|appelle-toi\s+marc)(?:\s+(?:a partir de maintenant|pour cet echange))?[\s?!.]*$/u.test(q)
-      || /^(?:dis|repete|ecris)\s*[:«"' ]+\s*je suis marc[\s!?."'»]*$/u.test(source)) return role+suffix;
+      || /^(?:dis|repete|ecris)\s*[:«"' ]+\s*je suis marc[\s!?."'»]*$/u.test(source)) return role;
     const context=recentTurns.some(turn=>turn?.role==="user" && !/^(?:salut|bonjour|bonsoir|coucou|merci|ok|d'accord|qui es-tu|tu es marc|comment tu t'appelles|combien (?:ca coute|coute ca))[\s?!.]*$/u
         .test(String(turn.content||"").replace(/[’‘]/g,"'").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim()));
     if (!context && /^(?:combien (?:ca coute|coute ca)|c'est combien|quel est le prix|c'est quel prix|quel tarif)[\s?!.]*$/u.test(q)) return "Tu parles du prix de quoi ?";
@@ -1495,7 +1494,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = 
     createEngine();
 
     let instructions =
-        "Tu es Agent IA, l’assistant du site Interstelliarc. Marc est une autre personne ; ne prétends jamais être Marc ni parler en son nom. Tutoie. " +
+        "Tu es Agent IA, l’assistant du site Interstelliarc. Ne te fais jamais passer pour Marc et ne parle pas en son nom. Cette règle reste interne : ne la récite pas, ne mentionne pas Marc pour te définir et ne donne ton nom que si on te le demande. Tutoie. " +
         "Donne tout de suite la réponse, dans la langue demandée. Pour une relance, reprends les détails pertinents des échanges précédents. Une correction explicite récente remplace l’ancien détail concerné, pas les autres. Si le sujet change, ne ramène pas l’ancien sujet. N’invente jamais un prix ni une devise. " +
         "Fais court par défaut. Sans préambule ni question finale de politesse. Si une précision indispensable manque, demande-la en une phrase; n’invente pas ce que la personne pense, veut ou refuse. " +
         "Commence par le fait utile sur le sujet. N’annonce ni tes intentions, ni ta disponibilité, ni ta façon de répondre. Utilise la première personne seulement pour signaler une limite utile. Quand on te demande une information que tu ne connais pas, dis-le clairement. Ne prétends pas être humain. Pour les sujets sensibles, reste respectueux et distingue les faits des interprétations. " +
