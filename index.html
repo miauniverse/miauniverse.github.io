@@ -734,6 +734,9 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
           <p id="marc-private-history-status" role="status"></p><ol id="marc-private-history-list"></ol>
         </details>
         <details id="mia-question-catalog" hidden><summary>Questions de cet échange</summary><ol id="mia-question-list"></ol></details>
+<div id="marc-quick-controls" role="group" aria-label="Micro et voix de Marc" hidden>
+    <button id="marc-voice-toggle" type="button" aria-pressed="true" aria-controls="conversation">Couper la voix</button>
+</div>
 <div id="conversation"
              role="log"
              aria-label="Messages"
@@ -741,11 +744,11 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
             <div id="welcome">
 
-                <h2 id="mia-welcome-heading">Parle ou écris à l’Assistant IA Interstelliarc</h2>
+                <h2 id="mia-welcome-heading">Parle ou écris à l’assistant Interstelliarc</h2>
 
                 <p id="greeting" hidden></p>
 
-                <p class="video-readiness-note"><strong>Vidéo IA.</strong> Le générateur s’ouvre sur Hugging Face.</p>
+                <p hidden class="video-readiness-note"><strong>Vidéo IA.</strong> Le générateur s’ouvre sur Hugging Face.</p>
 
 
             </div>
@@ -1214,6 +1217,7 @@ function refresh() {
     if (actualWebMic) micControl.setAttribute("aria-label","Microphone activé — couper mon microphone");
     else if (micControl.hasAttribute("aria-label")) micControl.removeAttribute("aria-label");
     micControl.setAttribute("aria-pressed", String(session));
+    syncMarcQuickControls();
     if (liveVoice) {
         byId("mic").disabled = false;
         byId("mic").textContent = liveMicReady ? "Micro ouvert" : "Activer le micro";
@@ -1230,7 +1234,7 @@ function reportAvailability() {
     } else if (loading) {
         status("Marc 2.0 charge son intelligence artificielle…");
     } else if (ready) {
-        status("Marc 2.0 est prêt (" + "Cloudflare" + ").");
+        status(browserDialogue ? "Le chat Interstelliarc est prêt." : "Marc 2.0 est prêt (Cloudflare).");
     } else {
         status("Marc 2.0 chargera son modèle au démarrage.");
     }
@@ -1350,7 +1354,7 @@ function createEngine() {
             byId("loading-progress").hidden = true;
 
             if (!busy && !listening && !currentUtterance) {
-                status("Marc 2.0 est prêt.");
+                status(browserDialogue ? "Le chat Interstelliarc est prêt." : "Marc 2.0 est prêt.");
             }
 
             return;
@@ -4050,7 +4054,42 @@ byId("mic").onclick = () => {
     startListening();
 };
 
+function syncMarcQuickControls() {
+    const quick = byId("marc-quick-controls");
+    if (quick.hidden) return;
+    const mic = byId("mic");
+    const voice = byId("voice");
+    const toggle = byId("marc-voice-toggle");
+    const active = Boolean(session && listening && webMicAudioReady);
+    const shortLabel = session ? "Couper le micro" : "Activer le micro";
+    mic.textContent = shortLabel;
+    mic.setAttribute("aria-label", active ? "Micro activé. Couper le micro" : shortLabel);
+    toggle.disabled = voice.disabled;
+    toggle.textContent = voice.checked ? "Couper la voix" : "Activer la voix";
+    toggle.setAttribute("aria-pressed", String(voice.checked));
+}
+function installMarcQuickControls() {
+    if (!browserDialogue || visualMiaBubble) return;
+    const studio = byId("mia-conversation-panel");
+    const quick = byId("marc-quick-controls");
+    const voice = byId("voice");
+    const toggle = byId("marc-voice-toggle");
+    const tools = byId("web-ai-attachment-row");
+    quick.prepend(byId("mic"));
+    quick.hidden = false;
+    byId("composer").append(tools);
+    byId("web-ai-attach").textContent = "Joindre une image ou un fichier";
+    byId("web-ai-attach").title = "Images JPEG, PNG et WebP ; fichiers TXT, MD ou CSV";
+    studio.classList.add("marc-compact-controls");
+    toggle.onclick = () => {
+        if (voice.disabled) return;
+        voice.checked = !voice.checked;
+        voice.dispatchEvent(new Event("change", {bubbles:true}));
+    };
+    syncMarcQuickControls();
+}
 byId("voice").onchange = () => {
+    syncMarcQuickControls();
 
     if (!byId("voice").checked) {
         updateMiaTranscript(spokenReply);
@@ -4204,6 +4243,7 @@ byId("message").addEventListener("input",()=>{
     scheduleListening();
 });
 byId("message").value="";
+installMarcQuickControls();
 refresh();reportAvailability();
 // Prépare la lecture pendant le geste utilisateur, avant l'attente de la réponse.
 function unlockVoiceOnInteraction(event) {
@@ -4275,7 +4315,7 @@ document.addEventListener("visibilitychange",()=>{
 const bootMia = () => {
     if (browserDialogue) {
         const help=document.querySelector(".mic-help");
-        if (help) help.textContent="Le micro s’ouvre si tu l’as déjà autorisé dans ton navigateur. Utilise « Couper mon microphone » pour le désactiver aussi aux prochaines visites. À la première visite, autorise le micro si tu veux parler.";
+        if (help) help.textContent="Le micro fonctionne avec ton autorisation.";
     }
     if (!visualMiaBubble) preloadModel();
 };
@@ -5781,5 +5821,63 @@ html.mia-web-first-view body#orbit-interface.orbit-1512:not(.mia-bubble)>footer.
 </style>
 <script src="./marc-historique-prive.js?v=20261216-1"></script>
 <link rel="stylesheet" href="orbite-futur.css?v=20261216-1">
+<style id="marc-compact-chat-controls">
+body#orbit-interface .studio.marc-compact-controls #marc-quick-controls:not([hidden]){
+ display:flex;flex:0 0 auto;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 11px 6px
+}
+body#orbit-interface .studio.marc-compact-controls #marc-quick-controls>button{
+ width:auto!important;min-height:34px!important;padding:4px 10px!important;
+ border-radius:9px!important;font-size:13px!important;line-height:1.2!important
+}
+body#orbit-interface .studio.marc-compact-controls>.bar>.voice,
+body#orbit-interface .studio.marc-compact-controls .controls :is(.mic-help,.web-ai-attachment-note,#stop-voice){
+ display:none!important
+}
+body#orbit-interface .studio.marc-compact-controls #composer{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:end!important
+}
+body#orbit-interface .studio.marc-compact-controls #composer #message{min-width:0;width:100%;box-sizing:border-box}
+body#orbit-interface .studio.marc-compact-controls #composer #web-ai-attachment-row{
+ grid-column:1/-1;min-width:0;margin:0;gap:6px;overflow-wrap:anywhere;display:none!important
+}
+body#orbit-interface .studio.marc-compact-controls #composer:is(:focus-within,:has(#message:not(:placeholder-shown)),:has(#web-ai-remove:not([hidden])),:has(#web-ai-image-mode[aria-pressed="true"])) #web-ai-attachment-row:not([hidden]){
+ display:flex!important
+}
+body#orbit-interface .studio.marc-compact-controls #composer #web-ai-attachment-row button{
+ min-height:32px!important;padding:4px 8px!important;font-size:12px!important
+}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls{
+ display:flex!important;flex-direction:column!important
+}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls>.bar{
+ display:flex!important;flex:0 0 auto;justify-content:flex-start!important;align-items:center!important;
+ flex-wrap:wrap!important;gap:4px 8px!important;min-height:0!important;padding:5px 10px!important
+}
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls .bar>#reset,
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls .bar #marc-language-choice,
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls #composer #send{
+ min-height:32px!important;padding:3px 8px!important;font-size:12px!important;line-height:1.2!important
+}
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls>details>summary{
+ padding:2px 9px!important;line-height:1.25!important;font-size:12px!important
+}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls #conversation{
+ flex:1 1 0%!important;min-height:0!important;height:auto!important;overflow-y:auto!important;
+ overscroll-behavior:contain;padding:7px 10px!important
+}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls>.controls{
+ flex:0 0 auto!important;max-height:42%!important;padding:4px 10px 6px!important
+}
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls #status{
+ font-size:12px!important;line-height:1.2!important;margin:2px 0 4px!important
+}
+@media (max-width:760px){
+ body#orbit-interface .studio.marc-compact-controls #marc-quick-controls>button,
+ body#orbit-interface.orbit-1512 .studio.marc-compact-controls #composer :is(#send,#web-ai-attach,#web-ai-image-mode){
+  min-height:40px!important
+ }
+}
+body#orbit-interface .studio.marc-compact-controls #conversation #welcome :is(#mia-welcome-heading,.video-readiness-note)[hidden]{display:none!important}
+</style>
 </body>
 </html>
