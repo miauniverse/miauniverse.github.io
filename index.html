@@ -1460,8 +1460,20 @@ function preloadModel() {
     }
 }
 
+function marcSimpleGreeting(text) {
+    const greeting=normalizeCommand(text).replace(/\s+/g," ");
+    const match=/^(bonjour|salut|bonsoir|coucou)(?: marc(?: 2(?: 0|0)?)?)?$/.exec(greeting);
+    if (!match) return "";
+    const word=match[1];
+    return word.charAt(0).toUpperCase()+word.slice(1)+" !";
+}
 function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = null) {
 
+    if (browserDialogue && mode==="chat" && !imageDataUrl && marcLanguageChoice!=="en" &&
+        (marcLanguageChoice==="fr" || miaResponseLanguage==="fr")) {
+        const greeting=marcSimpleGreeting(question);
+        if (greeting) return Promise.resolve(greeting);
+    }
     createEngine();
 
     let instructions =
