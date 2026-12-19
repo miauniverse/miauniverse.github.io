@@ -3522,6 +3522,7 @@ function startListening() {
     let stopTimer = null;
     let stopping = false;
     let speechEnded = false;
+    let heardSpeech = false;
     let transcript = "";
     let finalTranscript = "";
     let hesitantTranscript = false;
@@ -3540,7 +3541,11 @@ function startListening() {
         }
         refresh();
         if (!session) return;
-        if (currentUtterance || !transcript.trim()) { scheduleListening(); return; }
+        if (currentUtterance || !transcript.trim()) {
+            if (browserDialogue && heardSpeech && speechEnded && !currentUtterance && !transcript.trim())
+                status("Je n’ai pas entendu la phrase. Tu peux répéter ?");
+            scheduleListening();return;
+        }
         const question = finalTranscript.trim().slice(0, 4000);
         if (voiceChoice?.ready) { handleSpokenChoice(question === transcript.trim().slice(0, 4000) ? question : ""); return; }
         if (!question || question !== transcript.trim().slice(0, 4000)) {
@@ -3597,6 +3602,7 @@ function startListening() {
         const delay = dialoguePilot()?2100:desktopVoiceListening?DESKTOP_QUESTION_PAUSE:confirmed?1400:SILENCE_DELAY;
         pauseTimer = setTimeout(() => {
             if (transcript.trim()) requestRecognitionStop();
+            else if (browserDialogue && heardSpeech && speechEnded && !voiceChoice) finishRecognition(true);
         }, delay);
     }
 
@@ -3616,6 +3622,7 @@ function startListening() {
     rec.onsoundstart = () => status("Un son est détecté. Marc 2.0 essaie de reconnaître les mots.");
 
     rec.onspeechstart = () => {
+        heardSpeech = true;
         // Ne jamais interrompre Mia sur un simple événement acoustique.
         status("Voix détectée. Marc 2.0 transcrit ta question…");
         earlyEchoStart = browserDialogue && lastSpokenAt > 0 &&
@@ -3628,7 +3635,7 @@ function startListening() {
         lastHeard = performance.now();
     };
 
-    rec.onspeechend = () => { speechEnded = true; endAfterPause(); };
+    rec.onspeechend = () => { heardSpeech = true; speechEnded = true; endAfterPause(); };
 
     rec.onresult = event => {
         if (recognition !== rec) return;
