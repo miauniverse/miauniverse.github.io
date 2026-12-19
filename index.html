@@ -5846,7 +5846,37 @@ body#orbit-interface .studio.marc-compact-controls #composer:is(:focus-within,:h
 body#orbit-interface .studio.marc-compact-controls #composer #web-ai-attachment-row button{
  min-height:32px!important;padding:4px 8px!important;font-size:12px!important
 }
-@media (max-width:760px){body#orbit-interface .studio.marc-compact-controls #marc-quick-controls>button{min-height:40px!important}}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls{
+ display:flex!important;flex-direction:column!important
+}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls>.bar{
+ display:flex!important;flex:0 0 auto;justify-content:flex-start!important;align-items:center!important;
+ flex-wrap:wrap!important;gap:4px 8px!important;min-height:0!important;padding:5px 10px!important
+}
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls .bar>#reset,
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls .bar #marc-language-choice,
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls #composer #send{
+ min-height:32px!important;padding:3px 8px!important;font-size:12px!important;line-height:1.2!important
+}
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls>details>summary{
+ padding:2px 9px!important;line-height:1.25!important;font-size:12px!important
+}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls #conversation{
+ flex:1 1 0%!important;min-height:0!important;height:auto!important;overflow-y:auto!important;
+ overscroll-behavior:contain;padding:7px 10px!important
+}
+html.mia-web-first-view body#orbit-interface.orbit-1512 main.mia-home[data-mia-chat-ready]>.studio.marc-compact-controls>.controls{
+ flex:0 0 auto!important;max-height:42%!important;padding:4px 10px 6px!important
+}
+body#orbit-interface.orbit-1512 .studio.marc-compact-controls #status{
+ font-size:12px!important;line-height:1.2!important;margin:2px 0 4px!important
+}
+@media (max-width:760px){
+ body#orbit-interface .studio.marc-compact-controls #marc-quick-controls>button,
+ body#orbit-interface.orbit-1512 .studio.marc-compact-controls #composer :is(#send,#web-ai-attach,#web-ai-image-mode){
+  min-height:40px!important
+ }
+}
 </style>
 </body>
 </html>
