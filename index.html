@@ -841,6 +841,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
 
 
+<script src="./marc-monitor.js"></script>
 <script>
 "use strict";
 
@@ -1244,11 +1245,12 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur-tom-android.js?v=20261216-nombres-1", {type:"module"});
+    engine = new Worker("./moteur-tom-android.js?v=monitor-1", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
         if(engine!==startedEngine)return;
+        if (data.type === "monitor") { if (pending) window.marcMonitor?.update(data); return; }
         if (data.type === "locale") { miaResponseLanguage = data.language === "fr" ? "fr" : "en"; miaFrenchVoice = null; return; }
         if (data.type === "status") { status(data.message); return; }
         if (["mls-offer","mls-frame","mls-failed","mls-end"].includes(data.type)) {

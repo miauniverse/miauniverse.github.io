@@ -116,6 +116,7 @@ self.onmessage=async ({data})=>{
  let webContext = "";
  const sources=[]; let sourceState="";
  if (asksWeb) {
+   notify("monitor",{state:"waiting"});
    notify("status",{message:"Je cherche des sources fiables pour vérifier les éléments historiques…"});
    let searchWaitTicks = 0;
    const searchProgressTimer = setInterval(() => {
@@ -155,6 +156,7 @@ self.onmessage=async ({data})=>{
      webContext = "\n\nLa recherche Web a échoué. Dis-le clairement et ne prétends pas avoir consulté des sources.";
    } finally {
      clearInterval(searchProgressTimer);
+     notify("monitor",{state:sourceState,sources});
    }
  }
  const promptText = [
