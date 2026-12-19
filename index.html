@@ -744,11 +744,11 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 
             <div id="welcome">
 
-                <h2 id="mia-welcome-heading">Parle ou écris à l’Assistant IA Interstelliarc</h2>
+                <h2 hidden id="mia-welcome-heading">Parle ou écris à l’Assistant IA Interstelliarc</h2>
 
                 <p id="greeting" hidden></p>
 
-                <p class="video-readiness-note"><strong>Vidéo IA.</strong> Le générateur s’ouvre sur Hugging Face.</p>
+                <p hidden class="video-readiness-note"><strong>Vidéo IA.</strong> Le générateur s’ouvre sur Hugging Face.</p>
 
 
             </div>
@@ -5877,6 +5877,7 @@ body#orbit-interface.orbit-1512 .studio.marc-compact-controls #status{
   min-height:40px!important
  }
 }
+body#orbit-interface .studio.marc-compact-controls #conversation #welcome :is(#mia-welcome-heading,.video-readiness-note)[hidden]{display:none!important}
 </style>
 </body>
 </html>
