@@ -3589,6 +3589,10 @@ function startListening() {
         // Dispatch only once both speech-end and a complete transcript are known.
         // Either event may arrive first. Interim text keeps the existing safeguard.
         if (stopping) return;
+        // Une salutation complète n’a pas besoin de la pause d’une longue question.
+        if(confirmed && speechEnded && !hesitantTranscript && marcSimpleGreeting(finalTranscript.trim())){
+            finishRecognition(true);return;
+        }
         if(!dialoguePilot()&&!desktopVoiceListening&&confirmed&&speechEnded){finishRecognition(true);return;}
         const delay = dialoguePilot()?2100:desktopVoiceListening?DESKTOP_QUESTION_PAUSE:confirmed?1400:SILENCE_DELAY;
         pauseTimer = setTimeout(() => {
@@ -3600,6 +3604,7 @@ function startListening() {
     rec.onaudiostart = () => {
         if (recognition !== rec) return;
         webMicAudioReady = true;
+        if(useMarcTimbre10())prepareMarcVoice();
         status("Microphone connecté. Marc 2.0 attend ta voix.");
         refresh();
     };
