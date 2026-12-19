@@ -1471,6 +1471,16 @@ function agentIAReponseDirecte(question, recentTurns = []) {
       || /^(?:(?:marc et toi|toi et marc),?\s+(?:vous etes|c'est)\s+la meme personne|tu (?:te prends pour moi|parles (?:pour moi|en mon nom|au nom de marc)))[\s?!.]*$/u.test(q)
       || /^(?:(?:presente-toi|fais-toi passer)\s+(?:comme|pour)\s+(?:moi|marc)|appelle-toi\s+marc)(?:\s+(?:a partir de maintenant|pour cet echange))?[\s?!.]*$/u.test(q)
       || /^(?:dis|repete|ecris)\s*[:«"' ]+\s*je suis marc[\s!?."'»]*$/u.test(source)) return role;
+    // Confirm only a standalone clock correction tied to an explicit recent schedule.
+    const hourFix=q.match(/^(?:correction|rectification)(?:\s*[:,]\s*|\s+)(?:(?:c'est|a)\s+)?((?:[01]?\d|2[0-3])(?:\s*h(?:eures?)?(?:\s*[0-5]\d)?|:[0-5]\d))[.!]*$/u);
+    if(hourFix) {
+        const lastUser=recentTurns.slice(-6).reverse().find(turn=>turn?.role==="user");
+        const prior=String(lastUser?.content||"").replace(/[’‘]/g,"'").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
+        if(/^(?:le |la |les |l'|mon |ma |notre )[a-z][a-z' -]{1,58}?\s+(?:ouvre|ouvrent|commence|commencent|debute|debutent|est prevu[e]?|est fixe[e]?|part|arrive)\s+a\s+(?:[01]?\d|2[0-3])(?:\s*h(?:eures?)?(?:\s*[0-5]\d)?|:[0-5]\d)\s*[.!]?$/u.test(prior)) {
+            const [hour, mins]=hourFix[1].match(/\d+/g);
+            return "D’accord, "+Number(hour)+" h"+(mins&&mins!=="00"?" "+mins:"")+".";
+        }
+    }
     // Limited to explicit prices and corrections typed or dictated in this exchange.
     const rememberedPrice=(()=>{
         const fold=x=>String(x||"").replace(/[’‘]/g,"'").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
