@@ -3492,6 +3492,14 @@ function resumePendingAndroidAudio() {
     if(waiting.ended)void active.end();
 }
 
+function micTranscriptIsUncertain(results) {
+    return results.some(result=>{
+        if(!result.isFinal || !result[0]?.transcript?.trim()) return false;
+        const confidence=result[0].confidence;
+        // Zero or absent may mean the browser does not report a confidence.
+        return Number.isFinite(confidence) && confidence>0 && confidence<0.48;
+    });
+}
 function startListening() {
 
     if (!session || busy || recognition || currentUtterance || streamQueue.length || !SpeechRecognition || (voiceChoice && !voiceChoice.ready) ||
@@ -3516,6 +3524,7 @@ function startListening() {
     let speechEnded = false;
     let transcript = "";
     let finalTranscript = "";
+    let hesitantTranscript = false;
     let earlyEchoStart = false;
     const confirmedEchoRows = new Map();
 
@@ -3537,6 +3546,19 @@ function startListening() {
         if (!question || question !== transcript.trim().slice(0, 4000)) {
             if(browserDialogue){webDraftNeedsConfirmation=true;refresh();}
             status("Transcription à confirmer. Vérifie le texte, puis appuie sur Envoyer.");
+            return;
+        }
+        if (browserDialogue && hesitantTranscript) {
+            byId("message").value = "";
+            marcTomStreamActive = false;
+            const repeat="Je n’ai pas bien compris. Tu peux répéter ?";
+            status(repeat);
+            if (byId("voice").checked) {
+                spokenReply=null;
+                voiceInterrupted=false;
+                speak(repeat);
+            }
+            if (!currentUtterance) scheduleListening();
             return;
         }
         if (handleVoiceCommand(question)) {
@@ -3628,7 +3650,8 @@ function startListening() {
         });
         const allResults = rows.filter((_,index)=>keep[index]);
         const fresh = rows.slice(event.resultIndex || 0).filter((_,index)=>keep[index+(event.resultIndex || 0)]);
-        if (!allResults.length) { transcript=finalTranscript=""; return; }
+        if (!allResults.length) { transcript=finalTranscript=""; hesitantTranscript=false; return; }
+        hesitantTranscript = micTranscriptIsUncertain(allResults);
         const incoming = fresh.map(result => result[0].transcript).join(" ").trim();
         if (currentUtterance) {
             const words = t => normalizeCommand(t).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
