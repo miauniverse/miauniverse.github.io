@@ -50,8 +50,9 @@ self.onmessage=async ({data})=>{
  let responseLanguage = chosenLanguage || await detectLocale();
  if (!chosenLanguage && data.serverTom && !localeCached && /^fr(?:-|$)/i.test(self.navigator.language||"")) responseLanguage="fr";
  notify("locale",{language:responseLanguage});
+ const fragmentText=question.toLowerCase().trim().replace(/^\s*(?:(?:bonjour|salut)\s+)?agent\s+i[.\s]*a\.?[\s,;:!—-]+/u,'').replace(/^est[\s-]*ce\s+que\s+/u,'').trim();
  const shortFragment=/^(?:(?:dis(?:-moi)?|alors|euh)[\s,]+)?(?:(?:tu peux|tu pourrais|tu voudrais|peux-tu|pourrais-tu|j’aimerais|j'aimerais|je voudrais)\s+(?:me|nous|te)|(?:tu peux|tu pourrais|peux-tu|pourrais-tu)\s*…)(?:\s*(?:…|\.{2,}))?$/u;
- if(!data.imageDataUrl && !data.image && !data.mode?.includes("image") && responseLanguage==="fr" && question.length<100 && shortFragment.test(question.toLowerCase().trim())){
+ if(!data.imageDataUrl && !data.image && !data.mode?.includes("image") && responseLanguage==="fr" && question.length<100 && shortFragment.test(fragmentText)){
    notify("answer",{answer:"Ta phrase s’est coupée, tu peux répéter ?"});
    return;
  }
