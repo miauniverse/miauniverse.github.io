@@ -1257,7 +1257,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur-marc-direct.js?v=1", {type:"module"});
+    engine = new Worker("./moteur-marc-direct.js?v=2", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
