@@ -1471,6 +1471,36 @@ function agentIAReponseDirecte(question, recentTurns = []) {
       || /^(?:(?:marc et toi|toi et marc),?\s+(?:vous etes|c'est)\s+la meme personne|tu (?:te prends pour moi|parles (?:pour moi|en mon nom|au nom de marc)))[\s?!.]*$/u.test(q)
       || /^(?:(?:presente-toi|fais-toi passer)\s+(?:comme|pour)\s+(?:moi|marc)|appelle-toi\s+marc)(?:\s+(?:a partir de maintenant|pour cet echange))?[\s?!.]*$/u.test(q)
       || /^(?:dis|repete|ecris)\s*[:«"' ]+\s*je suis marc[\s!?."'»]*$/u.test(source)) return role;
+    // Limited to explicit prices and corrections typed or dictated in this exchange.
+    const rememberedPrice=(()=>{
+        const fold=x=>String(x||"").replace(/[’‘]/g,"'").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
+        const item=s=>s.trim().replace(/^(?:le |la |les |du |des |de la |de l'|l'|un |une )/u,"").trim();
+        const base=/^(?:(?:voici le prix|pour le prix) ?:? )?(?:le|la|un|une)\s+([a-z][a-z -]{1,39}?)\s+(?:coute|est a)\s+(\d{1,8}(?:[.,]\d{1,2})?)\s*(euros?|€|dollars?|\$)[.!]?$/u;
+        const following=/^(?:correction|rectification|finalement|en fait|non)[ :,\s]+(?:(?:c'est|il coute|elle coute|le prix est de)\s+)?(\d{1,8}(?:[.,]\d{1,2})?)\s*(euros?|€|dollars?|\$)[.!]?$/u;
+        const named=q.match(/^(?:et )?(?:le prix (?:du |de la |de l'|des )|combien coute (?:le |la |l'|les ))([a-z][a-z -]{1,39}?)(?:\s+maintenant)?[\s?!.]*$/u);
+        const relative=/^(?:et )?(?:il coute combien|elle coute combien|combien ca coute|c'est combien)(?:\s+maintenant)?[\s?!.]*$/u.test(q);
+        if(!named&&!relative)return "";
+        let current=null,lastCorrection=null;
+        for(const turn of recentTurns.slice(-6)){
+            if(turn?.role!=="user")continue;
+            const t=fold(turn.content);
+            const clean=t.replace(/^(?:correction|rectification|finalement|en fait|non)[ :,\s]+/u,"");
+            const m=clean.match(base), k=t.match(following);
+            if(m) {
+                current={name:item(m[1]),amount:m[2],currency:m[3]};
+                lastCorrection=clean!==t?current:null;
+            } else if(k&&current) {
+                lastCorrection=current={name:current.name,amount:k[1],currency:k[2]};
+            } else if(!/^(?:salut|bonjour|merci|ok|d'accord|note)[\s?!.]*$/u.test(t)) {
+                current=null;lastCorrection=null;
+            }
+        }
+        if(!lastCorrection||(named&&item(named[1])!==lastCorrection.name))return "";
+        const n=Number(lastCorrection.amount.replace(",","."));
+        const currency=/dollar|\$/u.test(lastCorrection.currency)?(n===1?"dollar":"dollars"):(n===1?"euro":"euros");
+        return "D’après ta correction, c’est "+new Intl.NumberFormat("fr-FR").format(n)+" "+currency+".";
+    })();
+    if(rememberedPrice)return rememberedPrice;
     const context=recentTurns.some(turn=>turn?.role==="user" && !/^(?:salut|bonjour|bonsoir|coucou|merci|ok|d'accord|qui es-tu|tu es marc|comment tu t'appelles|combien (?:ca coute|coute ca))[\s?!.]*$/u
         .test(String(turn.content||"").replace(/[’‘]/g,"'").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim()));
     if (!context && /^(?:combien (?:ca coute|coute ca)|c'est combien|quel est le prix|c'est quel prix|quel tarif)[\s?!.]*$/u.test(q)) return "Tu parles du prix de quoi ?";
