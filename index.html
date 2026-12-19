@@ -1234,7 +1234,7 @@ function reportAvailability() {
     } else if (loading) {
         status("Marc 2.0 charge son intelligence artificielle…");
     } else if (ready) {
-        status("Marc 2.0 est prêt (" + "Cloudflare" + ").");
+        status(browserDialogue ? "Le chat Interstelliarc est prêt." : "Marc 2.0 est prêt (Cloudflare).");
     } else {
         status("Marc 2.0 chargera son modèle au démarrage.");
     }
@@ -1354,7 +1354,7 @@ function createEngine() {
             byId("loading-progress").hidden = true;
 
             if (!busy && !listening && !currentUtterance) {
-                status("Marc 2.0 est prêt.");
+                status(browserDialogue ? "Le chat Interstelliarc est prêt." : "Marc 2.0 est prêt.");
             }
 
             return;
@@ -4315,7 +4315,7 @@ document.addEventListener("visibilitychange",()=>{
 const bootMia = () => {
     if (browserDialogue) {
         const help=document.querySelector(".mic-help");
-        if (help) help.textContent="Le micro s’ouvre si tu l’as déjà autorisé dans ton navigateur. Utilise « Couper mon microphone » pour le désactiver aussi aux prochaines visites. À la première visite, autorise le micro si tu veux parler.";
+        if (help) help.textContent="Le micro fonctionne avec ton autorisation.";
     }
     if (!visualMiaBubble) preloadModel();
 };
