@@ -1623,7 +1623,7 @@ function marcFinMessages(log, suivre) {
 function addGeneratedImage(dataUrl, prompt) {
   const bubble=document.createElement("div");
   bubble.className="bubble assistant";
-  const label=document.createElement("strong");label.textContent="IA Interstelliarc";
+  const label=document.createElement("strong");label.textContent="Agent IA";
   const image=document.createElement("img");image.src=dataUrl;image.alt="Image générée à partir de ta consigne : "+String(prompt).slice(0,300);image.loading="lazy";image.decoding="async";
   image.style.display="block";image.style.maxWidth="min(100%,640px)";image.style.maxHeight="70vh";image.style.borderRadius="12px";image.style.marginTop="8px";
   const download=document.createElement("a");download.href=dataUrl;download.download="marc-image.jpg";download.textContent="Télécharger l’image";download.style.display="inline-block";download.style.marginTop="8px";
@@ -1645,7 +1645,7 @@ function addMessage(role, content) {
     const label = document.createElement("strong");
 
     label.textContent =
-        role === "user" ? "Toi" : "IA Interstelliarc";
+        role === "user" ? "Toi" : "Agent IA";
 
     bubble.append(label);
     if (role==="user" || nativeVoice || liveVoice) appendSafeLinks(bubble, content);
