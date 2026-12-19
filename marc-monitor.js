@@ -69,7 +69,7 @@
   reader.oncancel = e => { e.preventDefault(); close(); };
   article.firstChild.onclick = close;
 
-  // Only install matched, transparent foreground clips over a fixed still.
+  // Keep the results gestures without covering the avatar with a resting still.
   let clips = {}, held, busy = false, result, turned = false;
   let next = 0, current = 0, resetPending = false, latestSequence = 0, displayed = 0;
   function play(src, done) {
@@ -139,21 +139,16 @@
     if (busy) { resetPending = true; return; }
     resetPending = false;
     if (!turned || !clips.returns?.[current]) { present(); return; }
-    play(clips.returns[current], ok => {
+    play(clips.returns[current], () => {
       turned = false;
-      if (!ok) { held?.remove(); held = null; }
+      held?.remove();
+      held = null;
       present();
     });
   }
   window.marcMonitor = {
-    configure({still,wait,pivot,pivots,returns}) {
+    configure({wait,pivot,pivots,returns}) {
       clips = {wait,pivot,pivots,returns};
-      const base = document.createElement('img');
-      base.className = 'marc-gesture';
-      base.alt = '';
-      base.decoding = 'async';
-      base.src = still;
-      frame.insertBefore(base, screen);
     },
     update(data) {
       if (data.state === 'waiting') {
@@ -169,7 +164,6 @@
     }
   };
   window.marcMonitor.configure({
-    still:'./assets/marc-monitor/repos.webp',
     pivots:['./assets/marc-monitor/droite.mp4','./assets/marc-monitor/gauche.mp4'],
     returns:['./assets/marc-monitor/retour-droite.mp4','./assets/marc-monitor/retour-gauche.mp4']
   });
