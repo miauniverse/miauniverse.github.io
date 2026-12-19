@@ -2050,7 +2050,7 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
     source.buffer = buffer;
     source.connect(voiceMeter);
     if (useMarcTimbre10()) {
-        try{localTimbreCleanup=connectMarcTimbre10(voiceContext,voiceMeter);}catch{voiceMeter.connect(voiceContext.destination);}
+        try{localTimbreCleanup=connectMarcTimbre10(voiceContext,voiceMeter);byId("avatar").dataset.voiceProfile="timbre-10";}catch{voiceMeter.connect(voiceContext.destination);}
     } else voiceMeter.connect(voiceContext.destination);
     localVoiceSource = source;
     source.onended = () => { stopLocalMiaVoice(); utterance.onend(); };
@@ -2071,6 +2071,7 @@ function getMiaVoiceWorker() {
             "./mia-voice-worker.mjs?v=20261212-premier-son&voice=" + encodeURIComponent(marcVoiceMode);
         localVoiceWorker = new Worker(script, { type:"module", name:"marc-"+profile });
         localVoiceWorker.onmessage = ({ data }) => {
+            if (data?.audio instanceof Float32Array && data.audio.length) localVoiceReady=true;
             if (localVoiceJob && data?.id === localVoiceJob.id) localVoiceJob.receive(data);
         };
         localVoiceWorker.onerror = () => {
@@ -2115,17 +2116,19 @@ function playLocalMiaVoice(utterance, fallback) {
         catch { stopLocalMiaVoice(); }
     }
     const id = ++localVoiceId;
-    function fail() {
+    function fail(keepPreparing=false) {
         if (currentUtterance !== utterance) return;
         stopLocalMiaVoice();
-        localVoiceRetryAfter = Date.now() + 20000;
-        localVoiceWorker?.terminate();
-        localVoiceWorker = undefined;
+        localVoiceRetryAfter = Date.now() + (keepPreparing ? 3000 : 20000);
+        if (!keepPreparing) {
+            localVoiceWorker?.terminate();
+            localVoiceWorker = undefined;
+        }
         handleMiaVoiceFailure(utterance, fallback);
     }
     try {
         getMiaVoiceWorker();
-        localVoiceJob = {id, fail, timer: setTimeout(fail, localVoiceReady || !piperTestMode ? 8000 : 28000), receive(message) {
+        localVoiceJob = {id, fail, timer: setTimeout(()=>fail(useMarcTimbre10() && !localVoiceReady), localVoiceReady || !piperTestMode ? 8000 : 28000), receive(message) {
             if (currentUtterance !== utterance) return;
             if (message.error || !(message.audio instanceof Float32Array) || !message.audio.length) { fail(); return; }
             clearTimeout(localVoiceJob.timer);
@@ -3411,7 +3414,7 @@ function playSavedAndroidReply(waiting) {
     }
     const node=ctx.createBufferSource(), meter=ctx.createAnalyser();
     let clearTone=()=>{};
-    try{if(voiceTestActive)meter.connect(ctx.destination);else clearTone=connectMarcTimbre10(ctx,meter);}catch{meter.connect(ctx.destination);}
+    try{if(voiceTestActive)meter.connect(ctx.destination);else {clearTone=connectMarcTimbre10(ctx,meter);byId("avatar").dataset.voiceProfile="timbre-10";}}catch{meter.connect(ctx.destination);}
     const marker={text:waiting.text,miaIndex:0,miaReply:spokenReply,miaRemote:false,miaAudioStarted:ctx.currentTime};
     const owner={route:"server",audio(){},answerText(){},audioError(){},end(){return Promise.resolve();},
         stop(){node.onended=null;try{node.stop();}catch{}node.disconnect();clearTone();meter.disconnect();}};
@@ -3456,7 +3459,7 @@ function resumePendingAndroidAudio() {
         onPlaybackError:()=>status("La lecture Piper s’est interrompue. Le texte reste affiché."),
         onPlaybackStarted:(meter,ctx)=>{
             if(liveMlsAttempt!==active||voiceInterrupted)return;
-            try{if(!voiceTestActive)clearTone=connectMarcTimbre10(ctx,meter,true);}catch{}
+            try{if(!voiceTestActive){clearTone=connectMarcTimbre10(ctx,meter,true);byId("avatar").dataset.voiceProfile="timbre-10";}}catch{}
             marker.miaAudioStarted=ctx.currentTime;
             marker.text=spokenReply?.liveTranscript?.text||"";
             currentUtterance=marker;
@@ -3916,6 +3919,7 @@ byId("composer").onsubmit = async event => {
     // La voix de secours ne vaut que pour la réponse qui en a besoin.
     miaForceBrowserVoice = false;
     spokenReply = catalogEntry || null;
+    delete byId("avatar").dataset.voiceProfile;
     addMessage("user", question);
 
     status("Marc 2.0 réfléchit…");
