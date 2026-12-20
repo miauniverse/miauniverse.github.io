@@ -178,6 +178,48 @@ footer b{color:var(--or);letter-spacing:.08em}
 section{content-visibility:auto;contain-intrinsic-size:auto 700px}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.portrait canvas#eve3d{aspect-ratio:4/3.4}#panneau.accueil-visible{height:560px}}
 .avatar-eve{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;border:2px solid var(--or);color:var(--or);font-size:1.4rem;background:radial-gradient(circle at 35% 30%,#3a1c6e,#12082e);flex:none}
+
+/* Interface assistant moderne (esprit, pas copie) */
+:root{--barre:270px}
+#barre-laterale{position:fixed;left:0;top:0;bottom:0;width:var(--barre);z-index:60;background:rgba(13,7,32,.96);border-right:1px solid var(--bord);padding:18px 14px;overflow-y:auto;backdrop-filter:blur(14px)}
+#barre-laterale h2{font-size:1rem;color:var(--or);letter-spacing:.14em;text-transform:uppercase;margin:18px 6px 10px}
+#barre-laterale h2:first-child{margin-top:0}
+.lien-barre{display:block;width:100%;text-align:left;background:none;border:0;color:var(--creme);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer;text-decoration:none}
+.lien-barre:hover,.lien-barre.actif{background:rgba(232,196,118,.14)}
+#nouvelle-conv{background:linear-gradient(135deg,var(--or),var(--or2));color:#241505;font-weight:bold;text-align:center}
+.conv-item{display:flex;gap:6px;align-items:center}.conv-item .lien-barre{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini{background:none;border:1px solid var(--bord);color:var(--doux);border-radius:50%;width:30px;height:30px;cursor:pointer;flex:none}
+.tache{display:flex;gap:8px;align-items:center;padding:9px 10px;border:1px solid var(--bord);border-radius:12px;margin:7px 0;color:var(--creme);font-size:.92rem}
+.tache time{color:var(--or);font-weight:bold}.tache span{flex:1}
+#form-tache{display:grid;gap:8px}#form-tache input{background:rgba(0,0,0,.3);border:1px solid var(--bord);border-radius:12px;color:var(--creme);padding:11px;font:inherit;width:100%}
+#form-tache button{background:rgba(232,196,118,.15);border:1px solid var(--or);color:var(--or);border-radius:12px;padding:11px;font:inherit;cursor:pointer}
+body{padding-left:var(--barre)}header{left:var(--barre)}
+#btn-barre{display:none}
+.appel{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;background:rgba(10,6,24,.82);border:1px solid var(--bord);border-radius:20px;padding:14px;backdrop-filter:blur(10px);text-align:center}
+.appel b{color:var(--or);font-size:1.15rem}.appel p{color:var(--doux);font-size:.9rem;margin:4px 0 12px}
+.appel-boutons{display:flex;gap:10px;justify-content:center}
+.appel button{width:54px;height:54px;border-radius:50%;border:1px solid var(--bord);background:rgba(232,196,118,.12);color:var(--creme);font-size:1.25rem;cursor:pointer}
+.appel button[disabled]{opacity:.4}#btn-appel{background:#2e7d4f}#btn-raccrocher{background:#a33b3b}
+.portrait figcaption{display:none}.note3d{bottom:150px}
+#panneau.accueil-visible{border-radius:24px}
+@media(max-width:900px){body{padding-left:0}header{left:0}#barre-laterale{transform:translateX(-105%);transition:.3s;width:min(300px,86vw)}#barre-laterale.ouverte{transform:none;box-shadow:var(--ombre)}#btn-barre{display:inline-flex;margin-right:8px;background:none;border:1px solid var(--bord);color:var(--creme);border-radius:12px;padding:9px 13px;font:inherit;cursor:pointer}}
+
+/* Correction Marc : barre en HAUT, panneaux déroulants */
+body{padding-left:0;padding-top:56px}
+#barre-laterale{left:0;right:0;top:0;bottom:auto;width:auto;height:56px;display:flex;align-items:center;gap:6px;padding:8px 14px;overflow:visible;border-right:0;border-bottom:1px solid var(--bord)}
+#barre-laterale h2{margin:0;font-size:.86rem;cursor:pointer;padding:10px 14px;border:1px solid var(--bord);border-radius:999px;white-space:nowrap}
+#barre-laterale h2:hover{background:rgba(232,196,118,.14)}
+#nouvelle-conv{width:auto;white-space:nowrap}
+#liste-conv,#liste-taches,#form-tache,#barre-laterale .lien-barre[href^="#"]{display:none}
+#barre-laterale .panneau-haut{position:absolute;top:62px;background:rgba(13,7,32,.98);border:1px solid var(--bord);border-radius:18px;padding:14px;width:min(340px,92vw);max-height:70dvh;overflow-y:auto;box-shadow:var(--ombre);z-index:61}
+#barre-laterale .panneau-haut.ouvert{display:block}
+#liste-conv{left:14px}#form-tache{left:180px}#liste-taches{left:180px;top:250px}
+#barre-laterale .lien-barre[href^="#"].panneau-haut{position:static}
+#menu-generateurs{right:14px}
+#menu-generateurs a{display:block}
+header{top:56px;left:0}
+#btn-barre{display:none!important}
+@media(max-width:900px){#barre-laterale{transform:none;overflow-x:auto;overflow-y:visible}#barre-laterale h2{font-size:.8rem;padding:9px 11px}#liste-conv,#form-tache,#liste-taches{left:8px}}
 </style>
 </head>
 <body>
@@ -187,9 +229,24 @@ section{content-visibility:auto;contain-intrinsic-size:auto 700px}
   <path d="M0,220 L0,195 L360,150 L720,105 L1080,150 L1440,195 L1440,220 Z" fill="#0a0618"/>
 </svg>
 
+<aside id="barre-laterale" aria-label="Barre latérale">
+<h2 id="titre-conv">Conversations ▾</h2>
+<button class="lien-barre" id="nouvelle-conv" type="button">＋ Nouvelle conversation</button>
+<div id="liste-conv"></div>
+<h2 id="titre-taches">Tâches programmées ▾</h2>
+<form id="form-tache"><input id="tache-texte" type="text" placeholder="Ex. relire le chapitre 2" maxlength="90" required aria-label="Texte de la tâche"><input id="tache-heure" type="time" required aria-label="Heure de la tâche"><button type="submit">＋ Programmer</button></form>
+<div id="liste-taches"></div>
+<p style="color:var(--doux);font-size:.82rem;line-height:1.5;margin:8px 6px">Tâches gardées dans ce navigateur seulement. À l'heure dite, Ève te le rappelle ici si la page est ouverte.</p>
+<h2 id="titre-generateurs">Générateurs ▾</h2><div id="menu-generateurs" class="panneau-haut">
+<a class="lien-barre" href="#livres">📖 E-book IA</a>
+<a class="lien-barre" href="#video">▶ Vidéo IA</a>
+<a class="lien-barre" href="#instrumental">🎵 Instrumental</a>
+<a class="lien-barre" href="#musique-ia">🎤 Musique IA</a>
+<a class="lien-barre" href="#univers">✦ L'univers</a></div>
+</aside>
 <header>
   <div class="nav">
-    <a class="marque" href="#accueil">
+    <button id="btn-barre" type="button" aria-label="Ouvrir le menu">☰</button><a class="marque" href="#accueil">
       <span class="avatar-eve" aria-hidden="true">È</span>
       <span><b>Interstelliarc</b><small>avec Ève</small></span>
     </a>
@@ -223,7 +280,9 @@ section{content-visibility:auto;contain-intrinsic-size:auto 700px}
       <canvas id="eve3d" aria-label="Ève en relief 3D, fais glisser pour tourner"></canvas>
       <div class="bascule3d"><button type="button" id="vue-image">Image</button><button type="button" id="vue-3d" class="actif">Ève 3D</button></div>
       <p class="note3d" id="note3d">Ève en 3D dès l'arrivée : fais glisser pour la tourner doucement. Relief fidèle de face, pas encore un personnage 360°.</p>
-      <figcaption><b>Ève</b><span>Assistante d'Interstelliarc</span></figcaption>
+      <div class="appel" aria-label="Appel avec Ève"><b>Ève</b><p><span class="point" id="point-appel"></span> <span id="etat-appel">Appel prêt</span> · <span id="duree-appel">00:00</span></p>
+<div class="appel-boutons"><button type="button" id="btn-appel" aria-label="Démarrer l'appel avec Ève" title="Appeler Ève">📞</button><button type="button" id="btn-muet" aria-label="Couper ou remettre le micro" title="Muet" disabled>🎤</button><button type="button" id="btn-raccrocher" aria-label="Raccrocher" title="Raccrocher" disabled>✕</button></div></div>
+<figcaption><b>Ève</b><span>Assistante d'Interstelliarc</span></figcaption>
     </figure>
   </div>
 
@@ -933,7 +992,89 @@ function epubDuLivre(livre){
   nav+='<li><a href="chapitre'+(i+1)+'.xhtml">'+echapper(ch.titre)+'</a></li>';
  });
  var css="body{font-family:Georgia,serif;line-height:1.7;margin:5%}h1,h2{color:#2a1650}.couv{text-align:center;margin-top:20%}.genre{letter-spacing:.25em;text-transform:uppercase;color:#c9a24b}";
- function page(titre,corps){return '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><title>'+echapper(titre)+'</title><link rel="stylesheet" href="style.css"/></head><body>'+corps+'</body></html>';}
+ function page(titre,corps){return '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml" lang="fr"><head><title>'+echapper(titre)+'</title><link rel="stylesheet" href="style.css"/></head><body>'+corps+'
+<script>
+(function(){"use strict";
+var $=function(id){return document.getElementById(id)};
+$("btn-barre").addEventListener("click",function(){$("barre-laterale").classList.toggle("ouverte")});
+document.querySelectorAll("#barre-laterale a").forEach(function(a){a.addEventListener("click",function(){$("barre-laterale").classList.remove("ouverte")})});
+/* Conversations locales */
+var convs=[];try{convs=JSON.parse(localStorage.getItem("eve-conversations")||"[]")}catch(e){}
+var convActuelle=null;
+function sauverConvs(){try{localStorage.setItem("eve-conversations",JSON.stringify(convs.slice(0,20)))}catch(e){}}
+function rendreConvs(){var z=$("liste-conv");z.innerHTML="";convs.forEach(function(c,i){
+ var d=document.createElement("div");d.className="conv-item";
+ var b=document.createElement("button");b.type="button";b.className="lien-barre"+(c===convActuelle?" actif":"");b.textContent="💬 "+c.titre;
+ b.addEventListener("click",function(){convActuelle=c;var m=$("messages");m.innerHTML="";
+  c.messages.forEach(function(x){var e=document.createElement("div");e.className="msg "+(x.qui==="Ève"?"eve":"visiteur");
+   var q=document.createElement("span");q.className="qui";q.textContent=x.qui;e.appendChild(q);e.appendChild(document.createTextNode(x.texte));m.appendChild(e)});
+  m.scrollTop=m.scrollHeight;rendreConvs();$("barre-laterale").classList.remove("ouverte");$("accueil").scrollIntoView({behavior:"smooth"})});
+ var x=document.createElement("button");x.type="button";x.className="mini";x.textContent="✕";x.setAttribute("aria-label","Supprimer cette conversation");
+ x.addEventListener("click",function(){convs.splice(i,1);if(convActuelle===c)convActuelle=null;sauverConvs();rendreConvs()});
+ d.appendChild(b);d.appendChild(x);z.appendChild(d)});}
+$("nouvelle-conv").addEventListener("click",function(){convActuelle=null;$("messages").innerHTML="";rendreConvs();
+ $("barre-laterale").classList.remove("ouverte");$("accueil").scrollIntoView({behavior:"smooth"});$("champ").focus()});
+new MutationObserver(function(){var msgs=[].map.call($("messages").children,function(e){
+  var q=e.querySelector(".qui");return{qui:q?q.textContent:"Ève",texte:e.textContent.replace(q?q.textContent:"","").trim()}});
+ if(!msgs.length)return;
+ if(!convActuelle){convActuelle={titre:(msgs.find(function(m){return m.qui!=="Ève"})||msgs[0]).texte.slice(0,42)||"Conversation",messages:msgs};convs.unshift(convActuelle)}
+ else convActuelle.messages=msgs;
+ sauverConvs();rendreConvs()}).observe($("messages"),{childList:true,characterData:true,subtree:true});
+rendreConvs();
+/* Tâches programmées locales */
+var taches=[];try{taches=JSON.parse(localStorage.getItem("eve-taches")||"[]")}catch(e){}
+function sauverTaches(){try{localStorage.setItem("eve-taches",JSON.stringify(taches))}catch(e){}}
+function rendreTaches(){var z=$("liste-taches");z.innerHTML=taches.length?"":"<p style='color:var(--doux);font-size:.9rem;margin:8px 6px'>Aucune tâche pour l'instant.</p>";
+ taches.forEach(function(t,i){var d=document.createElement("div");d.className="tache";
+  d.innerHTML="<time></time><span></span>";d.querySelector("time").textContent=t.heure;d.querySelector("span").textContent=t.texte;
+  var x=document.createElement("button");x.type="button";x.className="mini";x.textContent="✕";x.setAttribute("aria-label","Supprimer cette tâche");
+  x.addEventListener("click",function(){taches.splice(i,1);sauverTaches();rendreTaches()});d.appendChild(x);z.appendChild(d)});}
+$("form-tache").addEventListener("submit",function(e){e.preventDefault();
+ taches.push({texte:$("tache-texte").value.trim(),heure:$("tache-heure").value,rappel:""});
+ taches.sort(function(a,b){return a.heure<b.heure?-1:1});sauverTaches();rendreTaches();e.target.reset()});
+rendreTaches();
+setInterval(function(){var n=new Date(),h=("0"+n.getHours()).slice(-2)+":"+("0"+n.getMinutes()).slice(-2),jour=n.toDateString();
+ taches.forEach(function(t){if(t.heure===h&&t.rappel!==jour){t.rappel=jour;sauverTaches();
+  var m=$("messages"),d=document.createElement("div");d.className="msg eve";
+  d.innerHTML="<span class='qui'>Ève</span>";d.appendChild(document.createTextNode("⏰ C'est l'heure : "+t.texte));m.appendChild(d);m.scrollTop=m.scrollHeight;
+  if("speechSynthesis"in window){var u=new SpeechSynthesisUtterance("C'est l'heure : "+t.texte);u.lang="fr-FR";speechSynthesis.speak(u)}}})},20000);
+/* Appel Ève */
+var enAppel=false,muet=false,debut=0,minuteur=null;
+function etatAppel(t,cls){$("etat-appel").textContent=t;$("point-appel").className="point"+(cls?" "+cls:"")}
+$("btn-appel").addEventListener("click",function(){enAppel=true;muet=false;debut=Date.now();
+ $("btn-appel").disabled=true;$("btn-muet").disabled=false;$("btn-raccrocher").disabled=false;$("btn-muet").textContent="🎤";
+ etatAppel("Ève parle…","parle");
+ var a=$("audio-estelle");if(a){a.currentTime=0;a.play().catch(function(){})}
+ minuteur=setInterval(function(){var s=Math.floor((Date.now()-debut)/1000);
+  $("duree-appel").textContent=("0"+Math.floor(s/60)).slice(-2)+":"+("0"+s%60).slice(-2)},500);
+ setTimeout(function(){if(enAppel)etatAppel(muet?"Micro coupé":"Ève écoute…","ecoute")},4200);
+ $("champ").focus()});
+$("btn-muet").addEventListener("click",function(){muet=!muet;$("btn-muet").textContent=muet?"🔇":"🎤";
+ etatAppel(muet?"Micro coupé":"Ève écoute…",muet?"":"ecoute")});
+$("btn-raccrocher").addEventListener("click",function(){enAppel=false;clearInterval(minuteur);
+ $("btn-appel").disabled=false;$("btn-muet").disabled=true;$("btn-raccrocher").disabled=true;
+ if("speechSynthesis"in window)speechSynthesis.cancel();var a=$("audio-estelle");if(a)a.pause();
+ etatAppel("Appel terminé");$("duree-appel").textContent="00:00"});
+new MutationObserver(function(){if(!enAppel)return;var t=$("etat-panneau").textContent;
+ etatAppel(t,t.indexOf("écoute")>-1?"ecoute":t.indexOf("réfléchit")>-1?"reflexion":t.indexOf("parle")>-1?"parle":"")
+}).observe($("etat-panneau"),{childList:true,characterData:true,subtree:true});
+})();
+</script>
+
+<script>
+(function(){"use strict";var $=function(id){return document.getElementById(id)};
+["liste-conv","form-tache","liste-taches"].forEach(function(id){$(id).classList.add("panneau-haut")});
+function basculer(ids){var ouvrir=!$(ids[0]).classList.contains("ouvert");
+ document.querySelectorAll(".panneau-haut").forEach(function(p){p.classList.remove("ouvert")});
+ if(ouvrir)ids.forEach(function(id){$(id).classList.add("ouvert")});}
+$("titre-conv").addEventListener("click",function(){basculer(["liste-conv"])});
+$("titre-taches").addEventListener("click",function(){basculer(["form-tache","liste-taches"])});
+$("titre-generateurs").addEventListener("click",function(){basculer(["menu-generateurs"])});
+document.addEventListener("click",function(e){if(!e.target.closest("#barre-laterale"))
+ document.querySelectorAll(".panneau-haut").forEach(function(p){p.classList.remove("ouvert")})});
+})();
+</script>
+</body></html>';}
  var fichiers=[
   {nom:"mimetype",donnees:"application/epub+zip"},
   {nom:"META-INF/container.xml",donnees:'<?xml version="1.0" encoding="utf-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'},
