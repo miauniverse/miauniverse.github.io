@@ -1314,7 +1314,7 @@ function createEngine() {
                 if (liveMlsAttempt.route === "server") { spoken = spokenText; return; }
                 if (liveMlsAttempt.route === "pending") return;
             }
-            if (tomOnlyFrenchReply()) return;
+            if (tomOnlyFrenchReply() || (selectedServerVoiceForTurn && miaResponseLanguage==='fr')) return;
             const rest = spokenText.slice(spoken.length);
             const cut = firstMiaVoiceCut(rest, true);
             if (cut && byId("voice").checked && !voiceInterrupted) {
@@ -1527,7 +1527,7 @@ function marcSimpleGreeting(text) {
 }
 function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = null) {
 
-    if (browserDialogue && mode==="chat" && !imageDataUrl && marcLanguageChoice!=="en" &&
+    if (!serverPreferredFrench() && browserDialogue && mode==="chat" && !imageDataUrl && marcLanguageChoice!=="en" &&
         (marcLanguageChoice==="fr" || miaResponseLanguage==="fr")) {
         const greeting=marcSimpleGreeting(question);
         if (greeting) return Promise.resolve(greeting);
@@ -1571,7 +1571,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = 
     return new Promise((resolve, reject) => {
 
         marcTomStreamActive=false;
-        const serverTom = mode === "chat" && !imageDataUrl && (androidWebVoice || Boolean(openLiveMls)) &&
+        const serverTom = mode === "chat" && !imageDataUrl && (serverPreferredFrench() || androidWebVoice || Boolean(openLiveMls)) &&
             (!dialoguePilot() || !backgroundAnswers.size) &&
             browserDialogue && !legacyVoiceBlocked && byId("voice").checked && Boolean(MiaAudioContext) &&
             (!voiceTestActive || androidWebVoice);
@@ -2144,6 +2144,7 @@ function getMiaVoiceWorker() {
 }
 const prewarmedMarcWorkers = new WeakSet();
 function prepareMarcVoice({early = false, cachedOnly = false} = {}) {
+    if(serverPreferredFrench())return; // pas de modèle local concurrent
     if ((!useMarcTimbre10() && (androidWebVoice || secoursSeulSurLeWeb)) || !browserDialogue || (marcLanguageChoice || miaResponseLanguage) !== "fr" || navigator.connection?.saveData ||
         !canUseLocalVoice || !byId("voice").checked || Date.now() < localVoiceRetryAfter) return;
     // En visiteur aussi, préparer la voix si le modèle est déjà en cache.
@@ -3389,11 +3390,13 @@ function handleVoiceCommand(text) {
 const androidWebVoice = /\bAndroid\b/i.test((navigator.userAgentData?.platform || "")+" "+(navigator.userAgent || ""));
 let androidNativeVoiceProven = false;
 let marcTomStreamActive = false;
+let selectedServerVoiceForTurn = false;
+function serverPreferredFrench(){return browserDialogue && !visualMiaBubble && !voiceTestActive && byId('voice').checked && (marcLanguageChoice || miaResponseLanguage)==='fr';}
 let openLiveMls=null,liveMlsAttempt=null,pendingAndroidAudio=null,androidMlsModule=null;
 const androidVoiceUnlock=byId("android-voice-unlock");
 const androidVoiceLabel=byId("android-last-voice");
 function showAndroidVoice(name) {
-    if(!androidWebVoice)return;
+    if(!browserDialogue)return;
     androidVoiceLabel.textContent="Dernière voix utilisée : "+name;
     androidVoiceLabel.hidden=false;
 }
@@ -3475,7 +3478,7 @@ function playSavedAndroidReply(waiting) {
     }
     const node=ctx.createBufferSource(), meter=ctx.createAnalyser();
     let clearTone=()=>{};
-    try{if(voiceTestActive)meter.connect(ctx.destination);else {clearTone=connectMarcTimbre10(ctx,meter);byId("avatar").dataset.voiceProfile="timbre-10";}}catch{meter.connect(ctx.destination);}
+    meter.connect(ctx.destination); // conserver les réglages du modèle serveur
     const marker={text:waiting.text,miaIndex:0,miaReply:spokenReply,miaRemote:false,miaAudioStarted:ctx.currentTime};
     const owner={route:"server",audio(){},answerText(){},audioError(){},end(){return Promise.resolve();},
         stop(){node.onended=null;try{node.stop();}catch{}node.disconnect();clearTone();meter.disconnect();}};
@@ -3493,7 +3496,7 @@ function playSavedAndroidReply(waiting) {
     voiceMeter=meter;sampleBuffer=new Uint8Array(meter.fftSize);
     byId("mia-voice-stop-compact").hidden=false;
     byId("avatar").classList.add("speaking");
-    showAndroidVoice("Voix de synthèse (Piper)");
+    showAndroidVoice("Voix serveur Marc (Piper)");
     animateLips(marker);
     if(session)startBargeRecognition(marker);
     return true;
@@ -3507,7 +3510,7 @@ function resumePendingAndroidAudio() {
     let active, clearTone=()=>{};
     const marker={text:"",miaIndex:0,miaReply:spokenReply,miaRemote:false};
     const fallback=text=>{
-        if(androidWebVoice && voiceTestActive){startMlsFallback();return;}
+        if(selectedServerVoiceForTurn || (androidWebVoice && voiceTestActive)){startMlsFallback();return;}
         marcTomStreamActive=false;
         // Aucune voix serveur n’a commencé : la voix habituelle reste disponible.
         if(voiceInterrupted||!byId("voice").checked||busy)return;
@@ -3520,7 +3523,7 @@ function resumePendingAndroidAudio() {
         onPlaybackError:()=>status("La lecture Piper s’est interrompue. Le texte reste affiché."),
         onPlaybackStarted:(meter,ctx)=>{
             if(liveMlsAttempt!==active||voiceInterrupted)return;
-            try{if(!voiceTestActive){clearTone=connectMarcTimbre10(ctx,meter,true);byId("avatar").dataset.voiceProfile="timbre-10";}}catch{}
+            // Le serveur applique déjà le réglage choisi ; pas de second filtre Tom.
             marker.miaAudioStarted=ctx.currentTime;
             marker.text=spokenReply?.liveTranscript?.text||"";
             currentUtterance=marker;
@@ -3528,7 +3531,7 @@ function resumePendingAndroidAudio() {
             byId("mia-voice-stop-compact").hidden=false;
             byId("avatar").classList.add("speaking");
             status("Marc 2.0 te répond.");
-            showAndroidVoice("Voix de synthèse (Piper)");
+            showAndroidVoice("Voix serveur Marc (Piper)");
             animateLips(marker);
             if(session)startBargeRecognition(marker);
         },
@@ -3946,6 +3949,8 @@ byId("composer").onsubmit = async event => {
         saveHistory();
         miaLiveCaption(instantSafety);
         silenceMia();
+        selectedServerVoiceForTurn = false;
+        marcTomStreamActive = false;
         streamQueue = [];
         voiceInterrupted = false;
         spoken = "";
@@ -4012,7 +4017,8 @@ byId("composer").onsubmit = async event => {
     silenceMia();
 
     preview = null; spoken = ""; streamQueue = []; voiceInterrupted = false;
-    // La voix de secours ne vaut que pour la réponse qui en a besoin.
+    // Une seule route vocale pour la réponse française normale.
+    selectedServerVoiceForTurn = serverPreferredFrench();
     miaForceBrowserVoice = false;
     spokenReply = catalogEntry || null;
     delete byId("avatar").dataset.voiceProfile;
@@ -4112,7 +4118,8 @@ byId("composer").onsubmit = async event => {
                 void liveMlsAttempt.end();
                 if(liveMlsAttempt.route !== "existing")return;
             }
-            if(tomOnlyFrenchReply()){
+            if(tomOnlyFrenchReply() || (selectedServerVoiceForTurn && miaResponseLanguage==="fr")){
+                if(!marcTomStreamActive && !voiceInterrupted) status("Réponse écrite : voix serveur indisponible.");
                 if(!finishCatalogReply())scheduleListening();
                 return;
             }
