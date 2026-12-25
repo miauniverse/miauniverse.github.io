@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self'; media-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Interstelliarc · Adam</title>
+<style>
+:root{--bg:#14191f;--panel:#1e252e;--edge:#37414c;--soft:#b0beca;--ink:#f2f6f8;--accent:#94e7d5;--deep:#0f3232;--width:820px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+button,textarea{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;background:transparent;border:1px solid transparent;border-radius:14px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;line-height:1.35}
+button:enabled:hover{background:#ffffff10}
+button:disabled{cursor:default}
+button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #facc8e;outline-offset:3px}
+svg{display:block;width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.defs{position:absolute;width:0;height:0}
+button.primary{background:var(--accent);color:var(--deep);border-radius:24px;padding:10px 19px}
+button.primary:enabled:hover{background:#b4f5e7}
+button.primary:disabled{background:#37464e;color:#b6c4ce}
+button.danger{background:#f69495;color:#411820;border-radius:24px}
+button.danger:hover{background:#ffb1b1}
+.border{background:#1d252c;border-color:#404c58;border-radius:24px}
+#page{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+header,.brand,.cluster,.tile,.tools,.composeRow,.actions,.label,.controls{display:flex;align-items:center}
+header{padding:14px clamp(16px,3vw,54px);gap:16px;justify-content:space-between;border-bottom:1px solid #2b333d;background:#151b21}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.7px;gap:10px;margin:0}
+.brand svg{height:36px;width:36px;color:var(--accent)}
+.brand span{font-size:14px;color:var(--soft);font-weight:500;letter-spacing:0;border-left:1px solid var(--edge);margin-left:4px;padding-left:13px}
+.cluster{gap:16px}
+.tile{border:1px solid var(--edge);background:#1c232b;border-radius:16px;padding:3px 4px;gap:8px}
+#modelSlot{width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#2c414b,#202b34);display:grid;place-items:center;color:#abcbc9}
+#modelSlot svg{width:26px;height:26px}
+.tileText{font-size:14px;line-height:1.35;font-weight:600}
+.tileText small{display:block;color:var(--soft);font-size:12px;font-weight:400}
+.tools{gap:0}
+.tools button,.icon{width:44px;padding:0;color:#bdcbd5}
+.tools button svg{width:18px}
+.tile.compact #modelSlot,.tile.compact .tileText small{display:none}
+.tile.compact{padding-left:12px}
+#showMarc{color:var(--soft)}
+#bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px;flex-wrap:wrap;background:#1a3033}
+#bar span{font-size:14px;color:var(--accent)}
+main{flex:1;display:flex;min-height:0;min-width:0}
+#chat{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+#log{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#40505b transparent;display:flex;flex-direction:column;padding:22px clamp(16px,4vw,48px)}
+#log:focus-visible{outline-offset:-4px}
+#intro{max-width:var(--width);width:100%;margin:auto;text-align:center;padding:12px 0}
+.star{position:relative;display:grid;place-items:center;margin:auto;width:98px;height:98px;background:radial-gradient(circle,#30545266,transparent 71%)}
+.star svg{width:100%;height:100%;color:var(--accent);filter:drop-shadow(0 0 15px #60d9c833)}
+h2,p{margin:0}
+#intro h2{font-size:clamp(30px,4vw,48px);font-weight:550;letter-spacing:-1.6px;line-height:1.2;margin:13px 0}
+#intro h2 span{color:var(--accent)}
+#intro p{font-size:clamp(16px,1.8vw,20px);color:var(--soft)}
+.actions{justify-content:center;gap:9px;flex-wrap:wrap;margin-top:27px}
+.actions button{font-weight:500;color:#e0e9ef}
+.actions svg{color:var(--accent);width:18px}
+#messages{display:flex;flex-direction:column;gap:18px;width:100%;max-width:var(--width);margin:0 auto}
+#messages:not(:empty){padding:12px 0}
+.msg{max-width:85%;overflow-wrap:anywhere;align-self:flex-end}
+.msg .label{justify-content:flex-end;color:var(--soft);gap:8px;margin-bottom:5px;font-size:13px}
+.msg p{unicode-bidi:plaintext;white-space:pre-wrap;background:#224443;border:1px solid #345b59;color:#f0fffb;padding:12px 18px;border-radius:20px 20px 5px 20px;font-size:17px}
+.msg.welcome{align-self:flex-start}
+.welcome .label{justify-content:flex-start;color:var(--accent)}
+.welcome p{background:transparent;padding:0;border:none}
+#compose{width:min(calc(100% - 32px),var(--width));margin:0 auto;padding:10px 0 max(14px,env(safe-area-inset-bottom))}
+#box{background:#202832;border:1px solid #45535f;border-radius:25px;padding:14px 14px 11px 20px;box-shadow:0 12px 32px #0002}
+#box:focus-within{border-color:var(--accent)}
+textarea{display:block;background:transparent;border:0;width:100%;padding:4px 3px;resize:none;min-height:58px;max-height:min(22vh,180px);overflow:auto;font-size:17px;line-height:1.5}
+textarea:focus-visible{outline:0}
+textarea::placeholder{color:#acb9c5}
+.composeRow{justify-content:space-between;gap:8px;margin-top:5px}
+.composeRow span,#notice{font-size:13px;color:var(--soft)}
+#notice{text-align:center;padding-top:9px;line-height:1.45}
+#send{min-width:108px}
+#drawerTop{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--edge)}
+#voice{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;padding:20px clamp(12px,4vw,60px) max(24px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 42%,#234041 0%,#19262e 34%,var(--bg) 75%)}
+.voiceTop{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.voiceCenter{text-align:center;margin:auto;padding:20px 0}
+.voiceCenter h2{font-size:clamp(34px,6vw,58px);letter-spacing:-1px;font-weight:540}
+.voiceCenter p{color:#c3d4d7;margin:5px 0 16px}
+.eyebrow{display:inline-block;color:var(--accent);background:#1d3438;border:1px solid #406460;padding:5px 13px;border-radius:20px;font-size:13px;font-weight:600}
+.wave{display:grid;place-items:center;margin:36px auto;width:clamp(104px,22vh,202px);aspect-ratio:1;border:1px solid #73c6b7aa;border-radius:50%;box-shadow:0 0 0 16px #75ebcd08,0 0 0 34px #75ebcd06,inset 0 0 45px #6dddb528;background:#243f42}
+.wave svg{width:52%;height:52%;stroke:var(--accent)}
+.controls{justify-content:center;gap:14px;flex-wrap:wrap}
+#mute{background:#2c3842;border:1px solid #52616e;border-radius:25px}
+#mute[aria-pressed=true]{color:#ffcf93}
+#micState{text-align:center;font-size:13px;color:#c3d4d7;padding:12px}
+#chat.drawer{flex:0 0 min(41%,520px);border-left:1px solid var(--edge);background:#171e25}
+.drawer #intro,.drawer #hint{display:none}
+#emptyPanel{margin:auto;color:var(--soft);text-align:center;padding:24px}
+.drawer .composeRow{justify-content:flex-end}
+.drawer #log{padding:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:850px){
+ header{padding:10px 14px;gap:8px;flex-wrap:wrap}
+ .brand{font-size:19px}.brand span{display:none}
+ .cluster{gap:8px}.tile{gap:4px}
+ .tileText small{font-size:11px}
+ #chat.drawer{position:fixed;inset:0;z-index:2;border:none}
+ .voiceTop button{font-size:13px;padding:8px 10px}
+ .actions{margin-top:18px}
+ #intro{padding:4px 0}
+ .star{width:72px;height:72px}
+ #log{padding:12px 16px}
+ #bar span{display:none}
+}
+@media(max-width:600px){
+ header{display:grid;grid-template-columns:1fr auto}
+ .cluster{display:contents}
+ .brand svg{width:30px;height:30px}
+ .tile,#showMarc{grid-column:1/-1;grid-row:2;justify-self:start}
+ #call{grid-column:2;grid-row:1;padding:8px 12px;font-size:13px}
+ #modelSlot{height:36px;width:36px}.tile{padding:0 4px 0 6px}
+ .tileText small{display:inline;margin-left:6px}
+ .tileText{font-size:13px}
+ .actions{gap:6px}.actions button{font-size:13px;padding:8px 11px}
+ .actions svg{display:none}
+ .composeRow span{font-size:12px}#compose{width:calc(100% - 22px);padding-top:6px}
+ #box{padding:9px 10px 9px 14px;border-radius:19px}
+ #notice{font-size:12px;padding:6px 4px 0}
+ textarea{min-height:42px}
+ .msg{max-width:94%}
+ #bar{gap:4px;padding:4px}#bar button{font-size:13px;padding:7px 10px}
+ .voiceTop button{gap:5px}.voiceTop svg{width:17px}
+ .controls{gap:8px}.controls button{font-size:13px;padding:9px 12px}
+}
+@media(max-width:380px){.brand{font-size:16px;gap:5px}.brand svg{width:23px}#call{padding:7px 9px}#call svg{display:none}#hint{font-size:0}.composeRow{justify-content:flex-end}.voiceTop{flex-wrap:wrap}}
+@media(max-height:560px){.star,.actions,.tile,#showMarc{display:none}#intro h2{font-size:24px}.wave{display:none}#voice{padding-block:8px}.voiceCenter{padding:8px 0}#page{min-height:310px;overflow:auto}#log{min-height:75px}}
+.identity,.line{display:flex;align-items:center;gap:12px}
+.line{justify-content:space-between}
+#modelSlot{overflow:hidden;padding:0;width:54px;height:54px;background:radial-gradient(circle at 56% 45%,#537575,#22373f)}
+#modelSlot img{width:100%;height:100%;object-fit:contain}
+#modelSlot:focus-visible{outline-offset:1px}
+.tile.compact #modelSlot{display:none}
+dialog{color:var(--ink);background:#192128;border:1px solid #45535f;border-radius:22px;width:min(94vw,480px);max-height:92dvh;overflow:auto;padding:20px;box-shadow:0 24px 90px #0007}
+dialog::backdrop{background:#070d13bd}
+dialog h2{font-size:21px}
+dialog p,dialog small{font-size:14px;color:#bdcbd5}
+dialog p{margin:12px 0}
+dialog summary{padding:10px 12px;color:var(--accent);cursor:pointer}
+dialog summary:focus-visible{outline:2px solid #facc8e}
+#navigation nav{display:grid;gap:3px;margin:12px 0}
+#navigation nav button{justify-content:flex-start;text-align:left;width:100%;font-size:15px;font-weight:500}
+#navigation details{border-block:1px solid var(--edge);margin:4px 0}
+#sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:8px}
+#selected{background:#24373d;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+#frame{margin:14px auto;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 55% 40%,#476565,#14222c);max-width:min(100%,45vh);aspect-ratio:1}
+#frame>*{width:100%;height:100%;display:block}
+#yaw{width:100%;accent-color:var(--accent);min-height:36px}
+#load3d{width:100%}
+@media(max-width:850px){.identity{gap:4px}.brand{gap:5px}.identity button{width:36px}.tile{gap:3px}#modelSlot{width:46px;height:46px}}
+@media(max-width:710px){header{display:grid;grid-template-columns:1fr auto}.cluster{display:contents}.tile,#showMarc{grid-column:1/-1;grid-row:2;justify-self:start}#call{grid-column:2;grid-row:1;padding:8px 10px}.tileText small{display:inline;margin-left:6px}}
+@media(max-width:410px){.brand{font-size:16px}.brand svg{width:23px}.identity{gap:2px}header{padding-inline:7px;gap:4px}#call{padding:7px 8px;font-size:12px}#call svg{display:none}}
+@media(max-height:560px){#tile,#showMarc{display:none}}
+.topNav,.foot{display:flex;align-items:center;justify-content:center;gap:4px}
+.topNav button,.foot button{color:#c5d3df;font-weight:500;padding:6px 10px}
+.topNav [aria-current]{color:var(--accent)}
+.foot{border-top:1px solid #2b333d;flex-wrap:wrap}
+.foot button{font-size:13px;min-height:38px}
+@media(min-width:1051px){#menu{display:none}}
+@media(max-width:1050px){.topNav{display:none}}
+@media(max-width:710px){.foot{display:grid;grid-template-columns:1fr 1fr;gap:0}.foot button{font-size:12px;padding:4px;min-height:35px}}
+@media(max-height:600px){#page{min-height:440px}.foot button{min-height:32px}}
+
+#modes{display:flex;justify-content:center;gap:8px;padding:5px;flex-wrap:wrap}
+#modes button{font-size:13px;padding:6px 9px}
+#portrait.large{width:min(96vw,900px);max-height:96dvh}
+#portrait.large #frame{max-width:min(100%,65dvh,760px)}
+#camera{width:min(94vw,730px)}
+#preview{width:100%;max-height:55dvh;background:#10171d;border-radius:16px}
+#camera button{margin:5px}
+#head[hidden]+#modes,#head:has(#call[hidden])+#modes{display:none}
+.call-stack{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}.call-stack #openCamera{white-space:nowrap}.call-stack #call{font-size:12px;padding:6px 14px;min-height:32px}.call-stack:has(#call[hidden]){display:none}@media(max-width:710px){.call-stack{grid-column:2;grid-row:1}.call-stack #openCamera{font-size:12px;padding:8px 10px}.call-stack #call{font-size:11px;padding:5px 10px}}</style><style>#intro .star,#tile,#showMarc{display:none!important}#avatarAccueil{width:min(224px,48vw);margin:2px auto 10px;display:grid;place-items:center;aspect-ratio:1}#avatarAccueil #frame{width:100%;margin:0;max-width:none;border-radius:0;background:transparent;overflow:visible;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}#avatarAccueil #frame img,#avatarAccueil #frame canvas{object-fit:contain;display:block}#avatarAccueil #frame [hidden]{display:none!important}@media(max-width:600px){#avatarAccueil{width:min(190px,42vw)}#intro{padding-top:2px}}</style><style>#intro{margin:0 auto;padding:0 0 4px}#intro h2{font-size:clamp(24px,3vw,38px);line-height:1.15;margin:5px 0 2px}#intro p{font-size:clamp(15px,1.7vw,18px);margin:3px 0 8px}#avatarAccueil{width:min(178px,38vw,23vh);margin:0 auto 2px;overflow:hidden}#intro .actions{margin-top:5px}#avatarAccueil #frame{overflow:hidden}</style><style>#call,#bar,#voice,#dialogue,#video,#camera{display:none!important} #portrait #rotate{display:none!important} #visioConversation{max-width:38rem;margin:12px auto;color:inherit} #visioConversation textarea{width:100%;padding:10px;color:inherit;background:#101b2a;border:1px solid #53667c;border-radius:12px} #visioReply,#visioStatus{overflow-wrap:anywhere} #visioConversation p{font-size:.92em}</style></head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="orbit" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" stroke-width="2.6"/><ellipse cx="32" cy="32" rx="33" ry="10" transform="rotate(-36 32 32)" stroke-width="2.4"/><path d="M32 19Q33 31 44 32Q33 33 32 45Q31 33 20 32Q31 31 32 19" fill="currentColor"/><circle cx="53" cy="11" r="3" fill="currentColor"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><path d="M6 3h3l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4q0 3-4 2C10 19 5 14 3 7Q2 3 6 3Z"/></symbol>
+<symbol id="hang" viewBox="0 0 24 24"><path d="M2 13Q12 4 22 13l-2 4-5-2v-3q-3-1-6 0v3l-5 2z"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l5-1L21 7l-4-4L5 15z"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></symbol>
+<symbol id="chatIcon" viewBox="0 0 24 24"><path d="M6 4h12q3 0 3 3v8q0 3-3 3h-8l-6 3 1-4q-2-.5-2-3V7q0-3 3-3Z"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="micro" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></symbol>
+</defs></svg>
+<div id="page">
+<header id="head">
+<div class="identity"><button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc<span>Adam</span></h1></div>
+<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button></nav>
+<div class="cluster">
+<div class="tile" id="tile">
+<button id="modelSlot" aria-label="Ouvrir Adam en 3D" aria-haspopup="dialog" title="Voir le buste en 3D"><img src="portrait.png" alt="Adam"></button>
+<div class="tileText">Adam<small>Voir en 3D</small></div>
+<div class="tools">
+<button id="shrink" aria-label="Réduire la vignette d’Adam" aria-expanded="true" aria-controls="modelSlot" title="Réduire la vignette"><svg aria-hidden="true"><path d="M4 11h13"/><path id="plus" d="M10.5 4.5v13" stroke="none"/></svg></button>
+<button id="hide" aria-label="Masquer la vignette d’Adam" title="Masquer la vignette"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+</div>
+<button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
+<div class="call-stack"><button class="primary" id="openCamera">Appel visio</button><button id="call" class="primary" disabled title="Test priv&eacute; uniquement : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div>
+</div>
+</header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="../compte.html" style="color:inherit">Connexion / inscription</a></div>
+<div id="bar" hidden><span>Appel simulé · hors ligne</span><button id="expand" class="border">Revenir à l’appel</button><button id="endMini" class="danger">Raccrocher</button></div>
+<main>
+<section id="voice" hidden aria-labelledby="voiceHeading">
+<div class="voiceTop">
+<button id="back" class="border"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Retour au texte</button>
+<button id="read" class="border" aria-expanded="false" aria-controls="chat"><svg aria-hidden="true"><use href="#chatIcon"/></svg>Messages</button>
+</div>
+<div class="voiceCenter"><span class="eyebrow">Aperçu d’appel · hors ligne</span>
+<div class="wave" aria-hidden="true"><svg viewBox="0 0 70 70" stroke-width="4"><path d="M5 31v8m10-16v24m10-35v46M35 21v28M45 6v58M55 23v24m10-16v8"/></svg></div>
+<h2 id="voiceHeading">Audio local</h2><p>Micro fermé · aucune IA</p><button class="border" id="ouvrir">Dialogue local</button> <a id="local" style="color:#afffea;padding:10px;display:inline-block" href="#chat" >Retour à la conversation</a></div>
+<div class="controls"><button id="mute" disabled aria-pressed="false" aria-label="Sourdine simulée"><svg aria-hidden="true"><use href="#micro"/></svg><span id="muteLabel">Couper le micro (aperçu)</span></button>
+<button class="danger" id="end"><svg aria-hidden="true"><use href="#hang"/></svg>Raccrocher</button></div>
+<p id="micState" role="status">Commandes audio dans l’interphone · microphone déconnecté</p>
+</section>
+<section id="chat" aria-label="Conversation écrite avec Adam">
+<div id="drawerTop" hidden><strong>Messages · appel simulé</strong><button id="close" class="icon" aria-label="Fermer les messages"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<div id="log" tabindex="0" aria-label="Fil de discussion">
+<div id="intro">
+<div class="star" aria-hidden="true"><svg viewBox="0 0 96 96">
+<circle cx="48" cy="48" r="42" stroke-opacity=".2" stroke-width="1"/><circle cx="48" cy="48" r="33" stroke-opacity=".22" stroke-width="1"/>
+<path d="M48 18Q50 45 76 48Q50 51 48 78Q46 51 20 48Q46 45 48 18" fill="currentColor" stroke="none"/>
+<path d="M72 12v14m-7-7h14" stroke-width="2.4"/><circle cx="22" cy="73" r="2" fill="currentColor"/></svg></div>
+<h2>Bonjour, je suis <span>Adam.</span></h2><div id="avatarAccueil" aria-label="Adam en trois dimensions"></div>
+<p>Que souhaitez-vous faire aujourd’hui ?</p>
+<div class="actions">
+<button class="border" id="write"><svg aria-hidden="true"><use href="#pen"/></svg>Rédiger un message</button>
+<button class="border" id="ideas"><svg aria-hidden="true"><use href="#list"/></svg>Organiser mes idées</button>
+<button class="border" id="plan"><svg aria-hidden="true"><use href="#phone"/></svg>Préparer un appel</button>
+</div>
+</div>
+<p id="emptyPanel" hidden>Votre fil est vide. Écrivez un premier message ci-dessous.</p>
+<div id="messages" role="log" aria-live="polite" aria-label="Messages de cette page"></div>
+</div>
+<div id="compose">
+<div id="box">
+<label class="sr" for="draft">Écrire à Adam</label>
+<textarea id="draft" rows="2" maxlength="200" placeholder="Écrire à Adam…" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
+<div class="composeRow"><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
+<button id="send" class="primary" disabled>Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
+</div>
+<button class="border" id="replayAccueil" disabled>Écouter la réponse Piper</button><p id="notice" role="status">Conversation avec Adam. Les messages sont transmis pour produire une réponse ; évitez les données sensibles.</p>
+</div></section>
+</main><footer class="foot" id="foot"><button data-page data-destination="mentions-legales.html">Mentions légales</button><button data-page data-destination="conditions.html">Conditions générales</button><button data-page data-destination="confidentialite.html">Politique de confidentialité</button><button data-page data-destination="contact.html">Contact et signalements</button></footer></div>
+<dialog id="navigation" aria-labelledby="menuTitle">
+<div class="line"><h2 id="menuTitle">Interstelliarc</h2><button class="icon" id="closeNav" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<nav aria-label="Navigation du site">
+<button id="home">Accueil</button>
+
+</nav><p id="selected" role="status">Navigation du site.</p></dialog>
+<dialog id="video" aria-labelledby="videoTitle">
+<div class="line"><h2 id="videoTitle">Vidéo IA</h2><button class="border" id="closeVideo">Retour</button></div>
+<p>Présentation visuelle facultative · aperçu local de video-ia.html.</p>
+<p>La conversation téléphonique fonctionne indépendamment de cette présentation dans le projet prévu. Aucun appel ni flux vidéo ici.</p>
+<button id="showVideoBust" class="border">Afficher le buste facultatif</button>
+<div id="videoBust" hidden><img src="portrait.png" alt="Adam, rendu fixe" width="160" height="160"><p>Image fixe · la vue 3D est disponible depuis la vignette du mode écrit.</p></div></dialog>
+<dialog id="portrait" aria-labelledby="portraitTitle">
+<div class="line"><h2 id="portraitTitle">Adam</h2><button id="closePortrait" class="icon" aria-label="Fermer le portrait"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<p id="visioNotice" hidden role="status">Conversation audio-visuelle avec Adam. Cam&eacute;ra personnelle inactive.</p><div id="frame"><img id="still" src="portrait.png" alt="Portrait d&apos;Adam"><canvas hidden id="gl" width="640" height="640" aria-label="Buste original en trois dimensions"></canvas></div>
+<p id="info3d" role="status">Adam en 3D. Chargement du modèle en cours.</p>
+<button id="load3d" class="primary">Charger la vue 3D</button><section id="visioConversation"><p>Rédigez une question ou activez, si vous le souhaitez, la reconnaissance vocale de votre navigateur (elle peut être traitée par son fournisseur). Votre caméra reste fermée.</p><textarea id="visioDraft" maxlength="200" rows="2" placeholder="Écrire à Adam…" aria-label="Message visio"></textarea><div class="line"><button id="visioSend" class="primary">Envoyer</button><button id="visioMic" class="border">Micro (facultatif)</button></div><p id="visioStatus" role="status" aria-live="polite"></p><p id="visioReply" aria-live="polite"></p><button id="replayPiper" class="border" disabled>Écouter la réponse Piper</button></section>
+<div id="rotate" hidden><div class="line"><button class="border" id="rond">Arrondir</button><button class="border" id="tendu">Étirer</button><button class="border" id="repos">Repos</button></div><small>Étude manuelle · mouvement selon le volume</small><p><button class="border" id="ouvrirBouche">Ouvrir les lèvres</button></p><label>Parole autorisée · WAV local, 45 s et 8 Mo maximum <input type="file" accept=".wav" id="wav"></label><p><button id="jouer" class="primary">Lire le fichier</button> <button class="danger" id="couper">Arrêter</button> <button class="border" id="moteurAudio" disabled>Lire la réponse PCM</button></p><p id="audioEtat" role="status">Aucune lecture</p><label for="yaw">Tourner le buste · <output id="angle">0°</output></label><input id="yaw" type="range" min="-32" max="32" step="2" value="0"><div class="line"><button class="border" id="centre">Recentrer</button><button class="border" id="motion">Essai de tête · 6 s</button></div><small>Rotation expérimentale sans voix ni animation faciale.</small></div>
+</dialog>
+<script>
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id);
+ const draft=$('draft');
+ let screen='text',compact=false,muted=false,total=0;
+ const nav=$('navigation'),portrait=$('portrait');
+ function openNav(expanded){
+  $('selected').textContent='Navigation du site.';
+  nav.showModal();
+ }
+ $('menu').onclick=()=>openNav(false);
+
+ $('topHome').onclick=()=>move('draft');
+ $('closeNav').onclick=()=>nav.close();
+ $('home').onclick=()=>{nav.close();move('draft')};
+ for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
+  if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
+  if(!nav.open)openNav(false);
+  if(b.textContent==='Vidéo IA'){
+   nav.close();$('showVideoBust').hidden=screen!=='text';$('videoBust').hidden=true;
+   $('showVideoBust').textContent='Afficher le buste facultatif';$('video').showModal();return;
+  }
+  $('selected').textContent=b.textContent+' · '+b.dataset.destination+' · destination du site, inactive dans cet aperçu.';
+  $('selected').scrollIntoView({block:'nearest'});
+ };
+ $('closeVideo').onclick=()=>$('video').close();
+ $('showVideoBust').onclick=()=>{
+  if(screen!=='text')return;
+  $('videoBust').hidden=!$('videoBust').hidden;
+  $('showVideoBust').textContent=$('videoBust').hidden?'Afficher le buste facultatif':'Masquer le buste';
+ };
+ $('video').addEventListener('close',()=>{$('videoBust').hidden=true});
+ $('modelSlot').onclick=()=>{if(screen==='text')portrait.showModal()};
+ $('closePortrait').onclick=()=>portrait.close();
+ const set=(el,key,val)=>el.setAttribute('aria-'+key,String(val));
+ const move=id=>$(id).focus({preventScroll:true});
+ const notice=t=>{$('notice').textContent=t;$('visioStatus').textContent=t};
+ function thumbnail(small){
+  compact=small;
+  $('tile').classList.toggle('compact',small);
+  $('plus').setAttribute('stroke',small?'currentColor':'none');
+  const label=(small?'Agrandir':'Réduire')+' la vignette d’Adam';
+  set($('shrink'),'expanded',!small);set($('shrink'),'label',label);$('shrink').title=label;
+ }
+ $('shrink').onclick=()=>thumbnail(!compact);
+ $('hide').onclick=()=>{$('showMarc').dataset.masked='yes';$('tile').hidden=true;$('showMarc').hidden=false;move('showMarc')};
+ $('showMarc').onclick=()=>{$('showMarc').dataset.masked='no';thumbnail(false);$('tile').hidden=false;$('showMarc').hidden=true;move('shrink')};
+ function size(){
+  draft.style.height='auto';
+  draft.style.height=Math.min(180,Math.max(48,draft.scrollHeight))+'px';
+  $('send').disabled=!draft.value.trim()||total>=60;
+ }
+ function bubble(name,body,first=false){
+  const block=document.createElement('div'),label=document.createElement('div'),text=document.createElement('p');
+  block.className=first?'msg welcome':'msg';
+  label.className='label';label.textContent=name;
+  text.textContent=body;block.append(label,text);$('messages').append(block);
+ }
+ function bottom(){$('log').scrollTop=$('log').scrollHeight}
+ let envoiEnCours=false; async function add(){
+  const value=draft.value.trim();
+  if(!value||total>=60||value.length>200||envoiEnCours)return;
+  if(!total){ }
+  bubble('Vous · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),value);
+  total++;$('emptyPanel').hidden=true;draft.value='';size();bottom();move('draft');
+  envoiEnCours=true;notice('Demande au moteur Adam en cours...');try{const result=await window.adamDialogue.send(value);bubble('Adam',result.texte);$('visioReply').textContent=result.texte;bottom();if(result.trames.length){window.adamPublicAudio= result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames);if(window.adamJouerPCM){await window.adamJouerPCM();notice('Reponse recue du moteur. Lecture Piper demandee.')}else{notice('Reponse recue. Audio pret; ouvrir la visio pour le lire.')}}else{notice('Reponse recue; aucune trame Piper.')}}catch(e){notice(e.message||'Service indisponible; aucune reponse inventee.')}finally{envoiEnCours=false;size();}
+ }
+ draft.oninput=size;
+ draft.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&matchMedia('(pointer:fine)').matches){
+   e.preventDefault();add();
+  }
+ };
+ $('send').onclick=add;
+ $('visioSend').onclick=()=>{draft.value=$('visioDraft').value;$('visioDraft').value='';add()};
+ $('visioDraft').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('visioSend').click()}};
+ for(const [id,prompt] of Object.entries({write:'Aidez-moi à rédiger un message pour ',ideas:'Voici les idées que je souhaite organiser :\n',plan:'Je prépare un appel au sujet de '})){
+  $(id).onclick=()=>{if(!draft.value.trim())draft.value=prompt;size();move('draft')};
+ }
+ function mic(on){
+  muted=on;set($('mute'),'pressed',on);
+  $('muteLabel').textContent=on?'Rétablir le micro':'Couper le micro';
+  $('micState').textContent=(on?'Sourdine simulée':'Commandes audio dans l’interphone')+' · microphone déconnecté';
+ }
+ const narrow=matchMedia('(max-width:850px)');
+ function view(next){
+  screen=next;
+  $('tile').hidden=next!=='text'||$('showMarc').dataset.masked==='yes';
+  $('showMarc').hidden=next!=='text'||$('showMarc').dataset.masked!=='yes';
+  const panel=next==='panel',full=next==='voice'||panel;
+  $('foot').hidden=full;
+  $('head').hidden=full;$('bar').hidden=next!=='mini';$('call').hidden=next==='mini';
+  $('voice').hidden=!full||(panel&&narrow.matches);
+  $('chat').hidden=next==='voice';$('chat').classList.toggle('drawer',panel);
+  $('drawerTop').hidden=!panel;$('emptyPanel').hidden=!panel||!!total;set($('read'),'expanded',panel);
+  if(next==='text')mic(false);
+  if(next==='voice')move('back');
+  else{size();bottom();move(panel?'close':'draft')}
+ }
+ $('call').onclick=$('expand').onclick=()=>view('voice');
+ $('read').onclick=()=>view(screen==='panel'?'voice':'panel');
+ $('close').onclick=()=>{view('voice');move('read')};
+ $('back').onclick=()=>view('mini');
+ $('mute').onclick=()=>mic(!muted);
+ $('end').onclick=$('endMini').onclick=()=>{view('text');notice('Aperçu fermé · micro inactif.')};
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.isComposing||nav.open||portrait.open||$('video').open)return;
+  if(screen==='panel')$('close').onclick();
+  else if(screen==='voice')view('mini');
+  else if(screen==='mini')$('endMini').onclick();
+ });
+ narrow.addEventListener('change',()=>{if(screen==='panel')view('panel')});
+ draft.value='';size();
+})();
+</script><script src="poids.js"></script><script src="levres.js"></script><script src="pcm.js"></script><script src="vision.js"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
+<label>Une phrase <input id="question" maxlength="200" placeholder="Bonjour Marc"></label>
+<button id="tester" class="primary">Répondre</button>
+<p><label><input id="lecture" type="checkbox"> Lire avec une voix locale compatible</label></p>
+<p><label><input id="accord" type="checkbox"> J’autorise le micro pour une phrase sur cet appareil.</label></p>
+<button class="border" id="ecoute">Écouter</button> <button class="danger" id="arreter">Arrêter</button>
+<button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
+<p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
+<video id="preview" playsinline muted hidden></video>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js"></script><script src="accueil-avatar.js"></script><script src="dialogue-adam.js"></script><script src="public-visio.js"></script><script type="module" src="public-compte.js"></script></body></html>

@@ -597,6 +597,8 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
 #marc-private-history button{min-height:36px}
 </style>
 <style>.site-header:has(#interstelliarc-ai-notice){flex-wrap:wrap} #interstelliarc-ai-notice{display:block;flex:0 0 100%;max-width:100%;margin:2px 0 0;font:500 .8rem/1.35 system-ui;color:#ede9ff;background:#26233c;padding:5px 9px;border-radius:6px;overflow-wrap:anywhere}</style>
+<!-- Adam accueil compact, 25 décembre 2026 -->
+<script>if(location.protocol==='https:'&&['interstelliarc.com','www.interstelliarc.com','miauniverse.github.io'].includes(location.hostname)&&new URLSearchParams(location.search).get('interface')!=='historique'){location.replace(new URL('./adam/',location.href).href)}</script>
 </head>
 
 <body id="orbit-interface" class="orbit-1512">
@@ -1595,7 +1597,7 @@ function answerQuestion(question, imageDataUrl = "", mode = "chat", onSources = 
                     content: instructions
                 },
 
-                ...(guestMode ? marcTabContext.slice(-6) : history.slice(-6)),
+                ...(guestMode ? [] : history.slice(-4)),
 
                 user
             ]
