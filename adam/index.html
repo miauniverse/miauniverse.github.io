@@ -169,8 +169,8 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 
 #modes{display:flex;justify-content:center;gap:8px;padding:5px;flex-wrap:wrap}
 #modes button{font-size:13px;padding:6px 9px}
-#portrait.large{width:min(94vw,480px);max-height:90dvh}
-#portrait.large #frame{width:min(220px,56vw,29dvh);max-width:100%;margin:8px auto;background:transparent;border-radius:50%;overflow:hidden;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}
+#portrait.large{width:min(94vw,390px);max-height:90dvh;padding:14px}
+#portrait.large #frame{width:min(140px,34vw,20dvh);max-width:100%;margin:8px auto;background:transparent;border-radius:50%;overflow:hidden;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}
 #portrait.large #frame img,#portrait.large #frame canvas{object-fit:contain}
 #camera{width:min(94vw,730px)}
 #preview{width:100%;max-height:55dvh;background:#10171d;border-radius:16px}
@@ -193,7 +193,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <div id="page">
 <header id="head">
 <div class="identity"><button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc<span>Adam</span></h1></div>
-<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-talkinghead.html">Laboratoire</button></nav>
+<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav>
 <div class="cluster">
 <div class="tile" id="tile">
 <button id="modelSlot" aria-label="Ouvrir Adam en 3D" aria-haspopup="dialog" title="Voir le buste en 3D"><img src="portrait.png" alt="Adam"></button>
@@ -252,7 +252,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <dialog id="navigation" aria-labelledby="menuTitle">
 <div class="line"><h2 id="menuTitle">Interstelliarc</h2><button class="icon" id="closeNav" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
 <nav aria-label="Navigation du site">
-<button id="home">Accueil</button><button data-page data-destination="laboratoire-talkinghead.html">Laboratoire</button>
+<button id="home">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button>
 
 </nav><p id="selected" role="status">Navigation du site.</p></dialog>
 <dialog id="video" aria-labelledby="videoTitle">
@@ -265,7 +265,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <div class="line"><h2 id="portraitTitle">Adam</h2><button id="closePortrait" class="icon" aria-label="Fermer le portrait"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
 <p id="visioNotice" hidden role="status">Conversation audio-visuelle avec Adam. Cam&eacute;ra personnelle inactive.</p><div id="frame"><img id="still" src="portrait.png" alt="Portrait d&apos;Adam"><canvas hidden id="gl" width="640" height="640" aria-label="Buste original en trois dimensions"></canvas></div>
 <p id="info3d" role="status">Adam en 3D. Chargement du modèle en cours.</p>
-<button id="load3d" class="primary">Charger la vue 3D</button><section id="visioConversation"><p>Rédigez une question ou activez, si vous le souhaitez, la reconnaissance vocale de votre navigateur (elle peut être traitée par son fournisseur). Votre caméra reste fermée.</p><textarea id="visioDraft" maxlength="200" rows="2" placeholder="Écrire à Adam…" aria-label="Message visio"></textarea><div class="line"><button id="visioSend" class="primary">Envoyer</button><button id="visioMic" class="border">Micro (facultatif)</button></div><p id="visioStatus" role="status" aria-live="polite"></p><p id="visioReply" aria-live="polite"></p><button id="replayPiper" class="border" disabled>Écouter la réponse Piper</button></section>
+<button id="load3d" class="primary">Charger la vue 3D</button><section id="visioConversation"><p>Parle à Adam avec le micro ou écris un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.</p><textarea id="visioDraft" maxlength="200" rows="2" placeholder="Écrire à Adam…" aria-label="Message visio"></textarea><div class="line"><button id="visioSend" class="primary">Envoyer</button><button id="visioMic" class="border">Parler à Adam</button></div><p id="visioStatus" role="status" aria-live="polite"></p><p id="visioReply" aria-live="polite"></p><button id="replayPiper" class="border" disabled>Écouter la réponse Piper</button></section>
 <div id="rotate" hidden><div class="line"><button class="border" id="rond">Arrondir</button><button class="border" id="tendu">Étirer</button><button class="border" id="repos">Repos</button></div><small>Étude manuelle · mouvement selon le volume</small><p><button class="border" id="ouvrirBouche">Ouvrir les lèvres</button></p><label>Parole autorisée · WAV local, 45 s et 8 Mo maximum <input type="file" accept=".wav" id="wav"></label><p><button id="jouer" class="primary">Lire le fichier</button> <button class="danger" id="couper">Arrêter</button> <button class="border" id="moteurAudio" disabled>Lire la réponse PCM</button></p><p id="audioEtat" role="status">Aucune lecture</p><label for="yaw">Tourner le buste · <output id="angle">0°</output></label><input id="yaw" type="range" min="-32" max="32" step="2" value="0"><div class="line"><button class="border" id="centre">Recentrer</button><button class="border" id="motion">Essai de tête · 6 s</button></div><small>Rotation expérimentale sans voix ni animation faciale.</small></div>
 </dialog>
 <script>
@@ -285,8 +285,9 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  $('closeNav').onclick=()=>nav.close();
  $('home').onclick=()=>{nav.close();move('draft')};
  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
-  if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html','laboratoire-talkinghead.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
+  if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
   if(!nav.open)openNav(false);
+  if(b.dataset.destination==='laboratoire-prive'){$('selected').textContent='Le véritable laboratoire Interstelliarc est privé. Son accès sécurisé doit être raccordé.';return;}
   if(b.textContent==='Vidéo IA'){
    nav.close();$('showVideoBust').hidden=screen!=='text';$('videoBust').hidden=true;
    $('showVideoBust').textContent='Afficher le buste facultatif';$('video').showModal();return;
@@ -392,4 +393,4 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js"></script><script src="accueil-avatar.js"></script><script src="dialogue-adam.js?v=worker-20261225"></script><script src="public-visio.js"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script></body></html>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=visio-compact-2"></script><script src="accueil-avatar.js"></script><script src="dialogue-adam.js?v=worker-20261225"></script><script src="public-visio.js?v=visio-compact-2"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script></body></html>

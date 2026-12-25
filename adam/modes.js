@@ -8,7 +8,7 @@ function stop(message='Caméra arrêtée'){
  closeStream(old);preview.srcObject=null;preview.hidden=true;allow.checked=false;allow.disabled=false;start.disabled=true;
  el('cameraStatus').textContent=message;
 }
-el('openCamera').onclick=()=>{stop();el('visioNotice').hidden=false;el('big').click()};
+el('openCamera').onclick=()=>{stop();el('visioNotice').hidden=false;const d=el('portrait');d.classList.add('large');if(!d.open)d.showModal();};
 allow.onchange=()=>start.disabled=!allow.checked;
 start.onclick=async()=>{
  if(!cam.open||!allow.checked||start.disabled||document.hidden)return;
