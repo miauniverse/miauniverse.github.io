@@ -287,7 +287,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
   if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
   if(!nav.open)openNav(false);
-  if(b.dataset.destination==='laboratoire-prive'){$('selected').textContent='Le véritable laboratoire Interstelliarc est privé. Son accès sécurisé doit être raccordé.';return;}
+  if(b.dataset.destination==='laboratoire-prive'){window.location.href='laboratoire/';return;}
   if(b.textContent==='Vidéo IA'){
    nav.close();$('showVideoBust').hidden=screen!=='text';$('videoBust').hidden=true;
    $('showVideoBust').textContent='Afficher le buste facultatif';$('video').showModal();return;
