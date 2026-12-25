@@ -176,7 +176,35 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 #preview{width:100%;max-height:55dvh;background:#10171d;border-radius:16px}
 #camera button{margin:5px}
 #head[hidden]+#modes,#head:has(#call[hidden])+#modes{display:none}
-.call-stack{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}.call-stack #openCamera{white-space:nowrap}.call-stack #call{font-size:12px;padding:6px 14px;min-height:32px}.call-stack:has(#call[hidden]){display:none}@media(max-width:710px){.call-stack{grid-column:2;grid-row:1}.call-stack #openCamera{font-size:12px;padding:8px 10px}.call-stack #call{font-size:11px;padding:5px 10px}}</style><style>#intro .star,#tile,#showMarc{display:none!important}#avatarAccueil{width:min(224px,48vw);margin:2px auto 10px;display:grid;place-items:center;aspect-ratio:1}#avatarAccueil #frame{width:100%;margin:0;max-width:none;border-radius:0;background:transparent;overflow:visible;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}#avatarAccueil #frame img,#avatarAccueil #frame canvas{object-fit:contain;display:block}#avatarAccueil #frame [hidden]{display:none!important}@media(max-width:600px){#avatarAccueil{width:min(190px,42vw)}#intro{padding-top:2px}}</style><style>#intro{margin:0 auto;padding:0 0 4px}#intro h2{font-size:clamp(24px,3vw,38px);line-height:1.15;margin:5px 0 2px}#intro p{font-size:clamp(15px,1.7vw,18px);margin:3px 0 8px}#avatarAccueil{width:min(178px,38vw,23vh);margin:0 auto 2px;overflow:hidden}#intro .actions{margin-top:5px}#avatarAccueil #frame{overflow:hidden}</style><style>#bar,#voice,#dialogue,#video,#camera{display:none!important} #portrait #rotate{display:none!important} #visioConversation{max-width:38rem;margin:12px auto;color:inherit} #visioConversation textarea{width:100%;padding:10px;color:inherit;background:#101b2a;border:1px solid #53667c;border-radius:12px} #visioReply,#visioStatus{overflow-wrap:anywhere} #visioConversation p{font-size:.92em}</style></head>
+.call-stack{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}.call-stack #openCamera{white-space:nowrap}.call-stack #call{font-size:12px;padding:6px 14px;min-height:32px}.call-stack:has(#call[hidden]){display:none}@media(max-width:710px){.call-stack{grid-column:2;grid-row:1}.call-stack #openCamera{font-size:12px;padding:8px 10px}.call-stack #call{font-size:11px;padding:5px 10px}}</style><style>#intro .star,#tile,#showMarc{display:none!important}#avatarAccueil{width:min(224px,48vw);margin:2px auto 10px;display:grid;place-items:center;aspect-ratio:1}#avatarAccueil #frame{width:100%;margin:0;max-width:none;border-radius:0;background:transparent;overflow:visible;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}#avatarAccueil #frame img,#avatarAccueil #frame canvas{object-fit:contain;display:block}#avatarAccueil #frame [hidden]{display:none!important}@media(max-width:600px){#avatarAccueil{width:min(190px,42vw)}#intro{padding-top:2px}}</style><style>#intro{margin:0 auto;padding:0 0 4px}#intro h2{font-size:clamp(24px,3vw,38px);line-height:1.15;margin:5px 0 2px}#intro p{font-size:clamp(15px,1.7vw,18px);margin:3px 0 8px}#avatarAccueil{width:min(178px,38vw,23vh);margin:0 auto 2px;overflow:hidden}#intro .actions{margin-top:5px}#avatarAccueil #frame{overflow:hidden}</style><style>#bar,#voice,#dialogue,#video,#camera{display:none!important} #portrait #rotate{display:none!important} #visioConversation{max-width:38rem;margin:12px auto;color:inherit} #visioConversation textarea{width:100%;padding:10px;color:inherit;background:#101b2a;border:1px solid #53667c;border-radius:12px} #visioReply,#visioStatus{overflow-wrap:anywhere} #visioConversation p{font-size:.92em}</style>
+<style id="visio-flottante-privee">
+#head{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto;gap:6px;align-items:center;padding:8px clamp(8px,2vw,24px)}
+#menu{display:inline-flex!important}.topNav,#tile,#showMarc,#avatarAccueil,#modes{display:none!important}.identity{min-width:0}.identity .brand{font-size:clamp(0px,2vw,18px);overflow:hidden}.identity .brand span{display:none}
+.compact-identity{display:grid;justify-items:center;gap:2px;color:var(--ink);font-size:12px;font-weight:650;line-height:1}.compact-identity img{width:49px;height:49px;border:1px solid #6baca4;border-radius:50%;object-fit:cover;background:#243638}
+.cluster{display:flex;justify-content:flex-end;min-width:0;gap:0}.call-stack{display:flex;flex-direction:row;align-items:center;gap:5px}
+.call-stack #openCamera,.call-stack #call{min-width:42px;width:auto;min-height:44px;padding:8px 11px;font-size:12px;line-height:1}.call-stack #openCamera svg,.call-stack #call svg{display:block;width:19px;height:19px}
+#navigation a{display:flex;align-items:center;color:var(--ink);min-height:44px;padding:9px 14px;text-decoration:none;border-radius:12px}#navigation a:hover{background:#ffffff10}
+#intro{margin:auto;padding:12px 0}.actions{display:none!important}#intro h2{font-size:clamp(20px,4vw,36px)}#intro p{font-size:15px}
+#log{padding:10px 14px;scroll-padding-bottom:200px}#messages .msg.welcome p{background:#202b34;border:1px solid #394957;padding:10px 13px;border-radius:16px 16px 16px 4px}#messages .msg{max-width:min(90%,650px)}
+#compose{position:relative;padding:6px 0 5px}#box{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:7px 10px;border-radius:21px}#draft{min-width:0;min-height:34px;max-height:88px;resize:none;padding:6px 0;align-self:center}#hint{display:none}#box .composeRow{display:flex;padding:0;margin:0;min-height:36px;align-items:center}#send{margin:0;min-width:44px;min-height:36px;padding:6px 9px}#send svg{width:17px;height:17px}#replayAccueil{font-size:11px;min-height:30px;padding:4px 10px}#replayAccueil:disabled{display:none}#notice{font-size:11px;line-height:1.2;padding:3px 0} @media(max-width:600px){#send{font-size:0;width:38px;min-width:38px}#send svg{width:18px;height:18px}}
+#foot{padding:2px;gap:0}#foot button{font-size:11px;min-height:26px;padding:3px 7px}
+#portrait.floating-call{position:fixed;inset:auto 12px var(--call-bottom,128px) auto;margin:0;width:min(224px,53vw);max-height:min(350px,52dvh);padding:10px;overflow:auto;z-index:10;border-radius:24px;box-shadow:0 12px 40px #0008;background:#1d252e;border:1px solid #52616e}
+#portrait.floating-call::backdrop{background:transparent}#portrait.floating-call>.line{justify-content:center}#portrait.floating-call #portraitTitle{font-size:13px;font-weight:650}#portrait.floating-call #closePortrait{display:none}
+#portrait.floating-call #frame{width:100%;max-width:none;aspect-ratio:4/5;margin:6px 0 3px;border-radius:18px;background:radial-gradient(ellipse,#344c50,#18212b);mask-image:none;-webkit-mask-image:none}#portrait.floating-call #frame>*{object-fit:contain;display:block}#portrait.floating-call #frame [hidden]{display:none!important}
+#portrait.floating-call #info3d,#portrait.floating-call #load3d,#portrait.floating-call #visioNotice,#portrait.floating-call #visioConversation>p:first-child,#portrait.floating-call #visioDraft,#portrait.floating-call #visioSend,#portrait.floating-call #visioReply,#portrait.floating-call #replayPiper{display:none!important}
+#portrait.floating-call #visioConversation{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0}#portrait.floating-call #visioConversation>.line{display:contents}#portrait.floating-call #visioMic{grid-column:1;grid-row:1;justify-self:center;z-index:1}
+#portrait.floating-call .call-controls{display:flex;grid-column:1/-1;grid-row:1;justify-content:space-between;align-items:center;padding-left:4px;padding-right:4px;margin-top:0;gap:4px}#portrait.floating-call #visioMic{grid-column:1/-1}#portrait.floating-call #visioMic,#portrait.floating-call #callSound,#portrait.floating-call #callEnd{width:40px;height:40px;min-height:40px;border-radius:50%;padding:0}#portrait.floating-call #visioMic span{display:none}#portrait.floating-call #visioMic[aria-pressed=true]{background:#94e7d5;color:#0f3232}#portrait.floating-call #callSound[aria-pressed=true]{color:#ffcf93}#portrait.floating-call #visioStatus{grid-column:1/-1;font-size:11px;text-align:center;margin:3px 0;min-height:14px}
+@media(max-width:600px){#head{grid-template-columns:1fr auto 1fr;padding:6px 9px}.identity .brand{display:none}.identity button{width:44px}.compact-identity img{width:44px;height:44px}.call-stack #openCamera,.call-stack #call{width:42px;min-height:42px;padding:0}.call-stack #openCamera span,.call-stack #call{font-size:0}.call-stack #openCamera span{display:none}#foot{display:none}.call-stack #call svg{display:block!important}#portrait.floating-call{width:min(190px,52vw);right:9px;max-height:50dvh}}
+@media(max-height:500px){#portrait.floating-call #frame{aspect-ratio:1;max-height:100px}}
+</style>
+<style id="appel-integre">
+#portrait.floating-call{position:relative;inset:auto;flex:0 0 auto;align-self:center;width:min(100%,620px);max-width:100%;height:min(32dvh,290px);max-height:none;overflow:hidden;padding:0;margin:0 auto;border:0;border-bottom:1px solid var(--edge);border-radius:0 0 24px 24px;box-shadow:none;background:radial-gradient(ellipse at 50% 42%,#344b52,#18212b);}
+#portrait.floating-call > .line{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:2;padding:4px 10px;border-radius:20px;background:#172329dd;}#portrait.floating-call #portraitTitle{font-size:13px}
+#portrait.floating-call #frame{position:absolute;inset:0;margin:0;width:100%;height:100%;aspect-ratio:auto;max-height:none;border:0;border-radius:0;background:transparent}#portrait.floating-call #frame img,#portrait.floating-call #frame canvas{width:100%;height:100%;object-fit:contain}
+#portrait.floating-call #visioConversation{display:contents}#portrait.floating-call .call-controls{position:absolute;right:9px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3;padding:0}#portrait.floating-call #visioConversation>.line{display:contents}#portrait.floating-call #visioMic{position:absolute;right:9px;top:102px;z-index:4}#portrait.floating-call #visioStatus{position:absolute;left:10px;right:58px;top:10px;text-align:left;color:#e3f3f0;background:#172329cc;border-radius:8px;padding:4px 7px;font-size:12px;max-width:220px;min-height:0;margin:0;pointer-events:none}#portrait.floating-call #visioStatus:empty{display:none}
+#log{scroll-padding-bottom:12px}#openCamera[aria-expanded=true]{visibility:hidden}#replayAccueil:not(:disabled){display:inline-flex!important}#replayAccueil[data-needed=false]{display:none!important}
+@media (max-height:520px){#portrait.floating-call{height:min(34dvh,190px)}#portrait.floating-call #visioMic{top:68px}#portrait.floating-call #callSound{display:none}}
+</style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -194,7 +222,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <header id="head">
 <div class="identity"><button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc<span>Adam</span></h1></div>
 <nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav>
-<div class="cluster">
+<div class="compact-identity"><img src="portrait.png" alt="Adam"><span>Adam</span></div><div class="cluster">
 <div class="tile" id="tile">
 <button id="modelSlot" aria-label="Ouvrir Adam en 3D" aria-haspopup="dialog" title="Voir le buste en 3D"><img src="portrait.png" alt="Adam"></button>
 <div class="tileText">Adam<small>Voir en 3D</small></div>
@@ -203,7 +231,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button id="hide" aria-label="Masquer la vignette d’Adam" title="Masquer la vignette"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
 </div>
 <button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
-<div class="call-stack"><button class="primary" id="openCamera">Appel visio</button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div>
+<div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div>
 </div>
 </header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="../compte.html?retour=adam" style="color:inherit">Connexion / inscription</a></div>
 <div id="bar" hidden><span>Appel simulé · hors ligne</span><button id="expand" class="border">Revenir à l’appel</button><button id="endMini" class="danger">Raccrocher</button></div>
@@ -222,6 +250,13 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 </section>
 <section id="chat" aria-label="Conversation écrite avec Adam">
 <div id="drawerTop" hidden><strong>Messages · appel simulé</strong><button id="close" class="icon" aria-label="Fermer les messages"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<dialog id="portrait" aria-labelledby="portraitTitle">
+<div class="line"><h2 id="portraitTitle">Adam</h2><button id="closePortrait" class="icon" aria-label="Fermer le portrait"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<p id="visioNotice" hidden role="status">Conversation audio-visuelle avec Adam. Cam&eacute;ra personnelle inactive.</p><div id="frame"><img id="still" src="portrait.png" alt="Portrait d&apos;Adam"><canvas hidden id="gl" width="640" height="640" aria-label="Buste original en trois dimensions"></canvas></div>
+<p id="info3d" role="status">Adam en 3D. Chargement du modèle en cours.</p>
+<button id="load3d" class="primary">Charger la vue 3D</button><section id="visioConversation"><p>Parle à Adam avec le micro ou écris un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.</p><textarea id="visioDraft" maxlength="200" rows="2" placeholder="Écrire à Adam…" aria-label="Message visio"></textarea><div class="line"><button id="visioSend" class="primary">Envoyer</button><button id="visioMic" class="border" aria-label="Activer le micro" aria-pressed="false"><svg aria-hidden="true"><use href="#micro"/></svg><span>Micro</span></button></div><div class="call-controls"><button id="callSound" class="border" type="button" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q5 4 0 8m2-11q8 7 0 14"/></svg></button><button id="callEnd" class="danger" type="button" aria-label="Raccrocher"><svg aria-hidden="true"><use href="#hang"/></svg></button></div><p id="visioStatus" role="status" aria-live="polite"></p><p id="visioReply" aria-live="polite"></p><button id="replayPiper" class="border" disabled>Écouter la réponse Piper</button></section>
+<div id="rotate" hidden><div class="line"><button class="border" id="rond">Arrondir</button><button class="border" id="tendu">Étirer</button><button class="border" id="repos">Repos</button></div><small>Étude manuelle · mouvement selon le volume</small><p><button class="border" id="ouvrirBouche">Ouvrir les lèvres</button></p><label>Parole autorisée · WAV local, 45 s et 8 Mo maximum <input type="file" accept=".wav" id="wav"></label><p><button id="jouer" class="primary">Lire le fichier</button> <button class="danger" id="couper">Arrêter</button> <button class="border" id="moteurAudio" disabled>Lire la réponse PCM</button></p><p id="audioEtat" role="status">Aucune lecture</p><label for="yaw">Tourner le buste · <output id="angle">0°</output></label><input id="yaw" type="range" min="-32" max="32" step="2" value="0"><div class="line"><button class="border" id="centre">Recentrer</button><button class="border" id="motion">Essai de tête · 6 s</button></div><small>Rotation expérimentale sans voix ni animation faciale.</small></div>
+</dialog>
 <div id="log" tabindex="0" aria-label="Fil de discussion">
 <div id="intro">
 <div class="star" aria-hidden="true"><svg viewBox="0 0 96 96">
@@ -242,17 +277,17 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <div id="compose">
 <div id="box">
 <label class="sr" for="draft">Écrire à Adam</label>
-<textarea id="draft" rows="2" maxlength="200" placeholder="Écrire à Adam…" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
+<textarea id="draft" rows="1" maxlength="200" placeholder="Écrire à Adam…" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
 <div class="composeRow"><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
-<button id="send" class="primary" disabled>Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
+<button id="send" class="primary" aria-label="Envoyer" disabled>Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
 </div>
-<button class="border" id="replayAccueil" disabled>Écouter la réponse Piper</button><p id="notice" role="status">Conversation avec Adam. Les messages sont transmis pour produire une réponse ; évitez les données sensibles.</p>
+<button class="border" id="replayAccueil" data-needed="false" disabled>Écouter la réponse Piper</button><p id="notice" role="status">Conversation avec Adam. Les messages sont transmis pour produire une réponse ; évitez les données sensibles.</p>
 </div></section>
 </main><footer class="foot" id="foot"><button data-page data-destination="mentions-legales.html">Mentions légales</button><button data-page data-destination="conditions.html">Conditions générales</button><button data-page data-destination="confidentialite.html">Politique de confidentialité</button><button data-page data-destination="contact.html">Contact et signalements</button></footer></div>
 <dialog id="navigation" aria-labelledby="menuTitle">
 <div class="line"><h2 id="menuTitle">Interstelliarc</h2><button class="icon" id="closeNav" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
 <nav aria-label="Navigation du site">
-<button id="home">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button>
+<button id="home">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button><a href="../compte.html?retour=adam">Mon compte / connexion</a><a href="../soutien.html">🎁 Soutenir Adam · faire un don</a><a href="../contact.html">Signaler un problème</a><a href="../mentions-legales.html">Mentions légales</a><a href="../conditions.html">Conditions générales</a><a href="../confidentialite.html">Confidentialité</a>
 
 </nav><p id="selected" role="status">Navigation du site.</p></dialog>
 <dialog id="video" aria-labelledby="videoTitle">
@@ -261,13 +296,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <p>La conversation téléphonique fonctionne indépendamment de cette présentation dans le projet prévu. Aucun appel ni flux vidéo ici.</p>
 <button id="showVideoBust" class="border">Afficher le buste facultatif</button>
 <div id="videoBust" hidden><img src="portrait.png" alt="Adam, rendu fixe" width="160" height="160"><p>Image fixe · la vue 3D est disponible depuis la vignette du mode écrit.</p></div></dialog>
-<dialog id="portrait" aria-labelledby="portraitTitle">
-<div class="line"><h2 id="portraitTitle">Adam</h2><button id="closePortrait" class="icon" aria-label="Fermer le portrait"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
-<p id="visioNotice" hidden role="status">Conversation audio-visuelle avec Adam. Cam&eacute;ra personnelle inactive.</p><div id="frame"><img id="still" src="portrait.png" alt="Portrait d&apos;Adam"><canvas hidden id="gl" width="640" height="640" aria-label="Buste original en trois dimensions"></canvas></div>
-<p id="info3d" role="status">Adam en 3D. Chargement du modèle en cours.</p>
-<button id="load3d" class="primary">Charger la vue 3D</button><section id="visioConversation"><p>Parle à Adam avec le micro ou écris un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.</p><textarea id="visioDraft" maxlength="200" rows="2" placeholder="Écrire à Adam…" aria-label="Message visio"></textarea><div class="line"><button id="visioSend" class="primary">Envoyer</button><button id="visioMic" class="border">Parler à Adam</button></div><p id="visioStatus" role="status" aria-live="polite"></p><p id="visioReply" aria-live="polite"></p><button id="replayPiper" class="border" disabled>Écouter la réponse Piper</button></section>
-<div id="rotate" hidden><div class="line"><button class="border" id="rond">Arrondir</button><button class="border" id="tendu">Étirer</button><button class="border" id="repos">Repos</button></div><small>Étude manuelle · mouvement selon le volume</small><p><button class="border" id="ouvrirBouche">Ouvrir les lèvres</button></p><label>Parole autorisée · WAV local, 45 s et 8 Mo maximum <input type="file" accept=".wav" id="wav"></label><p><button id="jouer" class="primary">Lire le fichier</button> <button class="danger" id="couper">Arrêter</button> <button class="border" id="moteurAudio" disabled>Lire la réponse PCM</button></p><p id="audioEtat" role="status">Aucune lecture</p><label for="yaw">Tourner le buste · <output id="angle">0°</output></label><input id="yaw" type="range" min="-32" max="32" step="2" value="0"><div class="line"><button class="border" id="centre">Recentrer</button><button class="border" id="motion">Essai de tête · 6 s</button></div><small>Rotation expérimentale sans voix ni animation faciale.</small></div>
-</dialog>
+
 <script>
 'use strict';
 (()=>{
@@ -319,7 +348,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  $('showMarc').onclick=()=>{$('showMarc').dataset.masked='no';thumbnail(false);$('tile').hidden=false;$('showMarc').hidden=true;move('shrink')};
  function size(){
   draft.style.height='auto';
-  draft.style.height=Math.min(180,Math.max(48,draft.scrollHeight))+'px';
+  draft.style.height=Math.min(88,Math.max(34,draft.scrollHeight))+'px';
   $('send').disabled=!draft.value.trim()||total>=60;
  }
  function bubble(name,body,first=false){
@@ -330,12 +359,14 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  }
  function bottom(){$('log').scrollTop=$('log').scrollHeight}
  let envoiEnCours=false; async function add(){
+  const callTicket=window.adamCall?.ticket();
   const value=draft.value.trim();
   if(!value||total>=60||value.length>200||envoiEnCours)return;
-  if(!total){ }
+  window.adamCall?.beforeSend();
+  if(!total){ $('intro').hidden=true; }
   bubble('Vous · '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),value);
-  total++;$('emptyPanel').hidden=true;draft.value='';size();bottom();move('draft');
-  envoiEnCours=true;notice('Demande au moteur Adam en cours...');try{const result=await window.adamDialogue.send(value);bubble('Adam',result.texte);$('visioReply').textContent=result.texte;bottom();if(result.trames.length){window.adamPublicAudio= result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames);if(window.adamJouerPCM){await window.adamJouerPCM();notice('Reponse recue du moteur. Lecture Piper demandee.')}else{notice('Reponse recue. Audio pret; ouvrir la visio pour le lire.')}}else{notice('Reponse recue; aucune trame Piper.')}}catch(e){notice(e.message||'Service indisponible; aucune reponse inventee.')}finally{envoiEnCours=false;size();}
+  total++;$('emptyPanel').hidden=true;draft.value='';size();bottom();if(!window.adamCall?.active())move('draft');
+  envoiEnCours=true;notice('Adam prépare sa réponse…');try{const result=await window.adamDialogue.send(value);if(callTicket?.active&&!window.adamCall?.current(callTicket))return;bubble('Adam',result.texte,true);$('intro').hidden=true;$('visioReply').textContent=result.texte;bottom();if(result.trames.length){window.adamPublicAudio=result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames);if(window.adamCall?.allowAudio(callTicket)){notice('Adam parle…');const played=await window.adamJouerPCM?.();$('replayAccueil').dataset.needed=String(!played);notice(played?'Réponse terminée.':'Son bloqué : touche Écouter la réponse Piper.');}else{$('replayAccueil').dataset.needed='true';notice('Réponse reçue. Audio disponible.')}}else{notice('Réponse écrite reçue ; le moteur n’a pas fourni de voix Piper.');}}catch(e){if(!callTicket?.active||window.adamCall?.current(callTicket))notice(e.message||'Service indisponible.');}finally{envoiEnCours=false;size();window.adamCall?.afterSend(callTicket);} 
  }
  draft.oninput=size;
  draft.onkeydown=e=>{
@@ -384,7 +415,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  narrow.addEventListener('change',()=>{if(screen==='panel')view('panel')});
  draft.value='';size();
 })();
-</script><script src="poids.js"></script><script src="levres.js"></script><script src="pcm.js"></script><script src="vision.js"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
+</script><script src="poids.js"></script><script src="levres.js"></script><script src="pcm.js?v=appel-integre-prive-3"></script><script src="vision.js"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
 <label>Une phrase <input id="question" maxlength="200" placeholder="Bonjour Marc"></label>
 <button id="tester" class="primary">Répondre</button>
 <p><label><input id="lecture" type="checkbox"> Lire avec une voix locale compatible</label></p>
@@ -393,4 +424,4 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=visio-compact-2"></script><script src="accueil-avatar.js"></script><script src="dialogue-adam.js?v=worker-20261225"></script><script src="public-visio.js?v=visio-compact-2"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script></body></html>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="accueil-avatar.js?v=appel-integre-prive-3"></script><script src="dialogue-adam.js?v=worker-20261225"></script><script src="public-visio.js?v=appel-integre-prive-3"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script></body></html>
