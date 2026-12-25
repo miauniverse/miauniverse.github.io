@@ -23,12 +23,12 @@ function creerDialogue({fetcher=globalThis.fetch,loc=globalThis.location}={}){
 }
 function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.location,timeout=45000}={}){
  let pending=null;
- return {send(question){
+ return {send(question,{spoken=false}={}){
   if(!loc||!ADAM_ORIGINS.has(loc.origin))return Promise.reject(Error('Conversation disponible sur le site Interstelliarc.'));
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>200)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
-   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261225-adam-identite',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261225-oral',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
    let timer,finished=false,audioFailed=false,bytes=0;const frames=[];
    function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;error?reject(error):resolve(result);}
    pending={stop:()=>finish(Error('Conversation interrompue.'))};
@@ -41,7 +41,7 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
     if(d.type==='error')finish(Error(String(d.error||'Connexion impossible.')));
     if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim().slice(0,4000):'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:audioFailed?[]:frames});}
    };
-   worker.postMessage({type:'question',mode:'chat',language:'fr',serverTom:true,messages:[{role:'user',content:question.trim()}]});
+   worker.postMessage({type:'question',mode:'chat',spoken:spoken===true,language:'fr',serverTom:true,messages:[{role:'user',content:question.trim()}]});
   });
  },stop(){pending?.stop();}};
 }
