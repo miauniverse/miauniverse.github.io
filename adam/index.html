@@ -193,7 +193,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <div id="page">
 <header id="head">
 <div class="identity"><button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc<span>Adam</span></h1></div>
-<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button></nav>
+<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-talkinghead.html">Laboratoire</button></nav>
 <div class="cluster">
 <div class="tile" id="tile">
 <button id="modelSlot" aria-label="Ouvrir Adam en 3D" aria-haspopup="dialog" title="Voir le buste en 3D"><img src="portrait.png" alt="Adam"></button>
@@ -252,7 +252,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <dialog id="navigation" aria-labelledby="menuTitle">
 <div class="line"><h2 id="menuTitle">Interstelliarc</h2><button class="icon" id="closeNav" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
 <nav aria-label="Navigation du site">
-<button id="home">Accueil</button>
+<button id="home">Accueil</button><button data-page data-destination="laboratoire-talkinghead.html">Laboratoire</button>
 
 </nav><p id="selected" role="status">Navigation du site.</p></dialog>
 <dialog id="video" aria-labelledby="videoTitle">
@@ -285,7 +285,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  $('closeNav').onclick=()=>nav.close();
  $('home').onclick=()=>{nav.close();move('draft')};
  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
-  if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
+  if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html','laboratoire-talkinghead.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
   if(!nav.open)openNav(false);
   if(b.textContent==='Vidéo IA'){
    nav.close();$('showVideoBust').hidden=screen!=='text';$('videoBust').hidden=true;
@@ -392,4 +392,4 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js"></script><script src="accueil-avatar.js"></script><script src="dialogue-adam.js"></script><script src="public-visio.js"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script></body></html>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js"></script><script src="accueil-avatar.js"></script><script src="dialogue-adam.js?v=worker-20261225"></script><script src="public-visio.js"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script></body></html>
