@@ -169,8 +169,9 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 
 #modes{display:flex;justify-content:center;gap:8px;padding:5px;flex-wrap:wrap}
 #modes button{font-size:13px;padding:6px 9px}
-#portrait.large{width:min(96vw,900px);max-height:96dvh}
-#portrait.large #frame{max-width:min(100%,65dvh,760px)}
+#portrait.large{width:min(94vw,480px);max-height:90dvh}
+#portrait.large #frame{width:min(220px,56vw,29dvh);max-width:100%;margin:8px auto;background:transparent;border-radius:50%;overflow:hidden;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}
+#portrait.large #frame img,#portrait.large #frame canvas{object-fit:contain}
 #camera{width:min(94vw,730px)}
 #preview{width:100%;max-height:55dvh;background:#10171d;border-radius:16px}
 #camera button{margin:5px}
