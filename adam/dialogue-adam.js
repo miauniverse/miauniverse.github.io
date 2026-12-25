@@ -28,7 +28,7 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>200)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
-   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261219-contexte',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261225-adam-identite',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
    let timer,finished=false,audioFailed=false,bytes=0;const frames=[];
    function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;error?reject(error):resolve(result);}
    pending={stop:()=>finish(Error('Conversation interrompue.'))};
