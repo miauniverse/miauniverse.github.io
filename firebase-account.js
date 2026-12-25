@@ -8,6 +8,16 @@ import {
 const $ = id => document.getElementById(id);
 const status = message => $("status").textContent = message;
 const googleProvider = new GoogleAuthProvider();
+const returningToAdam = new URLSearchParams(location.search).get("retour") === "adam";
+function completeVerifiedSession() {
+  if (!returningToAdam) { location.replace("index.html"); return; }
+  $("verify").classList.add("hidden");
+  $("legacy-link").classList.add("hidden");
+  $("google-signin").classList.add("hidden");
+  $("accept-terms").closest("label").classList.add("hidden");
+  $("adam-return").classList.remove("hidden");
+  status("Connexion Google confirmée. Tu peux retourner à Adam.");
+}
 let pendingGoogleCredential = null;
 let pendingGoogleEmail = "";
 
@@ -55,7 +65,7 @@ async function finishSignIn(user) {
   if (firebaseAuth.currentUser !== user) return;
   const claims = (await user.getIdTokenResult()).claims;
   if (claims.email_verified === true) {
-    location.replace(new URLSearchParams(location.search).get("retour") === "adam" ? "adam/" : "index.html");
+    completeVerifiedSession();
     return;
   }
   $("verify").classList.remove("hidden");
@@ -141,13 +151,13 @@ getRedirectResult(firebaseAuth)
   });
 
 onAuthStateChanged(firebaseAuth, async user => {
-  if (!user) return;
+  if (!user) { $("adam-return").classList.add("hidden"); $("google-signin").classList.remove("hidden"); $("accept-terms").closest("label").classList.remove("hidden"); return; }
   try { await reload(user); } catch {}
   if (firebaseAuth.currentUser !== user) return;
   try {
     const result = await user.getIdTokenResult();
     if (firebaseAuth.currentUser !== user) return;
-    if (result.claims.email_verified === true) location.replace(new URLSearchParams(location.search).get("retour") === "adam" ? "adam/" : "index.html");
+    if (result.claims.email_verified === true) completeVerifiedSession();
     else $("verify").classList.remove("hidden");
   } catch (error) {status(errorMessage(error));}
 });
