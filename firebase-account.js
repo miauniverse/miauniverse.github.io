@@ -55,7 +55,7 @@ async function finishSignIn(user) {
   if (firebaseAuth.currentUser !== user) return;
   const claims = (await user.getIdTokenResult()).claims;
   if (claims.email_verified === true) {
-    location.replace("index.html");
+    location.replace(new URLSearchParams(location.search).get("retour") === "adam" ? "adam/" : "index.html");
     return;
   }
   $("verify").classList.remove("hidden");
@@ -147,7 +147,7 @@ onAuthStateChanged(firebaseAuth, async user => {
   try {
     const result = await user.getIdTokenResult();
     if (firebaseAuth.currentUser !== user) return;
-    if (result.claims.email_verified === true) location.replace("index.html");
+    if (result.claims.email_verified === true) location.replace(new URLSearchParams(location.search).get("retour") === "adam" ? "adam/" : "index.html");
     else $("verify").classList.remove("hidden");
   } catch (error) {status(errorMessage(error));}
 });
