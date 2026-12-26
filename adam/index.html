@@ -307,7 +307,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 (()=>{
  const $=id=>document.getElementById(id);
  const draft=$('draft');
- let screen='text',compact=false,muted=false,total=0;
+ let screen='text',muted=false,total=0;
  const nav=$('navigation'),portrait=$('portrait');
  function openNav(expanded){
   $('selected').textContent='Navigation du site.';
@@ -336,21 +336,10 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
   $('showVideoBust').textContent=$('videoBust').hidden?'Afficher le buste facultatif':'Masquer le buste';
  };
  $('video').addEventListener('close',()=>{$('videoBust').hidden=true});
- $('modelSlot').onclick=()=>{if(screen==='text')portrait.showModal()};
  $('closePortrait').onclick=()=>portrait.close();
  const set=(el,key,val)=>el.setAttribute('aria-'+key,String(val));
  const move=id=>$(id).focus({preventScroll:true});
  const notice=t=>{$('notice').textContent=t;$('visioStatus').textContent=t};
- function thumbnail(small){
-  compact=small;
-  $('tile').classList.toggle('compact',small);
-  $('plus').setAttribute('stroke',small?'currentColor':'none');
-  const label=(small?'Agrandir':'Réduire')+' la vignette d’Adam';
-  set($('shrink'),'expanded',!small);set($('shrink'),'label',label);$('shrink').title=label;
- }
- $('shrink').onclick=()=>thumbnail(!compact);
- $('hide').onclick=()=>{$('showMarc').dataset.masked='yes';$('tile').hidden=true;$('showMarc').hidden=false;move('showMarc')};
- $('showMarc').onclick=()=>{$('showMarc').dataset.masked='no';thumbnail(false);$('tile').hidden=false;$('showMarc').hidden=true;move('shrink')};
  function size(){
   draft.style.height='auto';
   draft.style.height=Math.min(88,Math.max(34,draft.scrollHeight))+'px';
@@ -410,8 +399,6 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  const narrow=matchMedia('(max-width:850px)');
  function view(next){
   screen=next;
-  $('tile').hidden=next!=='text'||$('showMarc').dataset.masked==='yes';
-  $('showMarc').hidden=next!=='text'||$('showMarc').dataset.masked!=='yes';
   const panel=next==='panel',full=next==='voice'||panel;
   $('foot').hidden=full;
   $('head').hidden=full;$('bar').hidden=next!=='mini';$('call').hidden=next==='mini';
