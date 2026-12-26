@@ -236,7 +236,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav>
 <div class="cluster">
 <button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
-<div class="right-stack"><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin:0"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">FR</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">EN</button></div><div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div></div>
+<div class="right-stack"><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin:0"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">French</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">English</button></div><div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div></div>
 </div>
 </header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="../compte.html?retour=adam" style="color:inherit">Connexion / inscription</a></div>
 <div id="bar" hidden><span>Appel simulé · hors ligne</span><button id="expand" class="border">Revenir à l’appel</button><button id="endMini" class="danger">Raccrocher</button></div>
@@ -363,16 +363,33 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
   text.textContent=body;block.append(label,text);$('messages').append(block);
  }
  function bottom(){$('log').scrollTop=$('log').scrollHeight}
- let envoiEnCours=false; async function add(){
-  const callTicket=window.adamCall?.ticket();
-  const value=draft.value.trim();
-  if(!value||total>=60||value.length>200||envoiEnCours)return;
+ let turn=0,activeStream=null;
+ function cancelTour(){turn++;activeStream?.cancel();activeStream=null;window.adamDialogue?.stop();window.adamPCM?.stop();}
+ async function add(){
+  const value=draft.value.trim();if(!value||total>=60||value.length>200)return;
+  // New send supersedes earlier generation AND playback, instead of silently ignoring the message.
+  cancelTour();const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'en',en=language==='en';
+  const stillCurrent=()=>id===turn&&language===(window.adamLang?.()||'en')&&(!callTicket?.active||window.adamCall?.current(callTicket));
+  let stream=null,receivedFrames=0;
   window.adamCall?.beforeSend();
-  if(!total){ $('intro').hidden=true; }
-  bubble((document.documentElement.lang==='en'?'You':'Vous')+' · '+new Date().toLocaleTimeString(document.documentElement.lang==='en'?'en-US':'fr-FR',{hour:'2-digit',minute:'2-digit'}),value);
+  $('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);
+  if(!total)$('intro').hidden=true;
+  bubble((en?'You':'Vous')+' · '+new Date().toLocaleTimeString(en?'en-US':'fr-FR',{hour:'2-digit',minute:'2-digit'}),value);
   total++;$('emptyPanel').hidden=true;draft.value='';size();bottom();if(!window.adamCall?.active())move('draft');
-  envoiEnCours=true;notice(document.documentElement.lang==='en'?'Adam is preparing his reply…':'Adam prépare sa réponse…');try{const result=await window.adamDialogue.send(value,{spoken:!!callTicket?.active,language:window.adamLang?window.adamLang():'fr'});if(callTicket?.active&&!window.adamCall?.current(callTicket))return;bubble('Adam',result.texte,true);$('intro').hidden=true;$('visioReply').textContent=result.texte;bottom();if(result.trames.length){window.adamPublicAudio=result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames);if(window.adamCall?.allowAudio(callTicket)){notice(document.documentElement.lang==='en'?'Adam is speaking…':'Adam parle…');const played=await window.adamJouerPCM?.();$('replayAccueil').dataset.needed=String(!played);notice(played?(document.documentElement.lang==='en'?'Reply finished.':'Réponse terminée.'):(document.documentElement.lang==='en'?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}else{$('replayAccueil').dataset.needed='true';notice(document.documentElement.lang==='en'?'Reply received. Audio available.':'Réponse reçue. Audio disponible.')}}else{notice(document.documentElement.lang==='en'?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}}catch(e){if(!callTicket?.active||window.adamCall?.current(callTicket))notice(e.message||(document.documentElement.lang==='en'?'Service unavailable.':'Service indisponible.'));}finally{envoiEnCours=false;size();window.adamCall?.afterSend(callTicket);} 
+  notice(en?'Adam is preparing his reply…':'Adam prépare sa réponse…');
+  try{
+   const result=await window.adamDialogue.send(value,{spoken:!!callTicket?.active,language,onOffer:()=>{if(stillCurrent()&&window.adamCall?.allowAudio(callTicket)){stream=activeStream=window.adamPCM?.beginStream(language)}},onFrame:data=>{if(stillCurrent()&&stream){stream.push(data);if(++receivedFrames===1)notice(en?'Adam is speaking…':'Adam parle…')}},onAudioError:()=>stream?.cancel()});
+   if(!stillCurrent()){stream?.cancel();return;}
+   bubble('Adam',result.texte,true);$('intro').hidden=true;$('visioReply').textContent=result.texte;bottom();
+   if(result.trames.length){window.adamPublicAudio=result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames);
+    if(stream){const played=await stream.finish();if(stillCurrent()){$('replayAccueil').dataset.needed=String(!played);notice(played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
+    else if(window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');const played=await window.adamJouerPCM?.();if(stillCurrent()){ $('replayAccueil').dataset.needed=String(!played);notice(played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
+    else{ $('replayAccueil').dataset.needed='true';notice(en?'Reply received. Audio available.':'Réponse reçue. Audio disponible.'); }
+   }else{stream?.cancel();notice(en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
+  }catch(e){stream?.cancel();if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
+  finally{if(id===turn){activeStream=null;size();window.adamCall?.afterSend(callTicket);}}
  }
+ window.addEventListener('adam-language-changed',()=>{cancelTour();$('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);notice('');});
  draft.oninput=size;
  draft.onkeydown=e=>{
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&matchMedia('(pointer:fine)').matches){
@@ -380,7 +397,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
   }
  };
  $('send').onclick=add;
- $('visioSend').onclick=()=>{draft.value=$('visioDraft').value;$('visioDraft').value='';add()};
+ $('visioSend').onclick=()=>{const v=$('visioDraft').value.trim();if(!v||v.length>200||total>=60)return;draft.value=v;$('visioDraft').value='';add()};
  $('visioDraft').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('visioSend').click()}};
  for(const id of ['write','ideas','plan']){
   $(id).onclick=()=>{const en=document.documentElement.lang==='en';const prompt={write:en?'Help me write a message for ':'Aidez-moi à rédiger un message pour ',ideas:en?'Here are the ideas I want to organize:\n':'Voici les idées que je souhaite organiser :\n',plan:en?'I am preparing a call about ':'Je prépare un appel au sujet de '}[id];if(!draft.value.trim())draft.value=prompt;size();move('draft')};
@@ -420,7 +437,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  narrow.addEventListener('change',()=>{if(screen==='panel')view('panel')});
  draft.value='';size();
 })();
-</script><script src="poids.js"></script><script src="levres.js"></script><script src="pcm.js?v=20261226-pocket"></script><script src="vision.js"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
+</script><script src="poids.js"></script><script src="levres.js"></script><script src="pcm.js?v=20261226-livefix"></script><script src="vision.js"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
 <label>Une phrase <input id="question" maxlength="200" placeholder="Bonjour Marc"></label>
 <button id="tester" class="primary">Répondre</button>
 <p><label><input id="lecture" type="checkbox"> Lire avec une voix locale compatible</label></p>
@@ -429,15 +446,16 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="accueil-avatar.js?v=appel-integre-prive-3"></script><script src="dialogue-adam.js?v=20261226-pocket"></script><script src="public-visio.js?v=20261226-langue"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="accueil-avatar.js?v=appel-integre-prive-3"></script><script src="dialogue-adam.js?v=20261226-livefix"></script><script src="public-visio.js?v=20261226-livefix"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script>
 <script>
 (()=>{const MAP={"Accueil":"Home","Laboratoire":"Lab","Voir en 3D":"View in 3D","Afficher Adam":"Show Adam","Visio":"Video call","Appel":"Call","Connexion / inscription":"Log in / sign up","Bonjour, je suis":"Hello, I am","Que souhaitez-vous faire aujourd’hui ?":"What would you like to do today?","Rédiger un message":"Write a message","Organiser mes idées":"Organize my ideas","Préparer un appel":"Prepare a call","Envoyer un message":"Send a message","Entrée pour envoyer · Maj + Entrée pour une ligne":"Enter to send · Shift + Enter for a new line","Envoyer":"Send","Écouter la réponse d’Adam":"Listen to Adam’s reply","Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.":"Conversation with an AI. Messages are sent to produce a reply. Avoid sensitive data. Please check sources, as an AI can make mistakes.","Mentions légales":"Legal notice","Conditions générales":"Terms","Politique de confidentialité":"Privacy policy","Contact et signalements":"Contact and reports","Messages":"Messages","Retour au texte":"Back to text","Appel visio":"Video call","Charger la vue 3D":"Load the 3D view","Utilise le micro ou envoie un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.":"Use the microphone or send a message. Speech recognition may be processed by your browser. Camera off.","Micro":"Microphone","Votre fil est vide. Écrivez un premier message ci-dessous.":"Your thread is empty. Write a first message below.","Mon compte / connexion":"My account / log in","🎁 Soutenir Adam · faire un don":"🎁 Support Adam · donate","Signaler un problème":"Report a problem","Confidentialité":"Privacy","Ouvrir le menu":"Open menu","Menu public":"Public menu","Ouvrir Adam en 3D":"Open Adam in 3D","Voir le buste en 3D":"View the bust in 3D","Réduire la vignette d’Adam":"Shrink Adam’s thumbnail","Masquer la vignette d’Adam":"Hide Adam’s thumbnail","Appel visio avec microphone et son":"Video call with microphone and sound","Ouvrir la visio avec microphone et son":"Open video call with microphone and sound","Conversation écrite avec Adam":"Written conversation with Adam","Fil de discussion":"Discussion thread","Messages de cette page":"Messages on this page","Activer le micro":"Turn on microphone","Couper le son":"Mute sound","Raccrocher":"Hang up","Fermer le menu":"Close menu","Navigation du site":"Site navigation"};
 const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;
-let lang="fr";try{const s=localStorage.getItem("interstelliarc.reply-language");if(s==="en"||s==="fr")lang=s}catch{}
+let lang="en";try{const s=localStorage.getItem("interstelliarc.reply-language");if(s==="en"||s==="fr")lang=s}catch{}
 function tr(node,dict){const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);for(const n of nodes){const t=n.nodeValue.trim();if(dict[t])n.nodeValue=n.nodeValue.replace(t,dict[t])}for(const el of node.querySelectorAll("[placeholder],[aria-label],[title]"))for(const at of["placeholder","aria-label","title"]){const v=el.getAttribute(at);if(v&&dict[v.trim()])el.setAttribute(at,dict[v.trim()])}}
 function apply(next){lang=next==="en"?"en":"fr";document.documentElement.lang=lang;try{localStorage.setItem("interstelliarc.reply-language",lang)}catch{}tr(document.body,lang==="en"?MAP:REV);for(const b of document.querySelectorAll("#langSwitch [data-lang]")){const on=b.dataset.lang===lang;b.setAttribute("aria-pressed",String(on));b.style.background=on?"#94e7d5":"";b.style.color="#fff"}}
 window.adamLang=()=>lang;
-for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventListener("click",()=>apply(b.dataset.lang));
+for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventListener("click",()=>{const previous=lang;apply(b.dataset.lang);if(previous!==lang)window.dispatchEvent(new Event("adam-language-changed"));});
 apply(lang);})();
 </script>
 </body></html>
+
