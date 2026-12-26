@@ -245,7 +245,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 #head .identity .brand{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;line-height:1.12;font-size:clamp(23px,4.4vw,40px);font-weight:750;letter-spacing:-.03em;overflow:visible}
 #head .identity .brand svg{width:44px;height:44px;flex:none}
 @media(max-width:600px){#head .identity .brand{flex-direction:column;gap:3px;font-size:clamp(22px,4.4vw,27px)}#head .identity .brand svg{width:clamp(26px,8vw,40px);height:clamp(26px,8vw,40px)}}
-</style></head>
+</style><script src="audio-gate.js?v=20261226-adaptive"></script></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -404,7 +404,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
   // New send supersedes earlier generation AND playback, instead of silently ignoring the message.
   cancelTour();const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'en',en=language==='en';
   const stillCurrent=()=>id===turn&&language===(window.adamLang?.()||'en')&&(!callTicket?.active||window.adamCall?.current(callTicket));
-  let stream=null,receivedFrames=0;
+  let stream=null,gate=null;
   window.adamCall?.beforeSend();
   $('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);
   if(!total)$('intro').hidden=true;
@@ -412,15 +412,15 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
   total++;$('emptyPanel').hidden=true;draft.value='';size();bottom();if(!window.adamCall?.active())move('draft');
   notice(en?'Adam is preparing his reply…':'Adam prépare sa réponse…');
   try{
-   const result=await window.adamDialogue.send(value,{spoken:!!callTicket?.active,language,onOffer:()=>{if(stillCurrent()&&window.adamCall?.allowAudio(callTicket)){stream=activeStream=window.adamPCM?.beginStream(language)}},onFrame:data=>{if(stillCurrent()&&stream){stream.push(data);if(++receivedFrames===1)notice(en?'Adam is speaking…':'Adam parle…')}},onAudioError:()=>stream?.cancel()});
-   if(!stillCurrent()){stream?.cancel();return;}
+   const result=await window.adamDialogue.send(value,{spoken:!!callTicket?.active,language,onOffer:()=>{if(stillCurrent()&&window.adamCall?.allowAudio(callTicket)){gate=window.createAdamAudioGate?.({start:()=>{if(!stillCurrent()||!window.adamCall?.allowAudio(callTicket))return null;const p=window.adamPCM?.beginStream(language);if(p){stream=activeStream=p;notice(en?'Adam is speaking…':'Adam parle…');}return p;}})}},onFrame:data=>{if(stillCurrent()&&gate)gate.push(data)},onAudioError:()=>{gate?.cancel();stream?.cancel()}});
+   if(!stillCurrent()){gate?.cancel();stream?.cancel();return;}
    bubble('Adam',result.texte,true);$('intro').hidden=true;$('visioReply').textContent=result.texte;bottom();
    if(result.trames.length){window.adamPublicAudio=result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames);
     if(stream){const played=await stream.finish();if(stillCurrent()){$('replayAccueil').dataset.needed=String(!played);notice(played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
     else if(window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');const played=await window.adamJouerPCM?.();if(stillCurrent()){ $('replayAccueil').dataset.needed=String(!played);notice(played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
     else{ $('replayAccueil').dataset.needed='true';notice(en?'Reply received. Audio available.':'Réponse reçue. Audio disponible.'); }
-   }else{stream?.cancel();notice(en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
-  }catch(e){stream?.cancel();if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
+   }else{gate?.cancel();stream?.cancel();notice(en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
+  }catch(e){gate?.cancel();stream?.cancel();if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
   finally{if(id===turn){activeStream=null;size();window.adamCall?.afterSend(callTicket);}}
  }
  window.addEventListener('adam-language-changed',()=>{cancelTour();$('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);notice('');});
