@@ -21,14 +21,14 @@ function creerDialogue({fetcher=globalThis.fetch,loc=globalThis.location}={}){
   }finally{if(reader)try{await reader.cancel()}catch{}clearTimeout(timer);pending=null}
  },stop(){pending?.abort()}};
 }
-function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.location,timeout=45000}={}){
+function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.location,timeout=120000}={}){
  let pending=null;
- return {send(question,{spoken=false,language='fr'}={}){language=language==='en'?'en':'fr';
+ return {send(question,{spoken=false,language='en',onOffer=null,onFrame=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
   if(!loc||!ADAM_ORIGINS.has(loc.origin))return Promise.reject(Error('Conversation disponible sur le site Interstelliarc.'));
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>200)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
-   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261226-pocket',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261226-pocket-livefix',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
    let timer,finished=false,audioFailed=false,bytes=0;const frames=[];
    function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;error?reject(error):resolve(result);}
    pending={stop:()=>finish(Error('Conversation interrompue.'))};
@@ -36,8 +36,9 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
    worker.onerror=()=>finish(Error('Le moteur de dialogue ne répond pas.'));
    worker.onmessageerror=()=>finish(Error('Réponse illisible.'));
    worker.onmessage=({data:d})=>{
-    if(d.type==='mls-failed')audioFailed=true;
-    if(d.type==='mls-frame'&&d.model==='pocket-bilingual-v1'&&typeof d.audio==='string'&&d.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(d.audio)){bytes+=d.audio.length;if(bytes>2000000){finish(Error('Réponse trop volumineuse.'));return;}frames.push(d.audio);}
+    if(d.type==='mls-offer'&&d.model==='pocket-bilingual-v1'&&d.language===language)onOffer?.();
+    if(d.type==='mls-failed'){audioFailed=true;onAudioError?.();}
+    if(d.type==='mls-frame'&&d.model==='pocket-bilingual-v1'&&d.language===language&&typeof d.audio==='string'&&d.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(d.audio)){bytes+=d.audio.length;if(bytes>6000000){finish(Error('Réponse trop volumineuse.'));return;}frames.push(d.audio);onFrame?.(d.audio);}
     if(d.type==='error')finish(Error(String(d.error||'Connexion impossible.')));
     if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim().slice(0,4000):'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:audioFailed?[]:frames});}
    };
@@ -46,4 +47,5 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
  },stop(){pending?.stop();}};
 }
 if(typeof module!=='undefined'){module.exports=creerDialogue;module.exports.creerDialogueWorker=creerDialogueWorker;}else{window.adamDialogue=creerDialogueWorker();window.addEventListener('pagehide',()=>window.adamDialogue.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden)window.adamDialogue.stop()})}
+
 
