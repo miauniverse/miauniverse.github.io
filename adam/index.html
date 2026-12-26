@@ -216,6 +216,15 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 .call-stack{justify-content:flex-end}
 .compact-identity,#tile{display:none!important}
 @media(max-width:710px){#head{grid-template-columns:1fr auto 1fr}.identity .brand{display:flex}}
+
+/* Header compact, commandes alignées sans modifier les fonctionnalités. */
+#head>#menu{grid-column:1;grid-row:1;justify-self:start;align-self:start;min-width:44px;min-height:44px}
+#head>.identity{grid-column:2;grid-row:1;justify-self:center;align-self:center}
+#head>.cluster{grid-row:1;align-self:start}
+#head .right-stack{width:144px;gap:4px;align-items:stretch}
+#head #langSwitch,#head .call-stack{display:grid!important;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#head #langSwitch button,#head .call-stack button{width:100%;min-width:0;min-height:44px;margin:0;padding:4px 5px;justify-content:center;box-sizing:border-box}
+@media(max-width:600px){#head{grid-template-columns:44px minmax(0,1fr) auto}#head .right-stack{width:118px}#head #langSwitch button,#head .call-stack button{min-height:42px}#head #langSwitch button{font-size:12px!important}#head .identity .brand{font-size:clamp(11px,3vw,16px)}}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -232,11 +241,11 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 </defs></svg>
 <div id="page">
 <header id="head">
-<div class="identity"><button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc</h1></div>
+<button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="identity"><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc</h1></div>
 <nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav>
 <div class="cluster">
 <button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
-<div class="right-stack"><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin:0"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">French</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">English</button></div><div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div></div>
+<div class="right-stack"><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin:0"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:0;min-height:44px;font-size:13px;font-weight:700;border-radius:9px;padding:4px 5px">French</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:0;min-height:44px;font-size:13px;font-weight:700;border-radius:9px;padding:4px 5px">English</button></div><div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div></div>
 </div>
 </header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="../compte.html?retour=adam" style="color:inherit">Connexion / inscription</a></div>
 <div id="bar" hidden><span>Appel simulé · hors ligne</span><button id="expand" class="border">Revenir à l’appel</button><button id="endMini" class="danger">Raccrocher</button></div>
