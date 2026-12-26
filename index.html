@@ -1260,7 +1260,7 @@ function createEngine() {
 
     if (engine) return;
 
-    engine = new Worker("./moteur-marc-direct.js?v=20261219-contexte", {type:"module"});
+    engine = new Worker("./moteur-marc-direct.js?v=20261226-pocket", {type:"module"});
 
     const startedEngine=engine;
     engine.onmessage = ({ data }) => {
@@ -1269,9 +1269,9 @@ function createEngine() {
         if (data.type === "locale") { miaResponseLanguage = data.language === "fr" ? "fr" : "en"; miaFrenchVoice = null; return; }
         if (data.type === "status") { status(data.message); return; }
         if (["mls-offer","mls-frame","mls-failed","mls-end"].includes(data.type)) {
-            if(data.type==="mls-offer" && data.model==="piper-tom-stream-v1" &&
-                browserDialogue && pending?.serverTom && miaResponseLanguage==="fr") marcTomStreamActive=true;
-            if(tomOnlyFrenchReply() && data.model==="piper-tom-stream-v1") {
+            if(data.type==="mls-offer" && data.model==="pocket-bilingual-v1" &&
+                browserDialogue && pending?.serverTom) marcTomStreamActive=true;
+            if(tomOnlyFrenchReply() && data.model==="pocket-bilingual-v1") {
                 rememberMarcResumeAudio(pending?.entry,data);
                 handleIncomingMls(data);
             }
@@ -2237,7 +2237,7 @@ function rememberMarcResumeAnswer(entry,text){
     }
 }
 function rememberMarcResumeAudio(entry,data){
-    if(!entry||!dialoguePilot()||!tomOnlyFrenchReply()||data?.model!=="piper-tom-stream-v1")return;
+    if(!entry||!dialoguePilot()||!tomOnlyFrenchReply()||data?.model!=="pocket-bilingual-v1")return;
     if(data.type==="mls-offer"){
         const record={entry,frames:[],size:0,ended:false,failed:false};
         if(marcResumeSaved?.entry===entry)marcResumeAudio=record;
@@ -2923,7 +2923,7 @@ function speak(content) {
     if (tomOnlyFrenchReply()) {
         streamQueue = [];
         if (!busy && !currentUtterance) {
-            status("La voix Piper n’a pas pu lire cette réponse. Le texte reste affiché.");
+            status("La voix Pocket n’a pas pu lire cette réponse. Le texte reste affiché.");
             if(!finishCatalogReply())scheduleListening();
         }
         return;
@@ -3399,9 +3399,9 @@ function showAndroidVoice(name) {
     androidVoiceLabel.textContent="Dernière voix utilisée : "+name;
     androidVoiceLabel.hidden=false;
 }
-function tomOnlyFrenchReply() { return (marcTomStreamActive || androidWebVoice && voiceTestActive) && browserDialogue && miaResponseLanguage==="fr"; }
+function tomOnlyFrenchReply() { return (marcTomStreamActive || androidWebVoice && voiceTestActive) && browserDialogue; }
 if (browserDialogue && !visualMiaBubble) {
-    androidMlsModule=import("./browser-live-voice-tom.mjs?v=20261216-honor-2")
+    androidMlsModule=import("./browser-live-voice-tom.mjs?v=20261226-pocket")
         .then(m=>{openLiveMls=m.liveVoiceSession;resumePendingAndroidAudio();})
         .catch(()=>{
             androidMlsModule=null;
@@ -3419,7 +3419,7 @@ if (browserDialogue && !visualMiaBubble) {
 function startMlsFallback() {
     // Tom is the only authorised French synthesis route for these replies.
     // Finish the text even if the relay failed, without speaking browser/MLS audio.
-    status("La voix Piper n’a pas pu lire cette réponse. Le texte reste affiché.");
+    status("La voix Pocket n’a pas pu lire cette réponse. Le texte reste affiché.");
     if(!busy && !finishCatalogReply())scheduleListening();
 }
 function handleIncomingMls(data) {
@@ -3468,8 +3468,8 @@ function playSavedAndroidReply(waiting) {
     const chunks=waiting.frames.map(frame=>Uint8Array.from(atob(frame),ch=>ch.charCodeAt(0)));
     if(chunks.some(chunk=>chunk.length%2))return false;
     const count=chunks.reduce((n,chunk)=>n+chunk.length/2,0);
-    if(!count||count>22050*45)return false;
-    const ctx=voiceContext, buffer=ctx.createBuffer(1,count,22050), pcm=buffer.getChannelData(0);
+    if(!count||count>24000*45)return false;
+    const ctx=voiceContext, buffer=ctx.createBuffer(1,count,24000), pcm=buffer.getChannelData(0);
     let pos=0;
     for(const chunk of chunks){
         const view=new DataView(chunk.buffer,chunk.byteOffset,chunk.byteLength);
@@ -3495,7 +3495,7 @@ function playSavedAndroidReply(waiting) {
     voiceMeter=meter;sampleBuffer=new Uint8Array(meter.fftSize);
     byId("mia-voice-stop-compact").hidden=false;
     byId("avatar").classList.add("speaking");
-    showAndroidVoice("Voix de synthèse (Piper)");
+    showAndroidVoice(miaResponseLanguage==="fr" ? "Adam — Victor B" : "Adam — Bill");
     animateLips(marker);
     if(session)startBargeRecognition(marker);
     return true;
@@ -3519,7 +3519,7 @@ function resumePendingAndroidAudio() {
     };
     active=openLiveMls({context:voiceContext,waitMs:5500,
         existingSpeech:fallback,stopExisting:()=>{},
-        onPlaybackError:()=>status("La lecture Piper s’est interrompue. Le texte reste affiché."),
+        onPlaybackError:()=>status("La lecture Pocket s’est interrompue. Le texte reste affiché."),
         onPlaybackStarted:(meter,ctx)=>{
             if(liveMlsAttempt!==active||voiceInterrupted)return;
             try{if(!voiceTestActive){clearTone=connectMarcTimbre10(ctx,meter,true);byId("avatar").dataset.voiceProfile="timbre-10";}}catch{}
@@ -3530,7 +3530,7 @@ function resumePendingAndroidAudio() {
             byId("mia-voice-stop-compact").hidden=false;
             byId("avatar").classList.add("speaking");
             status("Marc 2.0 te répond.");
-            showAndroidVoice("Voix de synthèse (Piper)");
+            showAndroidVoice(miaResponseLanguage==="fr" ? "Adam — Victor B" : "Adam — Bill");
             animateLips(marker);
             if(session)startBargeRecognition(marker);
         },

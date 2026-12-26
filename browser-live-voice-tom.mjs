@@ -1,6 +1,6 @@
 import {firstReplyGuard} from './first-reply-guard-tom.mjs';
 import {playPcmMls} from './pcm-player.mjs';
-import {audioResponse} from './mux.mjs';
+import {audioResponse} from './mux.mjs?v=20261226-pocket';
 
 // The page creates exactly one instance per answer. Current speech remains the fallback.
 export function liveVoiceSession({context,onPlaybackStarted,onPlaybackDone,onPlaybackError,onGap,existingSpeech,stopExisting,waitMs=500}) {
@@ -26,7 +26,7 @@ export function liveVoiceSession({context,onPlaybackStarted,onPlaybackDone,onPla
     });
    }
    received+=block.byteLength;
-   if(received>22050*2*45){guard.serverFailed();return;}
+   if(received>24000*2*45){guard.serverFailed();return;}
    controller.enqueue(block);
   }
  });

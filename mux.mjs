@@ -1,4 +1,4 @@
-const headers={"X-Audio-Format":"s16le","X-Audio-Channels":"1","X-Audio-Sample-Rate":"22050"};
+const headers={"X-Audio-Format":"s16le","X-Audio-Channels":"1","X-Audio-Sample-Rate":"24000"};
 export async function* readMux(reply,signal,onFrame) {
  if(!reply.ok||!reply.body)throw Error("Réponse indisponible");
  const reader=reply.body.getReader(), d=new TextDecoder();
@@ -23,7 +23,7 @@ export async function* readMux(reply,signal,onFrame) {
     if(e.kind==='pcm'&&seenText&&typeof e.data==='string'&&e.data.length<=6000){
      const pcm=Uint8Array.from(atob(e.data),x=>x.charCodeAt(0));
      byteCount+=pcm.length;
-     if(!pcm.length||pcm.length%2||byteCount>22050*2*45)throw Error("Audio invalide");
+     if(!pcm.length||pcm.length%2||byteCount>24000*2*45)throw Error("Audio invalide");
      yield {kind:'pcm',pcm};
     } else if(e.kind==='done'&&seenText)done=true;
     else if(e.kind==='voice_error'&&seenText)yield {kind:'voice_error'};

@@ -179,19 +179,19 @@ self.onmessage=async ({data})=>{
  const detailedResponse = question.length > 420 || /(?:explique(?:-moi)? en détail|détaille|développe|approfondis|étape par étape|pas à pas|longue réponse|réponse complète|réponse détaillée|en profondeur|analyse approfondie|recherche approfondie)/i.test(question);
  notify("status",{message:"Je rédige la réponse et je vérifie qu’elle se termine correctement…"});
  // Language travels in the request metadata, not inside the visitor’s message.
- const wantsMls = data.serverTom === true && responseLanguage === "fr" && !imageDataUrl;
+ const wantsMls = data.serverTom === true && !imageDataUrl;
  const send = turns => fetch(endpoint, {
    method: "POST",
    headers: {"Content-Type": "application/json"},
-   body: JSON.stringify({messages:turns, style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {}), ...(wantsMls ? {voice:"piper-tom-stream-v1",language:"fr"} : {})}),
+   body: JSON.stringify({messages:turns, style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {}), ...(wantsMls ? {voice:"pocket-bilingual-v1",language:responseLanguage} : {})}),
    signal: AbortSignal.timeout(230000)
  });
  let audioOffered = false;
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
    if (!response.body) throw Error("Flux de réponse indisponible.");
-   const audioNegotiated = wantsMls&&response.headers.get("X-Interstelliarc-Voice")==="piper-tom-stream-v1";
-   if(audioNegotiated&&!audioOffered){audioOffered=true;notify("mls-offer",{model:"piper-tom-stream-v1"});}
-   if(!audioNegotiated&&audioOffered)notify("mls-failed",{model:"piper-tom-stream-v1"});
+   const audioNegotiated = wantsMls&&response.headers.get("X-Interstelliarc-Voice")==="pocket-bilingual-v1"&&response.headers.get("X-Interstelliarc-Voice-Language")===responseLanguage;
+   if(audioNegotiated&&!audioOffered){audioOffered=true;notify("mls-offer",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});}
+   if(!audioNegotiated&&audioOffered)notify("mls-failed",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
    const reader = response.body.getReader();
    const decoder = new TextDecoder();
    let buffer = "";
@@ -206,8 +206,8 @@ self.onmessage=async ({data})=>{
      let item;
      try { item = JSON.parse(data); } catch { return; }
      if (item.error) throw Error(String(item.error));
-     if(audioNegotiated && typeof item.audio==="string" && item.audio.length<=5500)notify("mls-frame",{audio:item.audio,model:"piper-tom-stream-v1"});
-     if(audioNegotiated && item.audio_error===true)notify("mls-failed",{model:"piper-tom-stream-v1"});
+     if(audioNegotiated && typeof item.audio==="string" && item.audio.length<=5500)notify("mls-frame",{audio:item.audio,model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
+     if(audioNegotiated && item.audio_error===true)notify("mls-failed",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
      const part=textAnswer(item.response);
      if (part) {
        answer += part;
@@ -263,7 +263,7 @@ self.onmessage=async ({data})=>{
  const result = contentType.includes("text/event-stream")
    ? {reply:await readStream(response)}
    : await response.json();
- if(audioOffered)notify("mls-end",{model:"piper-tom-stream-v1"});
+ if(audioOffered)notify("mls-end",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
  const finalReply=textAnswer(result.reply).trim();
  if(!finalReply)throw Error("Réponse vide.");
  notify("answer",{answer:finalReply, ...(asksWeb ? {sourceState,sources:sources.map(({title,url})=>({title,url}))} : {})});
