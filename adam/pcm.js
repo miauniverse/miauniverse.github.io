@@ -35,7 +35,7 @@ function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioCo
  meter=ctx.createAnalyser();meter.fftSize=1024;node=ctx.createBufferSource();node.buffer=buffer;node.connect(meter);meter.connect(await output());if(id!==epoch)return false;let samples=new Float32Array(1024),level=0;
  return await new Promise(resolve=>{finish=resolve;node.onended=()=>{if(id===epoch)stop(true)};function step(){if(id!==epoch)return;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);frame=raf?.(step)};try{node.start();watchdog=setTimeout(()=>{if(id===epoch)stop(false)},Math.ceil(buffer.duration*1000)+4000);step()}catch{stop(false)}});
  }catch{if(id===epoch)stop(false);return false}}
- const buffers={fr:.15,en:.15};
+ const buffers={fr:.45,en:.45};
  function beginStream(language){
   stop();const id=epoch,abort=streamAbort=new AbortController();let ctl,closed=false;
   const body=new ReadableStream({start(c){ctl=c;},cancel(){closed=true;}});
@@ -43,8 +43,8 @@ function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioCo
   const done=(async()=>{try{if(!ctx||ctx.state!=='running'){if(!await unlock())return false;}if(id!==epoch)return false;
    meter=ctx.createAnalyser();meter.fftSize=1024;meter.connect(await output());if(id!==epoch)return false;const samples=new Float32Array(1024);let level=0;
    const step=()=>{if(id!==epoch)return;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);frame=raf?.(step)};step();
-   const {playPocket}=await import('./pocket-player.mjs?v=20261226-livefix');if(id!==epoch)return false;
-   const result=await playPocket(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],compactPauses:language==='fr',destination:meter});if(result.gaps)buffers[language]=.30;return !result.stopped;
+   const {playPocket}=await import('./pocket-player.mjs?v=20261226-stable');if(id!==epoch)return false;
+   const result=await playPocket(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],compactPauses:language==='fr',destination:meter});if(result.gaps)buffers[language]=.70;return !result.stopped;
   }catch{return false}finally{if(id===epoch)stop();}})();
   return {push(b64){if(closed||abort.signal.aborted)return;try{ctl.enqueue(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));}catch{abort.abort();}},finish(){if(!closed){closed=true;try{ctl.close()}catch{}}return done;},cancel(){abort.abort();if(!closed){closed=true;try{ctl.error(Error('Interrupted'))}catch{}}}};
  }
