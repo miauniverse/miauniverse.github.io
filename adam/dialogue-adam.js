@@ -6,7 +6,7 @@ function creerDialogue({fetcher=globalThis.fetch,loc=globalThis.location}={}){
  return {async send(question,language='fr'){language=language==='en'?'en':'fr';
   if(!loc||!ADAM_ORIGINS.has(loc.origin))throw Error('Conversation disponible sur le site Interstelliarc.');
   if(pending)throw Error('Une réponse est déjà en cours.');
-  if(typeof question!=='string'||!question.trim()||question.length>200)throw Error('Question trop longue ou vide.');
+  if(typeof question!=='string'||!question.trim()||question.length>600)throw Error('Question trop longue ou vide.');
   const c=pending=new AbortController(),timer=setTimeout(()=>c.abort(),45000);let reader;
   try{
    const r=await fetcher(ADAM_CHAT,{method:'POST',credentials:'omit',redirect:'error',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:question.trim()}],style:'normal',language,stream:true,voice:'pocket-bilingual-v1'}),signal:c.signal});
@@ -26,7 +26,7 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
  return {send(question,{spoken=false,language='en',onOffer=null,onFrame=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
   if(!loc||!ADAM_ORIGINS.has(loc.origin))return Promise.reject(Error('Conversation disponible sur le site Interstelliarc.'));
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
-  if(typeof question!=='string'||!question.trim()||question.length>200)return Promise.reject(Error('Question trop longue ou vide.'));
+  if(typeof question!=='string'||!question.trim()||question.length>600)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
    let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261226-pocket-livefix',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
    let timer,finished=false,audioFailed=false,bytes=0;const frames=[];
