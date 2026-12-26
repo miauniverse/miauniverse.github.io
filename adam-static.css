@@ -10,3 +10,7 @@ body.adam-static #mia-support-open{position:static;align-self:center;margin:0 au
 body.adam-static #mia-support-dialog{background:#1d252e;color:var(--ink);border-color:#51616b}
 @media(max-width:600px){#adamSiteHeader{grid-template-columns:44px minmax(0,1fr) auto}.staticBrand{font-size:clamp(11px,3vw,16px)}.staticBrand svg{width:22px;height:22px}.staticActions{width:118px}.staticActions a,.staticActions button{min-height:42px;font-size:12px}.staticCalls span{display:none}.static-content{width:calc(100% - 18px);margin-top:12px;padding:16px;border-radius:16px}}
 @media(max-width:350px){.staticBrand svg{display:none}.staticActions{width:108px}.staticMenu summary{width:40px;height:40px}}
+
+/* Identité agrandie, même proportion que l’accueil. */
+.staticBrand{gap:8px;line-height:1.12;font-size:clamp(23px,3.2vw,30px);font-weight:750;letter-spacing:-.03em;max-width:100%}.staticBrand svg{width:44px;height:44px}
+@media(max-width:600px){.staticBrand{flex-direction:column;gap:3px;font-size:clamp(14px,4.4vw,23px)}.staticBrand svg{display:block;width:clamp(26px,8vw,40px);height:clamp(26px,8vw,40px)}}
