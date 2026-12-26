@@ -230,6 +230,16 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 #dictate svg{width:20px;height:20px}#dictate[aria-pressed=true]{background:#94e7d5;color:#103637}
 #box .composeRow{gap:5px}
 @media(max-width:350px){#dictate{width:34px;min-width:34px}#send{min-width:68px;padding-inline:5px}}
+</style><style id="adam-contact-menu">
+#head>#menu{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #51616b;border-radius:12px;background:#1d252e;place-items:center}
+#head>#menu svg{width:24px;height:24px}
+#navigation{position:fixed;inset:auto;top:var(--menu-top,58px);left:var(--menu-left,8px);right:auto;bottom:auto;margin:0;width:min(280px,86vw);max-width:calc(100vw - 16px);max-height:calc(100dvh - var(--menu-top,58px) - 8px);padding:10px;background:#202b34;border:1px solid #394957;border-radius:16px;box-shadow:0 12px 30px #0006;z-index:90;overflow:auto}
+#navigation>.line,#navigation>#selected:not(:focus){display:none}
+#navigation nav{display:grid;gap:4px;margin:0}
+#navigation nav a,#navigation nav button{display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:100%;padding:10px 12px;min-height:44px;color:#f1f5f4;text-decoration:none;text-align:left;border:0;border-radius:10px;background:transparent;font:400 16px/1.5 system-ui,sans-serif}
+#navigation nav [aria-current=page],#navigation nav a:hover,#navigation nav button:hover{background:#30434a;color:#94e7d5}
+#navigation nav a:focus-visible,#navigation nav button:focus-visible{outline:2px solid #94e7d5;outline-offset:-2px}
+@media(max-width:350px){#head>#menu{width:40px;height:40px;min-width:40px;min-height:40px}}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -246,7 +256,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 </defs></svg>
 <div id="page">
 <header id="head">
-<button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="identity"><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc</h1></div>
+<button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" aria-controls="navigation" aria-expanded="false" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="identity"><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc</h1></div>
 <nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav>
 <div class="cluster">
 <button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
@@ -305,8 +315,8 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 </main><footer class="foot" id="foot"><button data-page data-destination="mentions-legales.html">Mentions légales</button><button data-page data-destination="conditions.html">Conditions générales</button><button data-page data-destination="confidentialite.html">Politique de confidentialité</button><button data-page data-destination="contact.html">Contact et signalements</button></footer></div>
 <dialog id="navigation" aria-labelledby="menuTitle">
 <div class="line"><h2 id="menuTitle">Interstelliarc</h2><button class="icon" id="closeNav" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
-<nav aria-label="Navigation du site">
-<button id="home">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button><a href="../compte.html?retour=adam">Mon compte / connexion</a><a href="../soutien.html">🎁 Soutenir Adam · faire un don</a><a href="../contact.html">Contact et signalements</a><a href="../mentions-legales.html">Mentions légales</a><a href="../conditions.html">Conditions générales</a><a href="../confidentialite.html">Confidentialité</a>
+<nav aria-label="Menu public">
+<button id="home" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button><a href="../compte.html?retour=adam">Mon compte / connexion</a><a href="../soutien.html">🎁 Soutenir Adam · faire un don</a><a href="../contact.html">Contact et signalements</a><a href="../mentions-legales.html">Mentions légales</a><a href="../conditions.html">Conditions générales</a><a href="../confidentialite.html">Politique de confidentialité</a>
 
 </nav><p id="selected" role="status">Navigation du site.</p></dialog>
 <dialog id="video" aria-labelledby="videoTitle">
@@ -323,15 +333,31 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  const draft=$('draft');
  let screen='text',muted=false,total=0;
  const nav=$('navigation'),portrait=$('portrait');
+ const menuButton=$('menu');
+ function placeNav(){
+  const b=menuButton.getBoundingClientRect();
+  nav.style.setProperty('--menu-top',Math.round(b.bottom+6)+'px');
+  nav.style.setProperty('--menu-left',Math.round(b.left)+'px');
+ }
  function openNav(expanded){
   $('selected').textContent='Navigation du site.';
-  nav.showModal();
+  if(nav.open)return;
+  placeNav();nav.show();menuButton.setAttribute('aria-expanded','true');
  }
- $('menu').onclick=()=>openNav(false);
+ function closeMenu(restore=false){
+  if(nav.open)nav.close();
+  menuButton.setAttribute('aria-expanded','false');
+  if(restore)menuButton.focus({preventScroll:true});
+ }
+ menuButton.onclick=()=>nav.open?closeMenu(true):openNav(false);
+ nav.addEventListener('close',()=>menuButton.setAttribute('aria-expanded',String(nav.open)));
+ document.addEventListener('pointerdown',e=>{if(nav.open&&!nav.contains(e.target)&&!menuButton.contains(e.target))closeMenu(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.open){e.preventDefault();e.stopImmediatePropagation();closeMenu(true)}},true);
+ window.addEventListener('resize',()=>{if(nav.open)placeNav()});
 
  $('topHome').onclick=()=>move('draft');
- $('closeNav').onclick=()=>nav.close();
- $('home').onclick=()=>{nav.close();move('draft')};
+ $('closeNav').onclick=()=>closeMenu(true);
+ $('home').onclick=()=>{closeMenu(false);move('draft')};
  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
   if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
   if(!nav.open)openNav(false);
