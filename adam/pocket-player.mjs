@@ -1,8 +1,8 @@
 // Private candidate: the caller supplies an authenticated same-origin fetch.
 // This module never sends the local Pocket service token to a browser.
 export const SAMPLE_RATE=24000;
-export const PRIMARY_BUFFER=0.15;
-export const FALLBACK_BUFFER=0.30;
+export const PRIMARY_BUFFER=0.45;
+export const FALLBACK_BUFFER=0.70;
 // FR-only experimental pause compaction: never alters voiced samples.
 export class QuietReducer{
  constructor(){this.pending=new Uint8Array(0);this.heard=false;this.quiet=0;this.removed=0;this.runRemoved=0;}
@@ -30,11 +30,11 @@ export class QuietReducer{
 }
 
 export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_BUFFER,onStart,onGap,compactPauses=false,destination=context.destination}={}){
- if(![PRIMARY_BUFFER,FALLBACK_BUFFER].includes(bufferSeconds)) throw new Error('Choisir 150 ou 300 ms');
+ if(![PRIMARY_BUFFER,FALLBACK_BUFFER].includes(bufferSeconds)) throw new Error('Choisir 450 ou 700 ms');
  if(!response.ok||!response.body||response.headers.get('X-Audio-Format')!=='pcm_s16le; rate=24000; channels=1') throw new Error('Flux PCM incompatible');
  if(context.state!=='running') throw new Error('Activer le son par un geste utilisateur');
  const reader=response.body.getReader(), sources=new Set(), reducer=compactPauses?new QuietReducer():null;
- let pieces=[], pendingSamples=0, tail=null, cursor=null, first=null, gaps=0, total=0, stopped=false, drain;
+ let pieces=[], pendingSamples=0, tail=null, cursor=null, first=null, gaps=0, total=0, stopped=false, drain, rebuffer=false, maxGap=0, gapStart=null;
  const finished=new Promise(resolve=>{drain=resolve;});
  const stop=()=>{stopped=true;void reader.cancel().catch(()=>{});for(const node of sources){try{node.stop();}catch{}try{node.disconnect();}catch{}}sources.clear();drain();};
  signal?.addEventListener('abort',stop,{once:true});if(signal?.aborted)stop();
@@ -45,12 +45,20 @@ export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_
   const node=context.createBufferSource();node.buffer=audio;node.connect(destination);
   const now=context.currentTime;
   if(cursor===null){cursor=now+.015;first=cursor;onStart?.(first);}
-  else if(cursor<now){gaps++;onGap?.(now-cursor);cursor=now+.015;}
+  else if(cursor<now){const gap=now-cursor;maxGap=Math.max(maxGap,gap);if(!rebuffer){gaps++;onGap?.(gap);}cursor=now+.015;}
   sources.add(node);node.onended=()=>{sources.delete(node);try{node.disconnect();}catch{}if(!sources.size&&ended)drain();};
   node.start(cursor);cursor+=n/SAMPLE_RATE;
  };
  let ended=false;
- const flush=()=>{for(const p of pieces)if(!stopped)enqueue(p);pieces=[];pendingSamples=0;};
+ const flush=()=>{if(!pendingSamples||stopped)return;const batch=new Uint8Array(pendingSamples*2);let i=0;for(const p of pieces){batch.set(p,i);i+=p.length;}enqueue(batch);pieces=[];pendingSamples=0;rebuffer=false;};
+ const queue=raw=>{if(!raw.length)return;pieces.push(raw.slice());pendingSamples+=raw.length/2;const now=context.currentTime;
+  if(cursor===null){if(pendingSamples>=bufferSeconds*SAMPLE_RATE)flush();return;}
+  // Refill after a genuine underrun instead of playing isolated tiny fragments.
+  if(!rebuffer&&cursor<now){rebuffer=true;gaps++;gapStart=cursor;onGap?.(now-cursor);}
+  if(rebuffer){if(pendingSamples>=FALLBACK_BUFFER*SAMPLE_RATE){maxGap=Math.max(maxGap,now-gapStart);flush();}return;}
+  // Coalesce the received frames, while keeping enough ahead of the playback clock.
+  if(pendingSamples>=.10*SAMPLE_RATE||cursor-now<.14)flush();
+ };
  try{
   while(!stopped){
    const {value,done}=await reader.read();if(done)break;
@@ -60,15 +68,14 @@ export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_
    if(reducer)raw=reducer.push(raw,cursor===null?0:Math.max(0,cursor-context.currentTime));
    if(!raw.length)continue;
    total+=raw.length/2;
-   if(cursor===null){pieces.push(raw.slice());pendingSamples+=raw.length/2;if(pendingSamples>=bufferSeconds*SAMPLE_RATE)flush();}
-   else enqueue(raw);
+   queue(raw);
   }
   if(stopped)return {stopped:true,gaps,totalSamples:total};
   if(tail!==null)throw new Error('Flux PCM tronqué');
-  if(reducer){const rest=reducer.finish();if(rest.length){total+=rest.length/2;if(cursor===null){pieces.push(rest);pendingSamples+=rest.length/2;}else enqueue(rest);}}
+  if(reducer){const rest=reducer.finish();if(rest.length){total+=rest.length/2;queue(rest);}}
   if(!total)throw new Error('Aucun audio');
   flush();ended=true;if(!sources.size)drain();await finished;
-  return {stopped,gaps,totalSamples:total,firstScheduled:first,bufferSeconds,trimmedSeconds:(reducer?.removed||0)/SAMPLE_RATE,recommendedNextBuffer:gaps?FALLBACK_BUFFER:bufferSeconds};
+  return {stopped,gaps,maxGap,totalSamples:total,firstScheduled:first,bufferSeconds,trimmedSeconds:(reducer?.removed||0)/SAMPLE_RATE,recommendedNextBuffer:gaps?FALLBACK_BUFFER:bufferSeconds};
  }catch(error){stop();throw error;}
  finally{signal?.removeEventListener('abort',stop);try{reader.releaseLock();}catch{}}
 }
