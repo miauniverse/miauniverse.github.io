@@ -613,7 +613,7 @@ header>a:first-child:not(.brand)::before{content:"";display:inline-block;width:4
     <nav class="site-nav" aria-label="Menu principal">
         <a href="index.html" aria-current="page">Accueil</a>
         <a href="video-ia.html">Vidéo IA</a>
-    </nav>
+    </nav><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin-left:8px"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">FR</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">EN</button></div>
 
     <p id="interstelliarc-ai-notice" role="note">Tu parles à une IA. Elle peut se tromper : vérifie les informations importantes.</p>
 </header>
@@ -2850,15 +2850,17 @@ const marcLanguageSelect = byId("marc-language-choice");
 let marcLanguageChoice = "";
 if (browserDialogue) {
     try { marcLanguageChoice = localStorage.getItem("interstelliarc.reply-language") || ""; } catch {}
-    if (marcLanguageChoice !== "fr" && marcLanguageChoice !== "en") marcLanguageChoice = "";
+    if (marcLanguageChoice !== "fr" && marcLanguageChoice !== "en") marcLanguageChoice = "fr";
     marcLanguageSelect.value = marcLanguageChoice;
+    const applyLangButtons = () => { document.documentElement.lang = marcLanguageChoice || "fr"; miaResponseLanguage = marcLanguageChoice || "fr"; for (const b of document.querySelectorAll("#langSwitch [data-lang]")) { const on = b.dataset.lang === (marcLanguageChoice || "fr"); b.setAttribute("aria-pressed", String(on)); b.style.background = on ? "#6d4bd8" : ""; b.style.color = on ? "#fff" : ""; } if (window.applySiteLanguage) window.applySiteLanguage(marcLanguageChoice || "fr"); };
     marcLanguageSelect.addEventListener("change", () => {
-        marcLanguageChoice = ["fr","en"].includes(marcLanguageSelect.value) ? marcLanguageSelect.value : "";
-        try {
-            if (marcLanguageChoice) localStorage.setItem("interstelliarc.reply-language", marcLanguageChoice);
-            else localStorage.removeItem("interstelliarc.reply-language");
-        } catch {}
+        marcLanguageChoice = ["fr","en"].includes(marcLanguageSelect.value) ? marcLanguageSelect.value : "fr";
+        marcLanguageSelect.value = marcLanguageChoice;
+        try { localStorage.setItem("interstelliarc.reply-language", marcLanguageChoice); } catch {}
+        applyLangButtons();
     });
+    for (const b of document.querySelectorAll("#langSwitch [data-lang]")) b.addEventListener("click", () => { marcLanguageSelect.value = b.dataset.lang; marcLanguageSelect.dispatchEvent(new Event("change")); });
+    applyLangButtons();
 } else marcLanguageControl.hidden = true;
 let miaForceBrowserVoice = false;
 let relayMarcPending = null;
@@ -6047,5 +6049,14 @@ body#orbit-interface.orbit-1512 .studio.marc-compact-controls #status{
 }
 body#orbit-interface .studio.marc-compact-controls #conversation #welcome :is(#mia-welcome-heading,.video-readiness-note)[hidden]{display:none!important}
 </style>
+
+<script>
+(()=>{const MAP={"Accueil":"Home","Vidéo IA":"AI Video","Tu parles à une IA. Elle peut se tromper : vérifie les informations importantes.":"You are talking to an AI. It can make mistakes: check important information.","Messages":"Messages","Nouvelle conversation":"New conversation","Voix de Marc 2.0":"Adam’s voice","Langue":"Language","Automatique":"Automatic","Parle ou écris à l’assistant Interstelliarc":"Talk or write to the Interstelliarc assistant","Menu principal":"Main menu","Conversation":"Conversation","Langue de réponse":"Reply language"};
+const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;
+function tr(dict){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);for(const n of nodes){const t=n.nodeValue.trim();if(dict[t])n.nodeValue=n.nodeValue.replace(t,dict[t])}for(const el of document.querySelectorAll("[placeholder],[aria-label],[title]"))for(const at of["placeholder","aria-label","title"]){const v=el.getAttribute(at);if(v&&dict[v.trim()])el.setAttribute(at,dict[v.trim()])}}
+window.applySiteLanguage=lang=>tr(lang==="en"?MAP:REV);
+let lang="fr";try{const s=localStorage.getItem("interstelliarc.reply-language");if(s==="en")lang="en"}catch{}
+if(lang==="en")window.applySiteLanguage("en");})();
+</script>
 </body>
 </html>
