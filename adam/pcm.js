@@ -15,9 +15,10 @@ function pcmWav(parts){
 }
 function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioContext,MediaCtor=globalThis.Audio,preferMedia=/Android|iPhone|iPad|iPod/i.test(globalThis.navigator?.userAgent||''),raf=globalThis.requestAnimationFrame,caf=globalThis.cancelAnimationFrame}={}){
  let ctx,node,meter,watchdog,frame,finish=null,epoch=0,frames=null,streamAbort=null,bouche=()=>{};
- let mediaRoute=null,routeElement=null,routeReady=false,routePending=null,clip=null,clipURL=null;
+ let mediaRoute=null,routeElement=null,routeReady=false,routePending=null,clip=null,clipURL=null,workletReady=null;
  function unlock(){try{
-  if(!ctx||ctx.state==='closed'){ctx=new AudioCtor();mediaRoute=null;routeElement=null;routeReady=false;routePending=null;}
+  if(!ctx||ctx.state==='closed'){ctx=new AudioCtor();mediaRoute=null;routeElement=null;routeReady=false;routePending=null;workletReady=null;}
+  if(ctx.audioWorklet&&!workletReady){try{workletReady=ctx.audioWorklet.addModule('./adam-pcm-worklet.js?v=20261226-continuous').then(()=>true,()=>false);}catch{workletReady=Promise.resolve(false);}}
   const resumed=ctx.state==='running'?Promise.resolve(true):ctx.resume().then(()=>ctx.state==='running',()=>false);
   // Use the browser's real media output on phones; keep direct WebAudio when unsupported.
   if(preferMedia&&MediaCtor&&typeof ctx.createMediaStreamDestination==='function'&&!routeReady&&!routePending){
@@ -43,8 +44,10 @@ function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioCo
   const done=(async()=>{try{if(!ctx||ctx.state!=='running'){if(!await unlock())return false;}if(id!==epoch)return false;
    meter=ctx.createAnalyser();meter.fftSize=1024;meter.connect(await output());if(id!==epoch)return false;const samples=new Float32Array(1024);let level=0;
    const step=()=>{if(id!==epoch)return;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);frame=raf?.(step)};step();
-   const {playPocket}=await import('./pocket-player.mjs?v=20261226-block40');if(id!==epoch)return false;
-   const result=await playPocket(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],compactPauses:language==='fr',destination:meter});if(result.gaps)buffers[language]=.70;return !result.stopped;
+   let continuous=null;if(workletReady&&typeof globalThis.AudioWorkletNode==='function'){try{if(await workletReady)continuous=(await import('./continuous-player.mjs?v=20261226-continuous')).playContinuous;}catch{}}
+   if(id!==epoch)return false;let result;if(continuous){result=await continuous(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],destination:meter});}
+   else{const {playPocket}=await import('./pocket-player.mjs?v=20261226-block40');if(id!==epoch)return false;result=await playPocket(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],compactPauses:false,destination:meter});}
+   if(result.gaps)buffers[language]=.70;console.info('Adam audio:',continuous?'continuous':'compatible fallback','samples',result.totalSamples,'underruns',result.gaps);return !result.stopped;
   }catch{return false}finally{if(id===epoch)stop();}})();
   return {push(b64){if(closed||abort.signal.aborted)return;try{ctl.enqueue(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));}catch{abort.abort();}},finish(){if(!closed){closed=true;try{ctl.close()}catch{}}return done;},cancel(){abort.abort();if(!closed){closed=true;try{ctl.error(Error('Interrupted'))}catch{}}}};
  }
