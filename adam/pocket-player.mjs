@@ -29,12 +29,18 @@ export class QuietReducer{
  finish(){const tail=this.pending;this.pending=new Uint8Array(0);return tail;}
 }
 
+// Keep packet boundaries out of the audio clock: 40 ms / 960 samples.
+export class PCMBlocks {
+ constructor(){this.buf=new Uint8Array(1920);this.used=0;}
+ push(raw,emit){for(let i=0;i<raw.length;){const n=Math.min(raw.length-i,this.buf.length-this.used);this.buf.set(raw.subarray(i,i+n),this.used);this.used+=n;i+=n;if(this.used===this.buf.length){emit(this.buf);this.buf=new Uint8Array(1920);this.used=0;}}}
+ finish(emit){if(this.used)emit(this.buf.slice(0,this.used));this.used=0;}
+}
 export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_BUFFER,onStart,onGap,compactPauses=false,destination=context.destination}={}){
  if(![PRIMARY_BUFFER,FALLBACK_BUFFER].includes(bufferSeconds)) throw new Error('Choisir 450 ou 700 ms');
  if(!response.ok||!response.body||response.headers.get('X-Audio-Format')!=='pcm_s16le; rate=24000; channels=1') throw new Error('Flux PCM incompatible');
  if(context.state!=='running') throw new Error('Activer le son par un geste utilisateur');
- const reader=response.body.getReader(), sources=new Set(), reducer=compactPauses?new QuietReducer():null;
- let pieces=[], pendingSamples=0, tail=null, cursor=null, first=null, gaps=0, total=0, stopped=false, drain, rebuffer=false, maxGap=0, gapStart=null;
+ const reader=response.body.getReader(), sources=new Set(), reducer=compactPauses?new QuietReducer():null,blocks=new PCMBlocks();
+ let pieces=[], pendingSamples=0, tail=null, cursor=null, first=null, gaps=0, total=0, stopped=false, drain, rebuffer=false, maxGap=0, gapStart=null,anchor=null,scheduledSamples=0;
  const finished=new Promise(resolve=>{drain=resolve;});
  const stop=()=>{stopped=true;void reader.cancel().catch(()=>{});for(const node of sources){try{node.stop();}catch{}try{node.disconnect();}catch{}}sources.clear();drain();};
  signal?.addEventListener('abort',stop,{once:true});if(signal?.aborted)stop();
@@ -44,10 +50,10 @@ export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_
   for(let i=0;i<n;i++)dst[i]=data.getInt16(i*2,true)/32768;
   const node=context.createBufferSource();node.buffer=audio;node.connect(destination);
   const now=context.currentTime;
-  if(cursor===null){cursor=now+.015;first=cursor;onStart?.(first);}
-  else if(cursor<now){const gap=now-cursor;maxGap=Math.max(maxGap,gap);if(!rebuffer){gaps++;onGap?.(gap);}cursor=now+.015;}
+  if(cursor===null){anchor=now+.015;scheduledSamples=0;cursor=anchor;first=cursor;onStart?.(first);}
+  else if(cursor<now){const gap=now-cursor;maxGap=Math.max(maxGap,gap);if(!rebuffer){gaps++;onGap?.(gap);}anchor=now+.015;scheduledSamples=0;cursor=anchor;}
   sources.add(node);node.onended=()=>{sources.delete(node);try{node.disconnect();}catch{}if(!sources.size&&ended)drain();};
-  node.start(cursor);cursor+=n/SAMPLE_RATE;
+  node.start(anchor+scheduledSamples/SAMPLE_RATE);scheduledSamples+=n;cursor=anchor+scheduledSamples/SAMPLE_RATE;
  };
  let ended=false;
  const flush=()=>{if(!pendingSamples||stopped)return;const batch=new Uint8Array(pendingSamples*2);let i=0;for(const p of pieces){batch.set(p,i);i+=p.length;}enqueue(batch);pieces=[];pendingSamples=0;rebuffer=false;};
@@ -68,11 +74,12 @@ export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_
    if(reducer)raw=reducer.push(raw,cursor===null?0:Math.max(0,cursor-context.currentTime));
    if(!raw.length)continue;
    total+=raw.length/2;
-   queue(raw);
+   blocks.push(raw,queue);
   }
   if(stopped)return {stopped:true,gaps,totalSamples:total};
   if(tail!==null)throw new Error('Flux PCM tronqué');
-  if(reducer){const rest=reducer.finish();if(rest.length){total+=rest.length/2;queue(rest);}}
+  if(reducer){const rest=reducer.finish();if(rest.length){total+=rest.length/2;blocks.push(rest,queue);}}
+  blocks.finish(queue);
   if(!total)throw new Error('Aucun audio');
   flush();ended=true;if(!sources.size)drain();await finished;
   return {stopped,gaps,maxGap,totalSamples:total,firstScheduled:first,bufferSeconds,trimmedSeconds:(reducer?.removed||0)/SAMPLE_RATE,recommendedNextBuffer:gaps?FALLBACK_BUFFER:bufferSeconds};
