@@ -204,6 +204,18 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 #portrait.floating-call #visioConversation{display:contents}#portrait.floating-call .call-controls{position:absolute;right:9px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3;padding:0}#portrait.floating-call #visioConversation>.line{display:contents}#portrait.floating-call #visioMic{position:absolute;right:9px;top:102px;z-index:4}#portrait.floating-call #visioStatus{position:absolute;left:10px;right:58px;top:10px;text-align:left;color:#e3f3f0;background:#172329cc;border-radius:8px;padding:4px 7px;font-size:12px;max-width:220px;min-height:0;margin:0;pointer-events:none}#portrait.floating-call #visioStatus:empty{display:none}
 #log{scroll-padding-bottom:12px}#openCamera[aria-expanded=true]{visibility:hidden}#replayAccueil:not(:disabled){display:inline-flex!important}#replayAccueil[data-needed=false]{display:none!important}
 @media (max-height:520px){#portrait.floating-call{height:min(34dvh,190px)}#portrait.floating-call #visioMic{top:68px}#portrait.floating-call #callSound{display:none}}
+</style><style id="apercu-marc">
+#head{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}
+#head .identity{grid-column:2;justify-self:center}
+#head .topNav{grid-column:1;grid-row:1;justify-self:start}
+#head .cluster{grid-column:3;justify-self:end}
+.right-stack{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#langSwitch{justify-content:flex-end}
+#langSwitch button{color:#fff}
+#langSwitch button[aria-pressed="true"]{background:#94e7d5;color:#fff}
+.call-stack{justify-content:flex-end}
+.compact-identity,#tile{display:none!important}
+@media(max-width:710px){#head{grid-template-columns:1fr auto 1fr}.identity .brand{display:flex}}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -221,17 +233,10 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <div id="page">
 <header id="head">
 <div class="identity"><button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc</h1></div>
-<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin-left:8px"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">FR</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">EN</button></div>
-<div class="compact-identity"><img src="portrait.png" alt="Adam"></div><div class="cluster">
-<div class="tile" id="tile">
-<button id="modelSlot" aria-label="Ouvrir Adam en 3D" aria-haspopup="dialog" title="Voir le buste en 3D"><img src="portrait.png" alt="Adam"></button>
-<div class="tileText">Adam<small>Voir en 3D</small></div>
-<div class="tools">
-<button id="shrink" aria-label="Réduire la vignette d’Adam" aria-expanded="true" aria-controls="modelSlot" title="Réduire la vignette"><svg aria-hidden="true"><path d="M4 11h13"/><path id="plus" d="M10.5 4.5v13" stroke="none"/></svg></button>
-<button id="hide" aria-label="Masquer la vignette d’Adam" title="Masquer la vignette"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
-</div>
+<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav>
+<div class="cluster">
 <button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
-<div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div>
+<div class="right-stack"><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin:0"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">FR</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:52px;min-height:44px;font-size:17px;font-weight:800;border-radius:10px">EN</button></div><div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div></div>
 </div>
 </header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="../compte.html?retour=adam" style="color:inherit">Connexion / inscription</a></div>
 <div id="bar" hidden><span>Appel simulé · hors ligne</span><button id="expand" class="border">Revenir à l’appel</button><button id="endMini" class="danger">Raccrocher</button></div>
@@ -430,7 +435,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;
 let lang="fr";try{const s=localStorage.getItem("interstelliarc.reply-language");if(s==="en"||s==="fr")lang=s}catch{}
 function tr(node,dict){const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);for(const n of nodes){const t=n.nodeValue.trim();if(dict[t])n.nodeValue=n.nodeValue.replace(t,dict[t])}for(const el of node.querySelectorAll("[placeholder],[aria-label],[title]"))for(const at of["placeholder","aria-label","title"]){const v=el.getAttribute(at);if(v&&dict[v.trim()])el.setAttribute(at,dict[v.trim()])}}
-function apply(next){lang=next==="en"?"en":"fr";document.documentElement.lang=lang;try{localStorage.setItem("interstelliarc.reply-language",lang)}catch{}tr(document.body,lang==="en"?MAP:REV);for(const b of document.querySelectorAll("#langSwitch [data-lang]")){const on=b.dataset.lang===lang;b.setAttribute("aria-pressed",String(on));b.style.background=on?"#6d4bd8":"";b.style.color=on?"#fff":""}}
+function apply(next){lang=next==="en"?"en":"fr";document.documentElement.lang=lang;try{localStorage.setItem("interstelliarc.reply-language",lang)}catch{}tr(document.body,lang==="en"?MAP:REV);for(const b of document.querySelectorAll("#langSwitch [data-lang]")){const on=b.dataset.lang===lang;b.setAttribute("aria-pressed",String(on));b.style.background=on?"#94e7d5":"";b.style.color="#fff"}}
 window.adamLang=()=>lang;
 for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventListener("click",()=>apply(b.dataset.lang));
 apply(lang);})();

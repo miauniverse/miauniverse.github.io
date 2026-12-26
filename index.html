@@ -2852,7 +2852,7 @@ if (browserDialogue) {
     try { marcLanguageChoice = localStorage.getItem("interstelliarc.reply-language") || ""; } catch {}
     if (marcLanguageChoice !== "fr" && marcLanguageChoice !== "en") marcLanguageChoice = "fr";
     marcLanguageSelect.value = marcLanguageChoice;
-    const applyLangButtons = () => { document.documentElement.lang = marcLanguageChoice || "fr"; miaResponseLanguage = marcLanguageChoice || "fr"; for (const b of document.querySelectorAll("#langSwitch [data-lang]")) { const on = b.dataset.lang === (marcLanguageChoice || "fr"); b.setAttribute("aria-pressed", String(on)); b.style.background = on ? "#6d4bd8" : ""; b.style.color = on ? "#fff" : ""; } if (window.applySiteLanguage) window.applySiteLanguage(marcLanguageChoice || "fr"); };
+    const applyLangButtons = () => { document.documentElement.lang = marcLanguageChoice || "fr"; miaResponseLanguage = marcLanguageChoice || "fr"; for (const b of document.querySelectorAll("#langSwitch [data-lang]")) { const on = b.dataset.lang === (marcLanguageChoice || "fr"); b.setAttribute("aria-pressed", String(on)); b.style.background = on ? "#94e7d5" : ""; b.style.color = "#fff"; } if (window.applySiteLanguage) window.applySiteLanguage(marcLanguageChoice || "fr"); };
     marcLanguageSelect.addEventListener("change", () => {
         marcLanguageChoice = ["fr","en"].includes(marcLanguageSelect.value) ? marcLanguageSelect.value : "fr";
         marcLanguageSelect.value = marcLanguageChoice;
