@@ -186,7 +186,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 #navigation a{display:flex;align-items:center;color:var(--ink);min-height:44px;padding:9px 14px;text-decoration:none;border-radius:12px}#navigation a:hover{background:#ffffff10}
 #intro{margin:auto;padding:12px 0}.actions{display:none!important}#intro h2{font-size:clamp(20px,4vw,36px)}#intro p{font-size:15px}
 #log{padding:10px 14px;scroll-padding-bottom:200px}#messages .msg.welcome p{background:#202b34;border:1px solid #394957;padding:10px 13px;border-radius:16px 16px 16px 4px}#messages .msg{max-width:min(90%,650px)}
-#compose{position:relative;padding:6px 0 5px}#box{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:7px 10px;border-radius:21px}#draft{min-width:0;min-height:34px;max-height:88px;resize:none;padding:6px 0;align-self:center}#hint{display:none}#box .composeRow{display:flex;padding:0;margin:0;min-height:36px;align-items:center}#send{margin:0;min-width:44px;min-height:36px;padding:6px 9px}#send svg{width:17px;height:17px}#replayAccueil{font-size:11px;min-height:30px;padding:4px 10px}#replayAccueil:disabled{display:none}#notice{font-size:11px;line-height:1.2;padding:3px 0}#notice:empty{display:none} @media(max-width:600px){#send{font-size:0;width:38px;min-width:38px}#send svg{width:18px;height:18px}}
+#compose{position:relative;padding:6px 0 5px}#box{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:7px 10px;border-radius:21px}#draft{min-width:0;min-height:34px;max-height:88px;resize:none;padding:6px 0;align-self:center}#hint{display:none}#box .composeRow{display:flex;padding:0;margin:0;min-height:36px;align-items:center}#send{margin:0;min-width:44px;min-height:36px;padding:6px 9px}#send svg{width:17px;height:17px}#replayAccueil{font-size:11px;min-height:30px;padding:4px 10px}#replayAccueil:disabled{display:none}#notice{font-size:11px;line-height:1.2;padding:3px 0}#notice:empty{display:none} @media(max-width:600px){#send{font-size:12px;width:auto;min-width:78px}#send svg{width:18px;height:18px}}
 #foot{padding:2px;gap:0}#foot button{font-size:11px;min-height:26px;padding:3px 7px}
 #portrait.floating-call{position:fixed;inset:auto 12px var(--call-bottom,128px) auto;margin:0;width:min(224px,53vw);max-height:min(350px,52dvh);padding:10px;overflow:auto;z-index:10;border-radius:24px;box-shadow:0 12px 40px #0008;background:#1d252e;border:1px solid #52616e}
 #portrait.floating-call::backdrop{background:transparent}#portrait.floating-call>.line{justify-content:center}#portrait.floating-call #portraitTitle{font-size:13px;font-weight:650}#portrait.floating-call #closePortrait{display:none}
@@ -293,7 +293,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <label class="sr" for="draft">Envoyer un message</label>
 <textarea id="draft" rows="1" maxlength="200" placeholder="Envoyer un message" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
 <div class="composeRow"><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
-<button id="send" class="primary" aria-label="Envoyer" disabled>Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
+<button id="send" class="primary" type="button" aria-label="Envoyer">Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
 </div>
 <button class="border" id="replayAccueil" data-needed="false" disabled>Écouter la réponse d’Adam</button><p id="notice" role="status"></p><p id="iaWarning" role="note" style="font-size:11px;line-height:1.3;text-align:center;margin:0;padding:2px 6px 4px;color:var(--ink)">Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.</p>
 </div></section>
@@ -352,7 +352,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  function size(){
   draft.style.height='auto';
   draft.style.height=Math.min(88,Math.max(34,draft.scrollHeight))+'px';
-  $('send').disabled=!draft.value.trim()||total>=60;
+  // The actual click validates its current value; do not lock on a missed input event.
  }
  function bubble(name,body,first=false){
   const block=document.createElement('div'),label=document.createElement('div'),text=document.createElement('p');
@@ -364,7 +364,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  let turn=0,activeStream=null;
  function cancelTour(){turn++;activeStream?.cancel();activeStream=null;window.adamDialogue?.stop();window.adamPCM?.stop();}
  async function add(){
-  const value=draft.value.trim();if(!value||total>=60||value.length>200)return;
+  const value=draft.value.trim(),enUI=window.adamLang?.()==='en';if(!value){notice(enUI?'Write a message first.':'Écris un message avant de l’envoyer.');return;}if(total>=60){notice(enUI?'Session limit reached. Reload this page.':'Limite de la session atteinte. Recharge cette page.');return;}if(value.length>200){notice(enUI?'Message too long.':'Message trop long.');return;}
   // New send supersedes earlier generation AND playback, instead of silently ignoring the message.
   cancelTour();const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'en',en=language==='en';
   const stillCurrent=()=>id===turn&&language===(window.adamLang?.()||'en')&&(!callTicket?.active||window.adamCall?.current(callTicket));
@@ -433,7 +433,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  narrow.addEventListener('change',()=>{if(screen==='panel')view('panel')});
  draft.value='';size();
 })();
-</script><script src="poids.js"></script><script src="levres.js"></script><script src="pcm.js?v=20261226-audioroute"></script><script src="vision.js"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
+</script><script src="poids.js"></script><script src="levres.js"></script><script src="pcm.js?v=20261226-stable"></script><script src="vision.js"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
 <label>Une phrase <input id="question" maxlength="200" placeholder="Bonjour Marc"></label>
 <button id="tester" class="primary">Répondre</button>
 <p><label><input id="lecture" type="checkbox"> Lire avec une voix locale compatible</label></p>
