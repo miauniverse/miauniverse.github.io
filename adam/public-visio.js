@@ -13,7 +13,9 @@
  by('callSound').onclick=()=>{unlock();muted=!muted;by('callSound').setAttribute('aria-pressed',String(muted));by('callSound').setAttribute('aria-label',muted?'Rétablir le son':'Couper le son');if(muted)window.adamPCM?.stop()};
  const halt=()=>{micOff();busy=false;window.adamPCM?.stop();};
  by('callEnd').onclick=()=>{if(dialog.open){epoch++;halt();window.adamDialogue?.stop();dialog.close();}};
- dialog.addEventListener('close',()=>{epoch++;halt();muted=false;by('callSound').setAttribute('aria-pressed','false');by('callSound').setAttribute('aria-label','Couper le son')});
+ dialog.addEventListener('close',()=>{epoch++;halt();window.adamDialogue?.stop();muted=false;by('callSound').setAttribute('aria-pressed','false');by('callSound').setAttribute('aria-label','Couper le son')});
  window.adamCall={begin:()=>{epoch++;muted=false;wantsMic=true;retryCount=0;micState();by('callSound').setAttribute('aria-pressed','false');by('callSound').setAttribute('aria-label','Couper le son');unlock();status('Appel ouvert. Activation du micro…');start()},active:()=>dialog.open,ticket:()=>({active:dialog.open,epoch}),current:t=>!!t&&t.epoch===epoch&&dialog.open,allowAudio:t=>!muted&&(!t?.active||(dialog.open&&t.epoch===epoch)),beforeSend:()=>{unlock();busy=true;stopRecognition();},afterSend:t=>{busy=false;if(t?.active&&t.epoch===epoch&&wantsMic&&dialog.open)schedule(350)}};
+ window.addEventListener('adam-language-changed',()=>{epoch++;stopRecognition();busy=false;if(wantsMic&&dialog.open)schedule(350);});
  window.addEventListener('pagehide',halt);document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()});
 })();
+
