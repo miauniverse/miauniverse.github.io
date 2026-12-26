@@ -225,6 +225,11 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 #head #langSwitch,#head .call-stack{display:grid!important;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #head #langSwitch button,#head .call-stack button{width:100%;min-width:0;min-height:44px;margin:0;padding:4px 5px;justify-content:center;box-sizing:border-box}
 @media(max-width:600px){#head{grid-template-columns:44px minmax(0,1fr) auto}#head .right-stack{width:118px}#head #langSwitch button,#head .call-stack button{min-height:42px}#head #langSwitch button{font-size:12px!important}#head .identity .brand{font-size:clamp(11px,3vw,16px)}}
+
+#dictate{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;min-width:38px;min-height:36px;padding:5px;border-radius:12px}
+#dictate svg{width:20px;height:20px}#dictate[aria-pressed=true]{background:#94e7d5;color:#103637}
+#box .composeRow{gap:5px}
+@media(max-width:350px){#dictate{width:34px;min-width:34px}#send{min-width:68px;padding-inline:5px}}
 </style></head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -293,7 +298,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <label class="sr" for="draft">Envoyer un message</label>
 <textarea id="draft" rows="1" maxlength="600" placeholder="Envoyer un message" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
 <div class="composeRow"><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
-<button id="send" class="primary" type="button" aria-label="Envoyer">Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
+<button id="dictate" class="border" type="button" aria-label="Dicter un message" aria-pressed="false" title="Dicter un message"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#micro"/></svg></button><button id="send" class="primary" type="button" aria-label="Envoyer">Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
 </div>
 <button class="border" id="replayAccueil" data-needed="false" disabled>Écouter la réponse d’Adam</button><p id="notice" role="status"></p><p id="iaWarning" role="note" style="font-size:11px;line-height:1.3;text-align:center;margin:0;padding:2px 6px 4px;color:var(--ink)">Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.</p>
 </div></section>
@@ -442,7 +447,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="accueil-avatar.js?v=appel-integre-prive-3"></script><script src="dialogue-adam.js?v=20261226-miccomplete"></script><script src="public-visio.js?v=20261226-miccomplete"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="accueil-avatar.js?v=appel-integre-prive-3"></script><script src="dialogue-adam.js?v=20261226-miccomplete"></script><script src="public-visio.js?v=20261226-dictee"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script>
 <script>
 (()=>{const MAP={"Accueil":"Home","Laboratoire":"Lab","Voir en 3D":"View in 3D","Afficher Adam":"Show Adam","Visio":"Video call","Appel":"Call","Connexion / inscription":"Log in / sign up","Bonjour, je suis":"Hello, I am","Que souhaitez-vous faire aujourd’hui ?":"What would you like to do today?","Rédiger un message":"Write a message","Organiser mes idées":"Organize my ideas","Préparer un appel":"Prepare a call","Envoyer un message":"Send a message","Entrée pour envoyer · Maj + Entrée pour une ligne":"Enter to send · Shift + Enter for a new line","Envoyer":"Send","Écouter la réponse d’Adam":"Listen to Adam’s reply","Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.":"Conversation with an AI. Messages are sent to produce a reply. Avoid sensitive data. Please check sources, as an AI can make mistakes.","Mentions légales":"Legal notice","Conditions générales":"Terms","Politique de confidentialité":"Privacy policy","Contact et signalements":"Contact and reports","Messages":"Messages","Retour au texte":"Back to text","Appel visio":"Video call","Charger la vue 3D":"Load the 3D view","Utilise le micro ou envoie un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.":"Use the microphone or send a message. Speech recognition may be processed by your browser. Camera off.","Micro":"Microphone","Votre fil est vide. Écrivez un premier message ci-dessous.":"Your thread is empty. Write a first message below.","Mon compte / connexion":"My account / log in","🎁 Soutenir Adam · faire un don":"🎁 Support Adam · donate","Signaler un problème":"Report a problem","Confidentialité":"Privacy","Ouvrir le menu":"Open menu","Menu public":"Public menu","Ouvrir Adam en 3D":"Open Adam in 3D","Voir le buste en 3D":"View the bust in 3D","Réduire la vignette d’Adam":"Shrink Adam’s thumbnail","Masquer la vignette d’Adam":"Hide Adam’s thumbnail","Appel visio avec microphone et son":"Video call with microphone and sound","Ouvrir la visio avec microphone et son":"Open video call with microphone and sound","Conversation écrite avec Adam":"Written conversation with Adam","Fil de discussion":"Discussion thread","Messages de cette page":"Messages on this page","Activer le micro":"Turn on microphone","Couper le son":"Mute sound","Raccrocher":"Hang up","Fermer le menu":"Close menu","Navigation du site":"Site navigation"};
 const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;
@@ -453,5 +458,5 @@ window.adamLang=()=>lang;
 for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventListener("click",()=>{const previous=lang;apply(b.dataset.lang);if(previous!==lang)window.dispatchEvent(new Event("adam-language-changed"));});
 apply(lang);})();
 </script>
-</body></html>
+<script src="dictee-adam.js?v=20261226-dictee"></script></body></html>
 
