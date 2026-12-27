@@ -1,25 +1,38 @@
 'use strict';
-// Preserve all PCM in dialogue-adam.js. The first frames are just a speed probe.
-// A slow source is played once, only when complete; a fast source keeps streaming.
-function createAdamAudioGate({start,now=()=>performance.now()}={}){
- let state='probe',first=null,seconds=0,firstSeconds=0,queued=[],stream=null;
+// Streaming démarrage quasi immédiat (essai 2026-12-27, copie seulement).
+// Réserve minimale = 0,15 s d'audio reçu (environ 2 trames Pocket) : la lecture
+// démarre dès les premières trames, sans attendre une phrase ni la réponse
+// entière, et les trames suivantes sont enchaînées au fil de l'eau.
+// Risque assumé : si le serveur fournit durablement plus lentement que le
+// temps réel, cette petite réserve se vide et la voix peut hacher ; le lecteur
+// augmente alors sa réserve pour la réponse suivante (voir pcm.js).
+// Si la réponse est courte (réserve jamais atteinte), finish() lance la lecture
+// du son complet déjà reçu. Si le démarrage du flux échoue, mode 'buffer' :
+// l'appelant joue le son complet (repli), jamais de silence sans recours.
+const ADAM_RESERVE_SECONDS=0.15;
+function createAdamAudioGate({start,reserveSeconds=ADAM_RESERVE_SECONDS}={}){
+ let state='reserve',seconds=0,queued=[],stream=null;
+ function launch(){
+  try{stream=start?.()}catch{stream=null;}
+  if(!stream){state='buffer';queued=[];return null;}
+  state='stream';
+  for(const part of queued)stream.push(part);
+  queued=[];
+  return stream;
+ }
  function push(data){
   if(state==='buffer'||state==='cancelled')return;
   if(state==='stream'){stream.push(data);return;}
   let size;try{size=atob(data).length}catch{state='buffer';queued=[];return;}
   if(!size||size%2){state='buffer';queued=[];return;}
-  const t=now(),duration=size/48000;
-  if(first===null){first=t;firstSeconds=duration;}
-  seconds+=duration;queued.push(data);
-  const elapsed=(t-first)/1000,rate=elapsed>0?(seconds-firstSeconds)/elapsed:Infinity;
-  // Require sustained surplus rather than deciding on a single initial burst.
-  if(elapsed>=.35&&seconds>=.60&&rate>=1.15){
-   try{stream=start?.()}catch{stream=null;}
-   if(stream){state='stream';for(const part of queued)stream.push(part);queued=[];return;}
-   state='buffer';queued=[];return;
-  }
-  if(elapsed>=.80||queued.length>160){state='buffer';queued=[];}
+  seconds+=size/48000;queued.push(data);
+  if(seconds>=reserveSeconds)launch();
  }
- return {push,cancel(){state='cancelled';queued=[];stream?.cancel?.();},get mode(){return state;}};
+ function finish(){
+  if(state==='stream')return stream;
+  if(state!=='reserve'||!queued.length)return null;
+  return launch();
+ }
+ return {push,finish,cancel(){state='cancelled';queued=[];stream?.cancel?.();},get mode(){return state;},get reserveSeconds(){return seconds;}};
 }
 if(typeof module!=='undefined')module.exports=createAdamAudioGate;else window.createAdamAudioGate=createAdamAudioGate;

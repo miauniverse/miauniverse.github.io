@@ -36,20 +36,21 @@ function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioCo
  meter=ctx.createAnalyser();meter.fftSize=1024;node=ctx.createBufferSource();node.buffer=buffer;node.connect(meter);meter.connect(await output());if(id!==epoch)return false;let samples=new Float32Array(1024),level=0;
  return await new Promise(resolve=>{finish=resolve;node.onended=()=>{if(id===epoch)stop(true)};function step(){if(id!==epoch)return;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);frame=raf?.(step)};try{node.start();watchdog=setTimeout(()=>{if(id===epoch)stop(false)},Math.ceil(buffer.duration*1000)+4000);step()}catch{stop(false)}});
  }catch{if(id===epoch)stop(false);return false}}
- const buffers={fr:.45,en:.45};
+ const buffers={fr:.15,en:.15}; // réserve minimale : premier son quasi immédiat
  function beginStream(language){
-  stop();const id=epoch,abort=streamAbort=new AbortController();let ctl,closed=false;
+  stop();const id=epoch,abort=streamAbort=new AbortController();let ctl,closed=false,started=false;
   const body=new ReadableStream({start(c){ctl=c;},cancel(){closed=true;}});
   const response=new Response(body,{headers:{'X-Audio-Format':'pcm_s16le; rate=24000; channels=1'}});
   const done=(async()=>{try{if(!ctx||ctx.state!=='running'){if(!await unlock())return false;}if(id!==epoch)return false;
    meter=ctx.createAnalyser();meter.fftSize=1024;meter.connect(await output());if(id!==epoch)return false;const samples=new Float32Array(1024);let level=0;
    const step=()=>{if(id!==epoch)return;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);frame=raf?.(step)};step();
-   let continuous=null;if(workletReady&&typeof globalThis.AudioWorkletNode==='function'){try{if(await workletReady)continuous=(await import('./continuous-player.mjs?v=20261226-continuous')).playContinuous;}catch{}}
-   if(id!==epoch)return false;let result;if(continuous){result=await continuous(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],destination:meter});}
-   else{const {playPocket}=await import('./pocket-player.mjs?v=20261226-block40');if(id!==epoch)return false;result=await playPocket(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],compactPauses:false,destination:meter});}
-   if(result.gaps)buffers[language]=.70;console.info('Adam audio:',continuous?'continuous':'compatible fallback','samples',result.totalSamples,'underruns',result.gaps);return !result.stopped;
+   let continuous=null;if(workletReady&&typeof globalThis.AudioWorkletNode==='function'){try{if(await workletReady)continuous=(await import('./continuous-player.mjs?v=20261227-streaming-v3')).playContinuous;}catch{}}
+   if(id!==epoch)return false;let result;if(continuous){result=await continuous(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],onStart:()=>{started=true;},destination:meter});}
+   else{const {playPocket}=await import('./pocket-player.mjs?v=20261227-streaming-v3');if(id!==epoch)return false;result=await playPocket(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],onStart:()=>{started=true;},compactPauses:false,destination:meter});}
+   if(result.gaps)buffers[language]=.45; // haché constaté : réserve relevée à la réponse suivante
+   console.info('Adam audio:',continuous?'continuous':'compatible fallback','samples',result.totalSamples,'underruns',result.gaps);return !result.stopped;
   }catch{return false}finally{if(id===epoch)stop();}})();
-  return {push(b64){if(closed||abort.signal.aborted)return;try{ctl.enqueue(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));}catch{abort.abort();}},finish(){if(!closed){closed=true;try{ctl.close()}catch{}}return done;},cancel(){abort.abort();if(!closed){closed=true;try{ctl.error(Error('Interrupted'))}catch{}}}};
+  return {get started(){return started;},push(b64){if(closed||abort.signal.aborted)return;try{ctl.enqueue(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));}catch{abort.abort();}},finish(){if(!closed){closed=true;try{ctl.close()}catch{}}return done;},cancel(){abort.abort();if(!closed){closed=true;try{ctl.error(Error('Interrupted'))}catch{}}}};
  }
  function playNative(){stop();const id=epoch;if(!MediaCtor)return Promise.resolve(false);try{
    const wav=pcmWav(frames||[]);clipURL=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}));clip=new MediaCtor();clip.playsInline=true;clip.volume=1;clip.muted=false;clip.src=clipURL;

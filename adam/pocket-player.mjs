@@ -1,6 +1,7 @@
 // Private candidate: the caller supplies an authenticated same-origin fetch.
 // This module never sends the local Pocket service token to a browser.
 export const SAMPLE_RATE=24000;
+export const FAST_BUFFER=0.15; // démarrage quasi immédiat (essai 2026-12-27)
 export const PRIMARY_BUFFER=0.45;
 export const FALLBACK_BUFFER=0.70;
 // FR-only experimental pause compaction: never alters voiced samples.
@@ -36,7 +37,7 @@ export class PCMBlocks {
  finish(emit){if(this.used)emit(this.buf.slice(0,this.used));this.used=0;}
 }
 export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_BUFFER,onStart,onGap,compactPauses=false,destination=context.destination}={}){
- if(![PRIMARY_BUFFER,FALLBACK_BUFFER].includes(bufferSeconds)) throw new Error('Choisir 450 ou 700 ms');
+ if(![FAST_BUFFER,PRIMARY_BUFFER,FALLBACK_BUFFER].includes(bufferSeconds)) throw new Error('Choisir 150, 450 ou 700 ms');
  if(!response.ok||!response.body||response.headers.get('X-Audio-Format')!=='pcm_s16le; rate=24000; channels=1') throw new Error('Flux PCM incompatible');
  if(context.state!=='running') throw new Error('Activer le son par un geste utilisateur');
  const reader=response.body.getReader(), sources=new Set(), reducer=compactPauses?new QuietReducer():null,blocks=new PCMBlocks();
@@ -50,10 +51,11 @@ export async function playPocket(response,context,{signal,bufferSeconds=PRIMARY_
   for(let i=0;i<n;i++)dst[i]=data.getInt16(i*2,true)/32768;
   const node=context.createBufferSource();node.buffer=audio;node.connect(destination);
   const now=context.currentTime;
-  if(cursor===null){anchor=now+.015;scheduledSamples=0;cursor=anchor;first=cursor;onStart?.(first);}
+  const isFirst=cursor===null;
+  if(isFirst){anchor=now+.015;scheduledSamples=0;cursor=anchor;first=cursor;}
   else if(cursor<now){const gap=now-cursor;maxGap=Math.max(maxGap,gap);if(!rebuffer){gaps++;onGap?.(gap);}anchor=now+.015;scheduledSamples=0;cursor=anchor;}
   sources.add(node);node.onended=()=>{sources.delete(node);try{node.disconnect();}catch{}if(!sources.size&&ended)drain();};
-  node.start(anchor+scheduledSamples/SAMPLE_RATE);scheduledSamples+=n;cursor=anchor+scheduledSamples/SAMPLE_RATE;
+  node.start(anchor+scheduledSamples/SAMPLE_RATE);if(isFirst)onStart?.(first);scheduledSamples+=n;cursor=anchor+scheduledSamples/SAMPLE_RATE;
  };
  let ended=false;
  const flush=()=>{if(!pendingSamples||stopped)return;const batch=new Uint8Array(pendingSamples*2);let i=0;for(const p of pieces){batch.set(p,i);i+=p.length;}enqueue(batch);pieces=[];pendingSamples=0;rebuffer=false;};

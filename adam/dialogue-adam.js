@@ -23,7 +23,7 @@ function creerDialogue({fetcher=globalThis.fetch,loc=globalThis.location}={}){
 }
 function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.location,timeout=120000}={}){
  let pending=null;
- return {send(question,{spoken=false,language='en',onOffer=null,onFrame=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
+ return {send(question,{spoken=false,language='fr',onOffer=null,onFrame=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
   if(!loc||!ADAM_ORIGINS.has(loc.origin))return Promise.reject(Error('Conversation disponible sur le site Interstelliarc.'));
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>600)return Promise.reject(Error('Question trop longue ou vide.'));
