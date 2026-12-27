@@ -2332,7 +2332,8 @@ function speak(content) {
             if (!idleSince) idleSince = performance.now();
             if (performance.now() - queuedAt > 2500 && performance.now() - idleSince > 1500) recover("moteur vocal arrêté");
         }, 500);
-        speechSynthesis.speak(utterance);
+        try { speechSynthesis.speak(utterance); }
+        catch (error) { recover(error?.name === "NotAllowedError" ? "not-allowed" : "moteur vocal arrêté"); }
     };
     if (utterance.miaReply?.voiceEngine === "browser") playBrowserFrench();
     else if (browserDialogue && canUseLocalVoice) void playPreferredMiaVoice(utterance, playBrowserFrench);
