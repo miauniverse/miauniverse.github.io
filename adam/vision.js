@@ -3,15 +3,15 @@
  const el=id=>document.getElementById(id);
  const c=el('gl'),info=el('info3d'),slider=el('yaw');
  function fallback(){
-  c.hidden=true;el('avatarLoading').hidden=true;el('still').hidden=false;el('rotate').hidden=true;
+  c.hidden=true;el('avatarLoading').hidden=true;const still=el('still');if(!still.getAttribute('src'))still.src='portrait.png';still.hidden=false;el('rotate').hidden=true;
   el('load3d').hidden=true;
   info.textContent='Vue 3D indisponible sur cet appareil. Rendu Blender affiché. Recharger la page pour réessayer.';
  }
  c.addEventListener('webglcontextlost',fallback);
  function data(){
   return new Promise((resolve,reject)=>{
-   if(typeof Worker!=='function'){dataLocal().then(resolve,reject);return;}
-   let worker;try{worker=new Worker('./mesh-worker.js?v=20261227-visual-v1');}catch(e){reject(e);return}
+   if(typeof Worker!=='function'){Promise.all([dataLocal(),weightsLocal()]).then(([mesh,ctrl])=>resolve({...mesh,ctrl}),reject);return;}
+   let worker;try{worker=new Worker('./mesh-worker.js?v=20261227-lazy-v2');}catch(e){reject(e);return}
    let done=false;const finish=(error,mesh)=>{if(done)return;done=true;clearTimeout(timer);worker.terminate();error?reject(error):resolve(mesh)};
    const timer=setTimeout(()=>finish(Error('Chargement du buste trop long')),120000);
    worker.onmessage=({data})=>{if(data?.error)finish(Error(data.error));else if(data?.mesh)finish(null,data.mesh);else finish(Error('Buste illisible'))};
@@ -64,6 +64,14 @@
   }
   if(next!==v)throw Error('sommets');
   return {vertex,indices,jpeg:raw.subarray(start+count*4)};
+ }
+ async function weightsLocal(){
+  const response=await fetch('poids.js?v=20261225-original');if(!response.ok)throw Error('poids indisponibles');
+  const match=/^window\.poidsMarc="([A-Za-z0-9+/=]+)";\s*$/.exec(await response.text());
+  if(!match)throw Error('poids invalides');
+  const raw=atob(match[1]),bytes=Uint8Array.from(raw,x=>x.charCodeAt(0));
+  if(!bytes.length||bytes.length%32)throw Error('poids incomplets');
+  return new Float32Array(bytes.buffer);
  }
  function program(gl){
   const prog=gl.createProgram();
@@ -143,8 +151,7 @@
  let amount=0;
  function ouvertureGPU(t){amount=t;gl.uniform1f(amp,t);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,t?alternate:original);draw()}
  const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,surface.v,gl.DYNAMIC_DRAW);
- const raw=atob(window.poidsMarc),ctrl=new Float32Array(Uint8Array.from(raw,x=>x.charCodeAt(0)).buffer);
- delete window.poidsMarc;
+ const ctrl=mesh.ctrl;mesh.ctrl=null;
  const positions=new Float32Array(mesh.vertex.buffer),base=new Float32Array(ctrl.length/8*3);
  for(let i=0;i<ctrl.length;i+=8){let j=ctrl[i]*8;base.set(positions.subarray(j,j+3),i/8*3)}
  function pose(angle,round,stretch){

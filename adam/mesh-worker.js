@@ -43,4 +43,14 @@
   return {vertex,indices,jpeg:raw.subarray(start+count*4)};
  }
 
-self.onmessage=async()=>{try{const mesh=await data();self.postMessage({mesh},[mesh.vertex.buffer,mesh.indices.buffer]);}catch(e){self.postMessage({error:String(e?.message||e)})}};
+async function weights(){
+ const response=await fetch('poids.js?v=20261225-original');if(!response.ok)throw Error('poids indisponibles');
+ const text=await response.text();
+ const match=/^window\.poidsMarc="([A-Za-z0-9+/=]+)";\s*$/.exec(text);
+ if(!match)throw Error('poids invalides');
+ const b64=match[1],raw=atob(b64),bytes=new Uint8Array(raw.length);
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+ if(!bytes.length||bytes.length%32)throw Error('poids incomplets');
+ return new Float32Array(bytes.buffer);
+}
+self.onmessage=async()=>{try{const [mesh,ctrl]=await Promise.all([data(),weights()]);mesh.ctrl=ctrl;self.postMessage({mesh},[mesh.vertex.buffer,mesh.indices.buffer,ctrl.buffer]);}catch(e){self.postMessage({error:String(e?.message||e)})}};
