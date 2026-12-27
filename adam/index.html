@@ -307,7 +307,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 </style><script src="audio-gate.js?v=20261227-adaptive-v4"></script><script>
 (()=>{
  const selection=new URLSearchParams(location.search).getAll('lecteur');
- if(selection.length!==1||selection[0]!=='essai')return;
+ if(selection.length>1||(selection.length===1&&selection[0]!=='essai'))return;
  const base=window.createAdamAudioGate;
  const mark=value=>{document.documentElement.dataset.adamReader=value;};
  mark('chargement');
