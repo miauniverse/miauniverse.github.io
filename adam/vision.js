@@ -3,12 +3,24 @@
  const el=id=>document.getElementById(id);
  const c=el('gl'),info=el('info3d'),slider=el('yaw');
  function fallback(){
-  c.hidden=true;el('still').hidden=false;el('rotate').hidden=true;
+  c.hidden=true;el('avatarLoading').hidden=true;el('still').hidden=false;el('rotate').hidden=true;
   el('load3d').hidden=true;
   info.textContent='Vue 3D indisponible sur cet appareil. Rendu Blender affiché. Recharger la page pour réessayer.';
  }
  c.addEventListener('webglcontextlost',fallback);
- async function data(){
+ function data(){
+  return new Promise((resolve,reject)=>{
+   if(typeof Worker!=='function'){dataLocal().then(resolve,reject);return;}
+   let worker;try{worker=new Worker('./mesh-worker.js?v=20261227-visual-v1');}catch(e){reject(e);return}
+   let done=false;const finish=(error,mesh)=>{if(done)return;done=true;clearTimeout(timer);worker.terminate();error?reject(error):resolve(mesh)};
+   const timer=setTimeout(()=>finish(Error('Chargement du buste trop long')),120000);
+   worker.onmessage=({data})=>{if(data?.error)finish(Error(data.error));else if(data?.mesh)finish(null,data.mesh);else finish(Error('Buste illisible'))};
+   worker.onerror=()=>finish(Error('Chargement du buste interrompu'));
+   worker.onmessageerror=()=>finish(Error('Buste illisible'));
+   worker.postMessage({type:'load'});
+  });
+ }
+ async function dataLocal(){
   const parts=[];
   for(const name of ['buste-01.txt','buste-02.txt','buste-03.txt','buste-04.txt']){
    const response=await fetch(name);if(!response.ok)throw Error('buste indisponible');
@@ -198,7 +210,7 @@
   el('ouvrirBouche').onclick=()=>{el('repos').onclick();ouvertureGPU(1)};
   for(const name of ['jouer','moteurAudio']){const fn=el(name).onclick;el(name).onclick=()=>{el('repos').onclick();return fn()}}
   draw();if(gl.getError()!==gl.NO_ERROR){fallback();return}
-  el('still').hidden=true;c.hidden=false;el('load3d').hidden=true;el('rotate').hidden=false;
+  el('still').hidden=true;el('avatarLoading').hidden=true;c.hidden=false;el('load3d').hidden=true;el('rotate').hidden=false;
   info.textContent='Buste original · éclairage WebGL simplifié. Vue et essai de tête à la demande.';
  }
  el('load3d').onclick=async()=>{
