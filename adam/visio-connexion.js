@@ -23,7 +23,7 @@
  function labels(){title.textContent=english()?'Call connecting…':'Appel en cours…';track.setAttribute('aria-label',english()?'Video call connecting':'Connexion visio');cancel.textContent=english()?'Cancel':'Annuler';visualError.textContent=english()?'Image unavailable. Conversation remains available.':'Image indisponible. La conversation reste accessible.';}
  labels();window.addEventListener('adam-language-changed',labels);
  let connecting=false,cueTimer=null,ctx=null,osc=null,generation=0,silent=false,hasSent=false;
- const isReady=()=>!canvas.hidden||(!still.hidden&&still.complete&&still.naturalWidth>0);
+ const isReady=()=>((document.documentElement.dataset.adamAvatar!=='3d')&&!!by('adamOrb'))||!canvas.hidden||(!still.hidden&&still.complete&&still.naturalWidth>0);
  const imageFailed=()=>!still.hidden&&!!still.getAttribute('src')&&still.complete&&still.naturalWidth===0;
  function stopTone(){generation++;clearTimeout(cueTimer);cueTimer=null;const active=osc;osc=null;if(active){try{active.stop()}catch{}try{active.disconnect()}catch{}}const old=ctx;ctx=null;if(old)try{old.close()?.catch?.(()=>{})}catch{}}
  function canTone(){return connecting&&dialog.open&&!document.hidden&&!silent&&mic.getAttribute('aria-pressed')==='false'&&sound.getAttribute('aria-pressed')==='false';}
