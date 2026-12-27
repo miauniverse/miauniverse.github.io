@@ -209,7 +209,8 @@ self.onmessage=async ({data})=>{
      try { item = JSON.parse(data); } catch { return; }
      if (item.error) throw Error(String(item.error));
      if(audioNegotiated && typeof item.audio==="string" && item.audio.length<=5500){markDiag('first_pcm');notify("mls-frame",{audio:item.audio,model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});}
-     if(audioNegotiated && item.audio_error===true)notify("mls-failed",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
+     if(audioNegotiated && item.audio_error===true){markDiag('audio_error');notify("mls-failed",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});}
+     if(audioNegotiated && item.audio_truncated===true){markDiag('audio_cap');notify("mls-truncated",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});}
      const part=textAnswer(item.response);
      if (part) {
        markDiag('first_text');answer += part;
@@ -228,7 +229,7 @@ self.onmessage=async ({data})=>{
        reader.read(),
        new Promise((_, reject) => {
          idleTimer = setTimeout(() => {
-           void reader.cancel().catch(() => {});
+           markDiag('network_timeout');void reader.cancel().catch(() => {});
            reject(Error("Le flux de Marc est resté sans réponse trop longtemps. Réessaie sans actualiser la page."));
          }, 75000);
        })
