@@ -23,12 +23,12 @@ function creerDialogue({fetcher=globalThis.fetch,loc=globalThis.location}={}){
 }
 function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.location,timeout=120000}={}){
  let pending=null;
- return {send(question,{spoken=false,language='fr',onOffer=null,onFrame=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
+ return {send(question,{spoken=false,language='fr',onOffer=null,onFrame=null,onTextComplete=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
   if(!loc||!ADAM_ORIGINS.has(loc.origin))return Promise.reject(Error('Conversation disponible sur le site Interstelliarc.'));
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>600)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
-   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261226-pocket-livefix',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261227-adaptive-v4',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
    let timer,finished=false,audioFailed=false,bytes=0;const frames=[];
    function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;error?reject(error):resolve(result);}
    pending={stop:()=>finish(Error('Conversation interrompue.'))};
@@ -36,13 +36,15 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
    worker.onerror=()=>finish(Error('Le moteur de dialogue ne répond pas.'));
    worker.onmessageerror=()=>finish(Error('Réponse illisible.'));
    worker.onmessage=({data:d})=>{
+    if(finished)return;
     if(d.type==='mls-offer'&&d.model==='pocket-bilingual-v1'&&d.language===language)onOffer?.();
+    if(d.type==='mls-text-complete'&&typeof d.text==='string')onTextComplete?.(d.text.slice(0,4000));
     if(d.type==='mls-failed'){audioFailed=true;onAudioError?.();}
     if(d.type==='mls-frame'&&d.model==='pocket-bilingual-v1'&&d.language===language&&typeof d.audio==='string'&&d.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(d.audio)){bytes+=d.audio.length;if(bytes>6000000){finish(Error('Réponse trop volumineuse.'));return;}frames.push(d.audio);onFrame?.(d.audio);}
     if(d.type==='error')finish(Error(String(d.error||'Connexion impossible.')));
     if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim().slice(0,4000):'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:audioFailed?[]:frames});}
    };
-   worker.postMessage({type:'question',mode:'chat',spoken:spoken===true,language,serverTom:true,messages:[{role:'user',content:question.trim()}]});
+   worker.postMessage({type:'question',mode:'chat',spoken:spoken===true,language,serverTom:true,adamVoiceGate:true,messages:[{role:'user',content:question.trim()}]});
   });
  },stop(){pending?.stop();}};
 }

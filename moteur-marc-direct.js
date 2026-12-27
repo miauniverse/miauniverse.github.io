@@ -186,6 +186,7 @@ self.onmessage=async ({data})=>{
    body: JSON.stringify({messages:turns, style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {}), ...(wantsMls ? {voice:"pocket-bilingual-v1",language:responseLanguage} : {})}),
    signal: AbortSignal.timeout(230000)
  });
+ const adamVoiceGate = data.adamVoiceGate===true;
  let audioOffered = false;
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {
    if (!response.body) throw Error("Flux de réponse indisponible.");
@@ -212,6 +213,12 @@ self.onmessage=async ({data})=>{
      if (part) {
        answer += part;
        notify("partial", {text:answer});
+     }
+     // The upstream model publishes a finish_reason before PCM in observed SSE.
+     // Only give the reader a length estimate when a complete text is signalled.
+     if(adamVoiceGate && audioNegotiated && Array.isArray(item.choices) && item.choices.some(c=>c?.finish_reason==="stop")){
+       const spokenText=answer.split(/\n(?:\*\*)?Sources?\s*:/i)[0].trim();
+       if(/[.!?…]["”»')\]]*$/u.test(spokenText))notify("mls-text-complete",{text:spokenText});
      }
    };
    while (true) {
