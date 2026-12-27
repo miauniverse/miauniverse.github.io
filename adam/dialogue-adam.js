@@ -28,15 +28,16 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>600)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
-   let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261227-adaptive-v4',loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   const diagnostic=globalThis.adamDiagnostic;let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-direct.js?v=20261227-adaptive-v4'+(diagnostic?'-diag-v1':''),loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
    let timer,finished=false,audioFailed=false,bytes=0;const frames=[];
-   function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;error?reject(error):resolve(result);}
+   function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;if(diagnostic)diagnostic.mark(error?'request_error':'response_end');error?reject(error):resolve(result);}
    pending={stop:()=>finish(Error('Conversation interrompue.'))};
    timer=setTimeout(()=>finish(Error('Délai dépassé. Réessaie.')),timeout);
    worker.onerror=()=>finish(Error('Le moteur de dialogue ne répond pas.'));
    worker.onmessageerror=()=>finish(Error('Réponse illisible.'));
    worker.onmessage=({data:d})=>{
     if(finished)return;
+    if(d.type==='adam-diagnostic'){if(diagnostic)diagnostic.mark(d.name,d.at);return;}
     if(d.type==='mls-offer'&&d.model==='pocket-bilingual-v1'&&d.language===language)onOffer?.();
     if(d.type==='mls-text-complete'&&typeof d.text==='string')onTextComplete?.(d.text.slice(0,4000));
     if(d.type==='mls-failed'){audioFailed=true;onAudioError?.();}
@@ -44,7 +45,7 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
     if(d.type==='error')finish(Error(String(d.error||'Connexion impossible.')));
     if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim().slice(0,4000):'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:audioFailed?[]:frames});}
    };
-   worker.postMessage({type:'question',mode:'chat',spoken:spoken===true,language,serverTom:true,adamVoiceGate:true,messages:[{role:'user',content:question.trim()}]});
+   diagnostic?.mark('worker_start');worker.postMessage({type:'question',mode:'chat',spoken:spoken===true,language,serverTom:true,adamVoiceGate:true,...(diagnostic?{diagnostic:true}:{}),messages:[{role:'user',content:question.trim()}]});
   });
  },stop(){pending?.stop();}};
 }

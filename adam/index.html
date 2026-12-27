@@ -2,6 +2,45 @@
 <html lang="fr">
 <head>
 <script>
+(()=>{
+ if(new URLSearchParams(location.search).get('diagnostic')!=='1')return;
+ const labels={visio_open:'Ouverture de la visio',avatar_visible:'Avatar 3D visible (DOM)',avatar_static:'Portrait de secours visible (DOM)',asr_listen:'Reconnaissance ouverte',speech_start:'Début de parole détecté',speech_end:'Fin de parole détectée',asr_final:'Dernier segment ASR final',asr_end:'Reconnaissance terminée',submit:'Question soumise au site',worker_start:'Envoi au Worker',fetch_start:'Début de la requête',headers:'En-têtes HTTP reçus',first_text:'Premier texte reçu',first_pcm:'Premier son PCM reçu',response_end:'Fin de la réponse reçue',audio_start:'Début de lecture logiciel',audio_end:'Fin de lecture logiciel',request_error:'Erreur du dialogue',cancel:'Tour interrompu',turn_end:'Fin du tour'};
+ const before=new Set(['visio_open','avatar_visible','avatar_static','asr_listen','speech_start','speech_end','asr_final','asr_end']);
+ const latest=new Set(['speech_start','speech_end','asr_final','asr_end']);
+ const records=new Map(),zero=performance.timeOrigin+performance.now();let phase='waiting',details=null,output=null,summary=null,observer=null,paintPending=false;
+ const now=()=>performance.timeOrigin+performance.now();
+ function report(){return ['Diagnostic local • un seul tour','Horaires relatifs à cette page (secondes).','État : '+({waiting:'en attente',running:'mesure en cours',done:'terminé',cancelled:'interrompu'}[phase]),...Object.keys(labels).filter(n=>records.has(n)).sort((a,b)=>records.get(a)-records.get(b)).map(n=>((records.get(n)-zero)/1000).toFixed(3)+' s  '+labels[n]),'La fin de parole est signalée par le navigateur ; la lecture est mesurée par le logiciel, pas par le haut-parleur.'].join('\n')}
+ function render(){if(output)output.textContent=report();if(summary)summary.textContent='Diagnostic local · '+({waiting:'en attente',running:'en cours',done:'terminé',cancelled:'interrompu'}[phase]);}
+ function mark(name,at=now()){
+  if(!Object.prototype.hasOwnProperty.call(labels,name)||!Number.isFinite(at)||at<zero-100||at>now()+1000||phase==='done'||phase==='cancelled')return;
+  if(name==='cancel'){if(phase!=='running')return;records.set(name,at);phase='cancelled';}
+  else if(name==='submit'){if(phase!=='waiting')return;records.set(name,at);phase='running';}
+  else if(before.has(name)){if(phase!=='waiting'&&name!=='avatar_visible'&&name!=='avatar_static')return;if(!records.has(name)||latest.has(name))records.set(name,at);}
+  else{if(phase!=='running'||records.has(name))return;records.set(name,at);if(name==='turn_end')phase='done';}
+  render();
+  if(phase==='done'||phase==='cancelled'){observer?.disconnect();if(details)details.open=true;}
+ }
+ window.adamDiagnostic={mark};
+ function inspectAvatar(){
+  if(paintPending||phase==='done'||phase==='cancelled'||records.has('avatar_visible')||records.has('avatar_static'))return;
+  paintPending=true;requestAnimationFrame(()=>{paintPending=false;const dialog=document.getElementById('portrait'),canvas=document.getElementById('gl'),still=document.getElementById('still');
+   if(!dialog?.open||!records.has('visio_open'))return;
+   const visible=e=>e&&!e.hidden&&e.getClientRects().length>0;
+   if(visible(canvas))mark('avatar_visible');else if(visible(still)&&still.complete&&still.naturalWidth>0)mark('avatar_static');
+  });
+ }
+ function setup(){
+  details=document.createElement('details');details.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:min(94vw,440px);max-height:48vh;overflow:auto;background:#172333;color:#fff;border:1px solid #aac2d8;border-radius:9px;padding:8px;font:13px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0008;';
+  summary=document.createElement('summary');summary.style.cursor='pointer';output=document.createElement('pre');output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:inherit;';
+  const copy=document.createElement('button');copy.type='button';copy.textContent='Copier les mesures';copy.onclick=async()=>{try{await navigator.clipboard.writeText(report());copy.textContent='Mesures copiées'}catch{const selection=getSelection(),range=document.createRange();range.selectNodeContents(output);selection.removeAllRanges();selection.addRange(range);copy.textContent='Sélectionné : copie ou photo'}};
+  details.append(summary,output,copy);document.body.append(details);render();if(phase==='done'||phase==='cancelled')details.open=true;
+  const dialog=document.getElementById('portrait');if(dialog){observer=new MutationObserver(inspectAvatar);observer.observe(dialog,{subtree:true,attributes:true,attributeFilter:['hidden','open','class','style']});const still=document.getElementById('still');still?.addEventListener('load',inspectAvatar);inspectAvatar();}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
+</script>
+
+<script>
 (()=> {
  const relay='https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev';
  const targets='#draft,#visioDraft,#openCamera,#dictate,#send,#visioSend,#visioMic';
@@ -418,11 +457,11 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  }
  function bottom(){$('log').scrollTop=$('log').scrollHeight}
  let turn=0,activeStream=null;
- function cancelTour(){turn++;activeStream?.cancel();activeStream=null;window.adamDialogue?.stop();window.adamPCM?.stop();}
+ function cancelTour(){window.adamDiagnostic?.mark('cancel');turn++;activeStream?.cancel();activeStream=null;window.adamDialogue?.stop();window.adamPCM?.stop();}
  async function add(){
   const value=draft.value.trim(),enUI=window.adamLang?.()==='en';if(!value){notice(enUI?'Write a message first.':'Écris un message avant de l’envoyer.');return;}if(total>=60){notice(enUI?'Session limit reached. Reload this page.':'Limite de la session atteinte. Recharge cette page.');return;}if(value.length>600){notice(enUI?'Message too long.':'Message trop long.');return;}
   // New send supersedes earlier generation AND playback, instead of silently ignoring the message.
-  cancelTour();const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'fr',en=language==='en';
+  cancelTour();window.adamDiagnostic?.mark('submit');const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'fr',en=language==='en';
   const stillCurrent=()=>id===turn&&language===(window.adamLang?.()||'fr')&&(!callTicket?.active||window.adamCall?.current(callTicket));
   let stream=null,gate=null;
   window.adamCall?.beforeSend();
@@ -443,7 +482,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
     else{ $('replayAccueil').dataset.needed='true';notice(en?'Reply received. Audio available.':'Réponse reçue. Audio disponible.'); }
    }else{gate?.cancel();stream?.cancel();notice(en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
   }catch(e){gate?.cancel();stream?.cancel();if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
-  finally{if(id===turn){activeStream=null;size();window.adamCall?.afterSend(callTicket);}}
+  finally{if(id===turn){activeStream=null;size();window.adamCall?.afterSend(callTicket);window.adamDiagnostic?.mark('turn_end');}}
  }
  window.addEventListener('adam-language-changed',()=>{cancelTour();$('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);notice('');});
  draft.oninput=size;
@@ -491,7 +530,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  narrow.addEventListener('change',()=>{if(screen==='panel')view('panel')});
  draft.value='';size();
 })();
-</script><script src="levres.js"></script><script src="pcm.js?v=20261227-streaming-v3"></script><script src="vision.js?v=20261227-lazy-v2"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
+</script><script src="levres.js"></script><script src="pcm.js?v=20261227-streaming-v3-diag-v1"></script><script src="vision.js?v=20261227-lazy-v2"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
 <label>Une phrase <input id="question" maxlength="200" placeholder="Bonjour Marc"></label>
 <button id="tester" class="primary">Répondre</button>
 <p><label><input id="lecture" type="checkbox"> Lire avec une voix locale compatible</label></p>
@@ -500,7 +539,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="accueil-avatar.js?v=appel-integre-prive-3"></script><script src="dialogue-adam.js?v=20261227-adaptive-v4"></script><script src="public-visio.js?v=20261226-dictee"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="accueil-avatar.js?v=appel-integre-prive-3"></script><script src="dialogue-adam.js?v=20261227-adaptive-v4-diag-v1"></script><script src="public-visio.js?v=20261226-dictee-diag-v1"></script><script type="module" src="public-compte.js?v=adam-auth-2"></script>
 <script>
 (()=>{const MAP={"Accueil":"Home","Laboratoire":"Lab","Voir en 3D":"View in 3D","Afficher Adam":"Show Adam","Visio":"Video call","Appel":"Call","Connexion / inscription":"Log in / sign up","Bonjour, je suis":"Hello, I am","Que souhaitez-vous faire aujourd’hui ?":"What would you like to do today?","Rédiger un message":"Write a message","Organiser mes idées":"Organize my ideas","Préparer un appel":"Prepare a call","Envoyer un message":"Send a message","Entrée pour envoyer · Maj + Entrée pour une ligne":"Enter to send · Shift + Enter for a new line","Envoyer":"Send","Écouter la réponse d’Adam":"Listen to Adam’s reply","Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.":"Conversation with an AI. Messages are sent to produce a reply. Avoid sensitive data. Please check sources, as an AI can make mistakes.","Mentions légales":"Legal notice","Conditions générales":"Terms","Politique de confidentialité":"Privacy policy","Contact et signalements":"Contact and reports","Messages":"Messages","Retour au texte":"Back to text","Appel visio":"Video call","Charger la vue 3D":"Load the 3D view","Utilise le micro ou envoie un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.":"Use the microphone or send a message. Speech recognition may be processed by your browser. Camera off.","Micro":"Microphone","Votre fil est vide. Écrivez un premier message ci-dessous.":"Your thread is empty. Write a first message below.","Mon compte / connexion":"My account / log in","Soutenir Adam · faire un don":"Support Adam · donate","Signaler un problème":"Report a problem","Confidentialité":"Privacy","Ouvrir le menu":"Open menu","Menu public":"Public menu","Ouvrir Adam en 3D":"Open Adam in 3D","Voir le buste en 3D":"View the bust in 3D","Réduire la vignette d’Adam":"Shrink Adam’s thumbnail","Masquer la vignette d’Adam":"Hide Adam’s thumbnail","Appel visio avec microphone et son":"Video call with microphone and sound","Ouvrir la visio avec microphone et son":"Open video call with microphone and sound","Conversation écrite avec Adam":"Written conversation with Adam","Fil de discussion":"Discussion thread","Messages de cette page":"Messages on this page","Activer le micro":"Turn on microphone","Couper le son":"Mute sound","Raccrocher":"Hang up","Fermer le menu":"Close menu","Navigation du site":"Site navigation"};
 const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;

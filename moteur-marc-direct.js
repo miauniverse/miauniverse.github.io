@@ -35,6 +35,7 @@ self.onmessage=async ({data})=>{
  if(data.type==="init"){notify("ready",{device:"cloud"});void detectLocale();return;}
  if(data.type!=="question"||processing)return;
  processing=true;
+ const diagnostic=data.diagnostic===true,diagSeen=diagnostic?new Set():null;const markDiag=name=>{if(diagSeen&&!diagSeen.has(name)){diagSeen.add(name);notify('adam-diagnostic',{name,at:performance.timeOrigin+performance.now()});}};
  try{
  notify("thinking");
  const sourceMessages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-6);
@@ -207,11 +208,11 @@ self.onmessage=async ({data})=>{
      let item;
      try { item = JSON.parse(data); } catch { return; }
      if (item.error) throw Error(String(item.error));
-     if(audioNegotiated && typeof item.audio==="string" && item.audio.length<=5500)notify("mls-frame",{audio:item.audio,model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
+     if(audioNegotiated && typeof item.audio==="string" && item.audio.length<=5500){markDiag('first_pcm');notify("mls-frame",{audio:item.audio,model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});}
      if(audioNegotiated && item.audio_error===true)notify("mls-failed",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
      const part=textAnswer(item.response);
      if (part) {
-       answer += part;
+       markDiag('first_text');answer += part;
        notify("partial", {text:answer});
      }
      // The upstream model publishes a finish_reason before PCM in observed SSE.
@@ -262,7 +263,7 @@ self.onmessage=async ({data})=>{
    if (depth >= 2 && needsContinuation) throw Error("La réponse reste incomplète après plusieurs tentatives. Réessaie dans un instant.");
    return answer;
  };
- const response = await send(messages);
+ markDiag('fetch_start');const response = await send(messages);markDiag('headers');
  if(!response.ok)throw Error("Service Cloudflare indisponible (HTTP "+response.status+").");
  const responseLanguageHeader=response.headers.get("X-Marc-Language");
  if(!chosenLanguage&&(responseLanguageHeader==="fr"||responseLanguageHeader==="en")) { responseLanguage=responseLanguageHeader; notify("locale",{language:responseLanguage}); }
@@ -273,7 +274,7 @@ self.onmessage=async ({data})=>{
  if(audioOffered)notify("mls-end",{model:"pocket-bilingual-v1",sampleRate:24000,language:responseLanguage});
  const finalReply=textAnswer(result.reply).trim();
  if(!finalReply)throw Error("Réponse vide.");
- notify("answer",{answer:finalReply, ...(asksWeb ? {sourceState,sources:sources.map(({title,url})=>({title,url}))} : {})});
+ markDiag('first_text');markDiag('response_end');notify("answer",{answer:finalReply, ...(asksWeb ? {sourceState,sources:sources.map(({title,url})=>({title,url}))} : {})});
  }catch(e){notify("error",{error:e.message||"Connexion impossible."});}
  finally{processing=false;lastTransport=Date.now();}
 };
