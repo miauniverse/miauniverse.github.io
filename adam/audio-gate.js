@@ -1,15 +1,13 @@
 'use strict';
-// Streaming démarrage quasi immédiat (essai 2026-12-27, copie seulement).
-// Réserve minimale = 0,15 s d'audio reçu (environ 2 trames Pocket) : la lecture
-// démarre dès les premières trames, sans attendre une phrase ni la réponse
-// entière, et les trames suivantes sont enchaînées au fil de l'eau.
-// Risque assumé : si le serveur fournit durablement plus lentement que le
-// temps réel, cette petite réserve se vide et la voix peut hacher ; le lecteur
-// augmente alors sa réserve pour la réponse suivante (voir pcm.js).
+// Streaming démarrage rapide (essai 2026-12-27, branche essai-reserve-300ms).
+// Réserve minimale = 0,30 s d'audio reçu : compromis entre le départ quasi
+// immédiat (150 ms, qui hachait) et l'attente trop longue (450 ms).
+// Si la voix hache malgré tout, le lecteur relève sa réserve à 0,60 s pour
+// la réponse suivante (voir pcm.js).
 // Si la réponse est courte (réserve jamais atteinte), finish() lance la lecture
 // du son complet déjà reçu. Si le démarrage du flux échoue, mode 'buffer' :
 // l'appelant joue le son complet (repli), jamais de silence sans recours.
-const ADAM_RESERVE_SECONDS=0.15;
+const ADAM_RESERVE_SECONDS=0.30;
 function createAdamAudioGate({start,reserveSeconds=ADAM_RESERVE_SECONDS}={}){
  let state='reserve',seconds=0,queued=[],stream=null;
  function launch(){
