@@ -950,8 +950,13 @@ window.miaAndroidEvent = (kind, value) => {
     if (kind === "live-question" || kind === "partial-question") {
         handleLiveSpeech(kind, value);
     } else if (kind === "boundary" && currentUtterance) {
-        const match = String(value).match(/^\\d+:(\\d+)$/);
-        if (match) currentUtterance.miaIndex = Number(match[1]);
+        const match = String(value).match(/^(\d+):(\d+)$/);
+        if (match && match[1] === String(activeLine)) {
+            const offset = Number(match[2]);
+            if (Number.isSafeInteger(offset) && offset <= currentUtterance.text.length) {
+                currentUtterance.miaIndex = Math.max(currentUtterance.miaIndex || 0, offset);
+            }
+        }
     } else if (kind === "mic-ready" || kind === "mic-paused") {
         liveMicReady = kind === "mic-ready";
         if (value) status(value);
@@ -1705,7 +1710,11 @@ function playMiaBuffer(utterance, buffer, offset = 0) {
     source.connect(voiceMeter);
     voiceMeter.connect(voiceContext.destination);
     localVoiceSource = source;
-    source.onended = () => { stopLocalMiaVoice(); utterance.onend(); };
+    source.onended = () => {
+        if (currentUtterance !== utterance || localVoiceSource !== source) return;
+        stopLocalMiaVoice();
+        utterance.onend();
+    };
     utterance.miaAudioStarted = voiceContext.currentTime - offset;
     source.start(0, offset);
     if (utterance.miaReply) utterance.miaReply.voiceEngine = "piper";
@@ -2289,7 +2298,7 @@ function speak(content) {
         lastSpokenAt = performance.now();
         const id = String(++activeLine);
         const error = deviceCommand("say", JSON.stringify({id, text:cleanText}));
-        if (error) { streamQueue = []; currentUtterance = null; status(error); }
+        if (error) recover(String(error));
         return;
     }
     const playBrowserFrench = () => {
