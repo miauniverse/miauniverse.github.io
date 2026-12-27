@@ -1,6 +1,25 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<script>
+(()=> {
+ const relay='https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev';
+ const targets='#draft,#visioDraft,#openCamera,#dictate,#send,#visioSend,#visioMic';
+ const events=['focusin','pointerdown','click'];
+ let warmed=false;
+ function warm(event){
+  if(warmed||!event.isTrusted||!event.target?.closest?.(targets))return;
+  warmed=true;
+  for(const name of events)document.removeEventListener(name,warm,true);
+  if([...document.head.querySelectorAll('link[rel="preconnect"]')].some(link=>{try{return new URL(link.href).origin===relay}catch{return false}}))return;
+  const link=document.createElement('link');
+  link.rel='preconnect';link.crossOrigin='anonymous';link.href=relay;
+  document.head.append(link);
+ }
+ for(const name of events)document.addEventListener(name,warm,true);
+})();
+</script>
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
