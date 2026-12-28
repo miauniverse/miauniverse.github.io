@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="fr">
+<head><meta name="robots" content="noindex,nofollow">
+<script>
+(()=>{
+ if(new URLSearchParams(location.search).get('diagnostic')!=='1')return;
+ const labels={visio_open:'Ouverture de la visio',avatar_visible:'Avatar ou orbe visible (DOM)',avatar_static:'Portrait de secours visible (DOM)',asr_listen:'Reconnaissance ouverte',speech_start:'Début de parole détecté',speech_end:'Fin de parole détectée',asr_final:'Dernier segment ASR final',asr_end:'Reconnaissance terminée',submit:'Question soumise au site',worker_start:'Envoi au Worker',fetch_start:'Début de la requête',headers:'En-têtes HTTP reçus',first_text:'Premier texte reçu',first_pcm:'Premier son PCM reçu',response_end:'Fin de la réponse reçue',audio_start:'Début de lecture logiciel',audio_end:'Fin de lecture logiciel',request_error:'Erreur du dialogue',audio_error:'Erreur du flux vocal',audio_cap:'Limite audio explicitement signalée',dialogue_timeout:'Délai maximal du dialogue dépassé',network_timeout:'Flux réseau sans réponse',page_hidden:'Page masquée ou quittée',dialogue_stop:'Arrêt demandé au dialogue',user_stop:'Interruption demandée',cancel:'Tour interrompu',turn_end:'Fin du tour'};
+ const before=new Set(['visio_open','avatar_visible','avatar_static','asr_listen','speech_start','speech_end','asr_final','asr_end']);
+ const latest=new Set(['speech_start','speech_end','asr_final','asr_end']);
+ const records=new Map(),zero=performance.timeOrigin+performance.now();let phase='waiting',details=null,output=null,summary=null,observer=null,paintPending=false;
+ const now=()=>performance.timeOrigin+performance.now();
+ function report(){return ['Diagnostic local • un seul tour','Horaires relatifs à cette page (secondes).','État : '+({waiting:'en attente',running:'mesure en cours',done:'terminé',cancelled:'interrompu'}[phase]),...Object.keys(labels).filter(n=>records.has(n)).sort((a,b)=>records.get(a)-records.get(b)).map(n=>((records.get(n)-zero)/1000).toFixed(3)+' s  '+labels[n]),'La fin de parole est signalée par le navigateur ; la lecture est mesurée par le logiciel, pas par le haut-parleur.'].join('\n')}
+ function render(){if(output)output.textContent=report();if(summary)summary.textContent='Diagnostic local · '+({waiting:'en attente',running:'en cours',done:'terminé',cancelled:'interrompu'}[phase]);}
+ function mark(name,at=now()){
+  if(!Object.prototype.hasOwnProperty.call(labels,name)||!Number.isFinite(at)||at<zero-100||at>now()+1000||phase==='done'||phase==='cancelled')return;
+  if(name==='cancel'){if(phase!=='running')return;records.set(name,at);phase='cancelled';}
+  else if(name==='submit'){if(phase!=='waiting')return;records.set(name,at);phase='running';}
+  else if(before.has(name)){if(phase!=='waiting'&&name!=='avatar_visible'&&name!=='avatar_static')return;if(!records.has(name)||latest.has(name))records.set(name,at);}
+  else{if(phase!=='running'||records.has(name))return;records.set(name,at);if(name==='turn_end')phase='done';}
+  render();
+  if(phase==='done'||phase==='cancelled'){observer?.disconnect();if(details)details.open=true;}
+ }
+ window.adamDiagnostic={mark};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)mark('page_hidden')});window.addEventListener('pagehide',()=>mark('page_hidden'));document.addEventListener('click',event=>{if(event.target?.closest?.('#callEnd,#closePortrait'))mark('user_stop')},true);
+ function inspectAvatar(){
+  if(paintPending||phase==='done'||phase==='cancelled'||records.has('avatar_visible')||records.has('avatar_static'))return;
+  paintPending=true;requestAnimationFrame(()=>{paintPending=false;const dialog=document.getElementById('portrait'),canvas=document.getElementById('gl'),still=document.getElementById('still');
+   if(!dialog?.open||!records.has('visio_open'))return;
+   const visible=e=>e&&!e.hidden&&e.getClientRects().length>0;
+   if(document.documentElement.dataset.adamAvatar!=='3d'&&visible(document.getElementById('adamOrb')))mark('avatar_visible');else if(visible(canvas))mark('avatar_visible');else if(visible(still)&&still.complete&&still.naturalWidth>0)mark('avatar_static');
+  });
+ }
+ function setup(){
+  details=document.createElement('details');details.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147483647;max-width:min(94vw,440px);max-height:48vh;overflow:auto;background:#172333;color:#fff;border:1px solid #aac2d8;border-radius:9px;padding:8px;font:13px/1.35 system-ui,sans-serif;box-shadow:0 2px 10px #0008;';
+  summary=document.createElement('summary');summary.style.cursor='pointer';output=document.createElement('pre');output.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:inherit;';
+  const copy=document.createElement('button');copy.type='button';copy.textContent='Copier les mesures';copy.onclick=async()=>{try{await navigator.clipboard.writeText(report());copy.textContent='Mesures copiées'}catch{const selection=getSelection(),range=document.createRange();range.selectNodeContents(output);selection.removeAllRanges();selection.addRange(range);copy.textContent='Sélectionné : copie ou photo'}};
+  details.append(summary,output,copy);document.body.append(details);render();if(phase==='done'||phase==='cancelled')details.open=true;
+  const dialog=document.getElementById('portrait');if(dialog){observer=new MutationObserver(inspectAvatar);observer.observe(dialog,{subtree:true,attributes:true,attributeFilter:['hidden','open','class','style']});const still=document.getElementById('still');still?.addEventListener('load',inspectAvatar);inspectAvatar();}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+})();
+</script>
+
+<script>
+(()=> {
+ const relay='https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev';
+ const targets='#draft,#visioDraft,#openCamera,#dictate,#send,#visioSend,#visioMic';
+ const events=['focusin','pointerdown','click'];
+ let warmed=false;
+ function warm(event){
+  if(warmed||!event.isTrusted||!event.target?.closest?.(targets))return;
+  warmed=true;
+  for(const name of events)document.removeEventListener(name,warm,true);
+  if([...document.head.querySelectorAll('link[rel="preconnect"]')].some(link=>{try{return new URL(link.href).origin===relay}catch{return false}}))return;
+  const link=document.createElement('link');
+  link.rel='preconnect';link.crossOrigin='anonymous';link.href=relay;
+  document.head.append(link);
+ }
+ for(const name of events)document.addEventListener(name,warm,true);
+})();
+</script>
+
+<script>(()=>{const a=new URLSearchParams(location.search).getAll('avatar');document.documentElement.dataset.adamAvatar=a.length===1&&a[0]==='3d'?'3d':'orbe';})();</script>
+<style>
+html[data-adam-avatar="3d"] #adamOrb{display:none!important}
+html:not([data-adam-avatar="3d"]) #portrait.floating-call{height:min(38dvh,310px);min-height:180px;background:radial-gradient(ellipse at 50% 40%,#203f45 0%,#15272f 52%,#121d27 100%);border-radius:0 0 24px 24px}
+html:not([data-adam-avatar="3d"]) #frame>#avatarLoading{display:none!important}
+html:not([data-adam-avatar="3d"]) #portrait.floating-call #frame>#adamOrb{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:7px;padding:8px 12px 65px;pointer-events:none;--orb-voice:0}
+#adamOrb .adam-orb-ball{position:relative;display:grid;place-items:center;width:clamp(65px,18dvh,136px);max-width:42vw;aspect-ratio:1;border-radius:50%;color:#dbfff7;background:radial-gradient(circle at 37% 30%,#bbfff2 0%,#6be8d9 16%,#239c9c 39%,#17626c 65%,#102d40 100%);border:1px solid #aff9edaa;box-shadow:0 0 30px #62e0cb68,0 0 62px #32c7c53b,inset 0 0 22px #8affeb66;transform:scale(calc(1 + .10 * var(--orb-voice)));transition:transform 90ms linear}
+#adamOrb .adam-orb-ball::before{content:'';position:absolute;inset:-9%;border:1px solid #7af3e13a;border-radius:50%;opacity:calc(.48 + .42 * var(--orb-voice));transform:scale(calc(1 + .12 * var(--orb-voice)));box-shadow:0 0 11px #74f2e033;transition:opacity 90ms linear,transform 90ms linear}
+#adamOrb svg{width:53%;height:53%;fill:none;stroke:currentColor;filter:drop-shadow(0 1px 5px #163c4a99)}
+#adamOrb .adam-orb-name{font-size:clamp(14px,2.4vw,18px);font-weight:750;color:#e8f7f5;letter-spacing:.015em;line-height:1}
+#adamOrb .adam-orb-state{min-height:14px;font-size:12px;color:#b6dfda;line-height:1.15;text-align:center}
+#adamOrb[data-state="listening"] .adam-orb-ball::before{animation:adamListeningHalo 2.8s ease-in-out infinite}
+@keyframes adamListeningHalo{0%,100%{opacity:.42;transform:scale(1)}50%{opacity:.72;transform:scale(1.05)}}
+html:not([data-adam-avatar="3d"]) #portrait.floating-call .call-controls{right:auto;left:50%;top:auto;bottom:9px;transform:translateX(-50%);flex-direction:row;justify-content:space-between;width:min(184px,80%);padding:0;gap:8px}
+html:not([data-adam-avatar="3d"]) #portrait.floating-call #visioMic{left:50%;right:auto;top:auto;bottom:9px;transform:translateX(-50%);margin:0}
+html:not([data-adam-avatar="3d"]) #portrait.floating-call #callSound{display:inline-flex!important;align-items:center;justify-content:center}
+html:not([data-adam-avatar="3d"]) #portrait.floating-call #visioStatus{left:10px;right:10px;top:auto;bottom:52px;max-width:none;text-align:center;background:none;padding:0;color:#b8d7d4;font-size:11px}
+html:not([data-adam-avatar="3d"]) #portrait[data-orb-state="listening"] #visioStatus,html:not([data-adam-avatar="3d"]) #portrait[data-orb-state="speaking"] #visioStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-height:520px){html:not([data-adam-avatar="3d"]) #portrait.floating-call{height:min(41dvh,220px);min-height:150px}#adamOrb .adam-orb-ball{width:clamp(48px,15dvh,96px)}html:not([data-adam-avatar="3d"]) #portrait.floating-call #frame>#adamOrb{gap:4px;padding-bottom:58px}}
+@media(prefers-reduced-motion:reduce){#adamOrb .adam-orb-ball,#adamOrb .adam-orb-ball::before{animation:none!important;transition:none;transform:none!important}}
+</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' https://www.gstatic.com/firebasejs/13.4.0/ https://apis.google.com; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self' https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tiktakboost-87b0a.firebaseapp.com; media-src 'self' blob:; object-src 'none'; frame-src https://tiktakboost-87b0a.firebaseapp.com; base-uri 'none'; form-action 'none'">
+<title>Interstelliarc · Adam</title>
+<style>
+:root{--bg:#14191f;--panel:#1e252e;--edge:#37414c;--soft:#b0beca;--ink:#f2f6f8;--accent:#94e7d5;--deep:#0f3232;--width:820px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+button,textarea{font:inherit;color:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;background:transparent;border:1px solid transparent;border-radius:14px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;line-height:1.35}
+button:enabled:hover{background:#ffffff10}
+button:disabled{cursor:default}
+button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid #facc8e;outline-offset:3px}
+svg{display:block;width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+svg.defs{position:absolute;width:0;height:0}
+button.primary{background:var(--accent);color:var(--deep);border-radius:24px;padding:10px 19px}
+button.primary:enabled:hover{background:#b4f5e7}
+button.primary:disabled{background:#37464e;color:#b6c4ce}
+button.danger{background:#f69495;color:#411820;border-radius:24px}
+button.danger:hover{background:#ffb1b1}
+.border{background:#1d252c;border-color:#404c58;border-radius:24px}
+#page{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+header,.brand,.cluster,.tile,.tools,.composeRow,.actions,.label,.controls{display:flex;align-items:center}
+header{padding:14px clamp(16px,3vw,54px);gap:16px;justify-content:space-between;border-bottom:1px solid #2b333d;background:#151b21}
+.brand{font-size:21px;font-weight:650;letter-spacing:-.7px;gap:10px;margin:0}
+.brand svg{height:36px;width:36px;color:var(--accent)}
+.brand span{font-size:14px;color:var(--soft);font-weight:500;letter-spacing:0;border-left:1px solid var(--edge);margin-left:4px;padding-left:13px}
+.cluster{gap:16px}
+.tile{border:1px solid var(--edge);background:#1c232b;border-radius:16px;padding:3px 4px;gap:8px}
+#modelSlot{width:44px;height:44px;border-radius:12px;background:linear-gradient(145deg,#2c414b,#202b34);display:grid;place-items:center;color:#abcbc9}
+#modelSlot svg{width:26px;height:26px}
+.tileText{font-size:14px;line-height:1.35;font-weight:600}
+.tileText small{display:block;color:var(--soft);font-size:12px;font-weight:400}
+.tools{gap:0}
+.tools button,.icon{width:44px;padding:0;color:#bdcbd5}
+.tools button svg{width:18px}
+.tile.compact #modelSlot,.tile.compact .tileText small{display:none}
+.tile.compact{padding-left:12px}
+#showMarc{color:var(--soft)}
+#bar{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 12px;flex-wrap:wrap;background:#1a3033}
+#bar span{font-size:14px;color:var(--accent)}
+main{flex:1;display:flex;min-height:0;min-width:0}
+#chat{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+#log{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#40505b transparent;display:flex;flex-direction:column;padding:22px clamp(16px,4vw,48px)}
+#log:focus-visible{outline-offset:-4px}
+#intro{max-width:var(--width);width:100%;margin:auto;text-align:center;padding:12px 0}
+.star{position:relative;display:grid;place-items:center;margin:auto;width:98px;height:98px;background:radial-gradient(circle,#30545266,transparent 71%)}
+.star svg{width:100%;height:100%;color:var(--accent);filter:drop-shadow(0 0 15px #60d9c833)}
+h2,p{margin:0}
+#intro h2{font-size:clamp(30px,4vw,48px);font-weight:550;letter-spacing:-1.6px;line-height:1.2;margin:13px 0}
+#intro h2 span{color:var(--accent)}
+#intro p{font-size:clamp(16px,1.8vw,20px);color:var(--soft)}
+.actions{justify-content:center;gap:9px;flex-wrap:wrap;margin-top:27px}
+.actions button{font-weight:500;color:#e0e9ef}
+.actions svg{color:var(--accent);width:18px}
+#messages{display:flex;flex-direction:column;gap:18px;width:100%;max-width:var(--width);margin:0 auto}
+#messages:not(:empty){padding:12px 0}
+.msg{max-width:85%;overflow-wrap:anywhere;align-self:flex-end}
+.msg .label{justify-content:flex-end;color:var(--soft);gap:8px;margin-bottom:5px;font-size:13px}
+.msg p{unicode-bidi:plaintext;white-space:pre-wrap;background:#224443;border:1px solid #345b59;color:#f0fffb;padding:12px 18px;border-radius:20px 20px 5px 20px;font-size:17px}
+.msg.welcome{align-self:flex-start}
+.welcome .label{justify-content:flex-start;color:var(--accent)}
+.welcome p{background:transparent;padding:0;border:none}
+#compose{width:min(calc(100% - 32px),var(--width));margin:0 auto;padding:10px 0 max(14px,env(safe-area-inset-bottom))}
+#box{background:#202832;border:1px solid #45535f;border-radius:25px;padding:14px 14px 11px 20px;box-shadow:0 12px 32px #0002}
+#box:focus-within{border-color:var(--accent)}
+textarea{display:block;background:transparent;border:0;width:100%;padding:4px 3px;resize:none;min-height:58px;max-height:min(22vh,180px);overflow:auto;font-size:17px;line-height:1.5}
+textarea:focus-visible{outline:0}
+textarea::placeholder{color:#acb9c5}
+.composeRow{justify-content:space-between;gap:8px;margin-top:5px}
+.composeRow span,#notice{font-size:13px;color:var(--soft)}
+#notice{text-align:center;padding-top:9px;line-height:1.45}
+#send{min-width:108px}
+#drawerTop{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;border-bottom:1px solid var(--edge)}
+#voice{flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column;padding:20px clamp(12px,4vw,60px) max(24px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 42%,#234041 0%,#19262e 34%,var(--bg) 75%)}
+.voiceTop{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.voiceCenter{text-align:center;margin:auto;padding:20px 0}
+.voiceCenter h2{font-size:clamp(34px,6vw,58px);letter-spacing:-1px;font-weight:540}
+.voiceCenter p{color:#c3d4d7;margin:5px 0 16px}
+.eyebrow{display:inline-block;color:var(--accent);background:#1d3438;border:1px solid #406460;padding:5px 13px;border-radius:20px;font-size:13px;font-weight:600}
+.wave{display:grid;place-items:center;margin:36px auto;width:clamp(104px,22vh,202px);aspect-ratio:1;border:1px solid #73c6b7aa;border-radius:50%;box-shadow:0 0 0 16px #75ebcd08,0 0 0 34px #75ebcd06,inset 0 0 45px #6dddb528;background:#243f42}
+.wave svg{width:52%;height:52%;stroke:var(--accent)}
+.controls{justify-content:center;gap:14px;flex-wrap:wrap}
+#mute{background:#2c3842;border:1px solid #52616e;border-radius:25px}
+#mute[aria-pressed=true]{color:#ffcf93}
+#micState{text-align:center;font-size:13px;color:#c3d4d7;padding:12px}
+#chat.drawer{flex:0 0 min(41%,520px);border-left:1px solid var(--edge);background:#171e25}
+.drawer #intro,.drawer #hint{display:none}
+#emptyPanel{margin:auto;color:var(--soft);text-align:center;padding:24px}
+.drawer .composeRow{justify-content:flex-end}
+.drawer #log{padding:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:850px){
+ header{padding:10px 14px;gap:8px;flex-wrap:wrap}
+ .brand{font-size:19px}.brand span{display:none}
+ .cluster{gap:8px}.tile{gap:4px}
+ .tileText small{font-size:11px}
+ #chat.drawer{position:fixed;inset:0;z-index:2;border:none}
+ .voiceTop button{font-size:13px;padding:8px 10px}
+ .actions{margin-top:18px}
+ #intro{padding:4px 0}
+ .star{width:72px;height:72px}
+ #log{padding:12px 16px}
+ #bar span{display:none}
+}
+@media(max-width:600px){
+ header{display:grid;grid-template-columns:1fr auto}
+ .cluster{display:contents}
+ .brand svg{width:30px;height:30px}
+ .tile,#showMarc{grid-column:1/-1;grid-row:2;justify-self:start}
+ #call{grid-column:2;grid-row:1;padding:8px 12px;font-size:13px}
+ #modelSlot{height:36px;width:36px}.tile{padding:0 4px 0 6px}
+ .tileText small{display:inline;margin-left:6px}
+ .tileText{font-size:13px}
+ .actions{gap:6px}.actions button{font-size:13px;padding:8px 11px}
+ .actions svg{display:none}
+ .composeRow span{font-size:12px}#compose{width:calc(100% - 22px);padding-top:6px}
+ #box{padding:9px 10px 9px 14px;border-radius:19px}
+ #notice{font-size:12px;padding:6px 4px 0}
+ textarea{min-height:42px}
+ .msg{max-width:94%}
+ #bar{gap:4px;padding:4px}#bar button{font-size:13px;padding:7px 10px}
+ .voiceTop button{gap:5px}.voiceTop svg{width:17px}
+ .controls{gap:8px}.controls button{font-size:13px;padding:9px 12px}
+}
+@media(max-width:380px){.brand{font-size:16px;gap:5px}.brand svg{width:23px}#call{padding:7px 9px}#call svg{display:none}#hint{font-size:0}.composeRow{justify-content:flex-end}.voiceTop{flex-wrap:wrap}}
+@media(max-height:560px){.star,.actions,.tile,#showMarc{display:none}#intro h2{font-size:24px}.wave{display:none}#voice{padding-block:8px}.voiceCenter{padding:8px 0}#page{min-height:310px;overflow:auto}#log{min-height:75px}}
+.identity,.line{display:flex;align-items:center;gap:12px}
+.line{justify-content:space-between}
+#modelSlot{overflow:hidden;padding:0;width:54px;height:54px;background:radial-gradient(circle at 56% 45%,#537575,#22373f)}
+#modelSlot img{width:100%;height:100%;object-fit:contain}
+#modelSlot:focus-visible{outline-offset:1px}
+.tile.compact #modelSlot{display:none}
+dialog{color:var(--ink);background:#192128;border:1px solid #45535f;border-radius:22px;width:min(94vw,480px);max-height:92dvh;overflow:auto;padding:20px;box-shadow:0 24px 90px #0007}
+dialog::backdrop{background:#070d13bd}
+dialog h2{font-size:21px}
+dialog p,dialog small{font-size:14px;color:#bdcbd5}
+dialog p{margin:12px 0}
+dialog summary{padding:10px 12px;color:var(--accent);cursor:pointer}
+dialog summary:focus-visible{outline:2px solid #facc8e}
+#navigation nav{display:grid;gap:3px;margin:12px 0}
+#navigation nav button{justify-content:flex-start;text-align:left;width:100%;font-size:15px;font-weight:500}
+#navigation details{border-block:1px solid var(--edge);margin:4px 0}
+#sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding-bottom:8px}
+#selected{background:#24373d;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+#frame{margin:14px auto;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 55% 40%,#476565,#14222c);max-width:min(100%,45vh);aspect-ratio:1}
+#frame>*{width:100%;height:100%;display:block}
+ #frame>#avatarLoading{display:grid;place-items:center;color:var(--soft);font-size:13px;text-align:center;padding:8px}
+#yaw{width:100%;accent-color:var(--accent);min-height:36px}
+#load3d{width:100%}
+@media(max-width:850px){.identity{gap:4px}.brand{gap:5px}.identity button{width:36px}.tile{gap:3px}#modelSlot{width:46px;height:46px}}
+@media(max-width:710px){header{display:grid;grid-template-columns:1fr auto}.cluster{display:contents}.tile,#showMarc{grid-column:1/-1;grid-row:2;justify-self:start}#call{grid-column:2;grid-row:1;padding:8px 10px}.tileText small{display:inline;margin-left:6px}}
+@media(max-width:410px){.brand{font-size:16px}.brand svg{width:23px}.identity{gap:2px}header{padding-inline:7px;gap:4px}#call{padding:7px 8px;font-size:12px}#call svg{display:none}}
+@media(max-height:560px){#tile,#showMarc{display:none}}
+.topNav,.foot{display:flex;align-items:center;justify-content:center;gap:4px}
+.topNav button,.foot button{color:#c5d3df;font-weight:500;padding:6px 10px}
+.topNav [aria-current]{color:var(--accent)}
+.foot{border-top:1px solid #2b333d;flex-wrap:wrap}
+.foot button{font-size:13px;min-height:38px}
+@media(min-width:1051px){#menu{display:none}}
+@media(max-width:1050px){.topNav{display:none}}
+@media(max-width:710px){.foot{display:grid;grid-template-columns:1fr 1fr;gap:0}.foot button{font-size:12px;padding:4px;min-height:35px}}
+@media(max-height:600px){#page{min-height:440px}.foot button{min-height:32px}}
+
+#modes{display:flex;justify-content:center;gap:8px;padding:5px;flex-wrap:wrap}
+#modes button{font-size:13px;padding:6px 9px}
+#portrait.large{width:min(94vw,390px);max-height:90dvh;padding:14px}
+#portrait.large #frame{width:min(140px,34vw,20dvh);max-width:100%;margin:8px auto;background:transparent;border-radius:50%;overflow:hidden;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}
+#portrait.large #frame img,#portrait.large #frame canvas{object-fit:contain}
+#camera{width:min(94vw,730px)}
+#preview{width:100%;max-height:55dvh;background:#10171d;border-radius:16px}
+#camera button{margin:5px}
+#head[hidden]+#modes,#head:has(#call[hidden])+#modes{display:none}
+.call-stack{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0}.call-stack #openCamera{white-space:nowrap}.call-stack #call{font-size:12px;padding:6px 14px;min-height:32px}.call-stack:has(#call[hidden]){display:none}@media(max-width:710px){.call-stack{grid-column:2;grid-row:1}.call-stack #openCamera{font-size:12px;padding:8px 10px}.call-stack #call{font-size:11px;padding:5px 10px}}</style><style>#intro .star,#tile,#showMarc{display:none!important}#avatarAccueil{width:min(224px,48vw);margin:2px auto 10px;display:grid;place-items:center;aspect-ratio:1}#avatarAccueil #frame{width:100%;margin:0;max-width:none;border-radius:0;background:transparent;overflow:visible;mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%);-webkit-mask-image:radial-gradient(ellipse at 50% 46%,#000 46%,rgba(0,0,0,.98) 66%,transparent 99%)}#avatarAccueil #frame img,#avatarAccueil #frame canvas{object-fit:contain;display:block}#avatarAccueil #frame [hidden]{display:none!important}@media(max-width:600px){#avatarAccueil{width:min(190px,42vw)}#intro{padding-top:2px}}</style><style>#intro{margin:0 auto;padding:0 0 4px}#intro h2{font-size:clamp(24px,3vw,38px);line-height:1.15;margin:5px 0 2px}#intro p{font-size:clamp(15px,1.7vw,18px);margin:3px 0 8px}#avatarAccueil{width:min(178px,38vw,23vh);margin:0 auto 2px;overflow:hidden}#intro .actions{margin-top:5px}#avatarAccueil #frame{overflow:hidden}</style><style>#bar,#voice,#dialogue,#video,#camera{display:none!important} #portrait #rotate{display:none!important} #visioConversation{max-width:38rem;margin:12px auto;color:inherit} #visioConversation textarea{width:100%;padding:10px;color:inherit;background:#101b2a;border:1px solid #53667c;border-radius:12px} #visioReply,#visioStatus{overflow-wrap:anywhere} #visioConversation p{font-size:.92em}</style>
+<style id="visio-flottante-privee">
+#head{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto;gap:6px;align-items:center;padding:8px clamp(8px,2vw,24px)}
+#menu{display:inline-flex!important}.topNav,#tile,#showMarc,#avatarAccueil,#modes{display:none!important}.identity{min-width:0}.identity .brand{font-size:clamp(0px,2vw,18px);overflow:hidden}.identity .brand span{display:none}
+.compact-identity{display:grid;justify-items:center;gap:2px;color:var(--ink);font-size:12px;font-weight:650;line-height:1}.compact-identity img{width:54px;height:54px;border:1px solid #6baca4;border-radius:50%;object-fit:cover;background:#243638}
+.cluster{display:flex;justify-content:flex-end;min-width:0;gap:0}.call-stack{display:flex;flex-direction:row;align-items:center;gap:5px}
+.call-stack #openCamera,.call-stack #call{min-width:42px;width:auto;min-height:44px;padding:8px 11px;font-size:12px;line-height:1}.call-stack #openCamera svg,.call-stack #call svg{display:block;width:19px;height:19px}
+#navigation a{display:flex;align-items:center;color:var(--ink);min-height:44px;padding:9px 14px;text-decoration:none;border-radius:12px}#navigation a:hover{background:#ffffff10}
+#intro{margin:auto;padding:12px 0}.actions{display:none!important}#intro h2{font-size:clamp(20px,4vw,36px)}#intro p{font-size:15px}
+#log{padding:10px 14px;scroll-padding-bottom:200px}#messages .msg.welcome p{background:#202b34;border:1px solid #394957;padding:10px 13px;border-radius:16px 16px 16px 4px}#messages .msg{max-width:min(90%,650px)}
+#compose{position:relative;padding:6px 0 5px}#box{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px;padding:7px 10px;border-radius:21px}#draft{min-width:0;min-height:34px;max-height:88px;resize:none;padding:6px 0;align-self:center}#hint{display:none}#box .composeRow{display:flex;padding:0;margin:0;min-height:36px;align-items:center}#send{margin:0;min-width:44px;min-height:36px;padding:6px 9px}#send svg{width:17px;height:17px}#replayAccueil{font-size:11px;min-height:30px;padding:4px 10px}#replayAccueil:disabled{display:none}#notice{font-size:11px;line-height:1.2;padding:3px 0}#notice:empty{display:none} @media(max-width:600px){#send{font-size:12px;width:auto;min-width:78px}#send svg{width:18px;height:18px}}
+#foot{padding:2px;gap:0}#foot button{font-size:11px;min-height:26px;padding:3px 7px}
+#portrait.floating-call{position:fixed;inset:auto 12px var(--call-bottom,128px) auto;margin:0;width:min(224px,53vw);max-height:min(350px,52dvh);padding:10px;overflow:auto;z-index:10;border-radius:24px;box-shadow:0 12px 40px #0008;background:#1d252e;border:1px solid #52616e}
+#portrait.floating-call::backdrop{background:transparent}#portrait.floating-call>.line{justify-content:center}#portrait.floating-call #portraitTitle{font-size:13px;font-weight:650}#portrait.floating-call #closePortrait{display:none}
+#portrait.floating-call #frame{width:100%;max-width:none;aspect-ratio:4/5;margin:6px 0 3px;border-radius:18px;background:radial-gradient(ellipse,#344c50,#18212b);mask-image:none;-webkit-mask-image:none}#portrait.floating-call #frame>*{object-fit:contain;display:block}#portrait.floating-call #frame [hidden]{display:none!important}
+#portrait.floating-call #info3d,#portrait.floating-call #load3d,#portrait.floating-call #visioNotice,#portrait.floating-call #visioConversation>p:first-child,#portrait.floating-call #visioDraft,#portrait.floating-call #visioSend,#portrait.floating-call #visioReply,#portrait.floating-call #replayPiper{display:none!important}
+#portrait.floating-call #visioConversation{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0}#portrait.floating-call #visioConversation>.line{display:contents}#portrait.floating-call #visioMic{grid-column:1;grid-row:1;justify-self:center;z-index:1}
+#portrait.floating-call .call-controls{display:flex;grid-column:1/-1;grid-row:1;justify-content:space-between;align-items:center;padding-left:4px;padding-right:4px;margin-top:0;gap:4px}#portrait.floating-call #visioMic{grid-column:1/-1}#portrait.floating-call #visioMic,#portrait.floating-call #callSound,#portrait.floating-call #callEnd{width:40px;height:40px;min-height:40px;border-radius:50%;padding:0}#portrait.floating-call #visioMic span{display:none}#portrait.floating-call #visioMic[aria-pressed=true]{background:#94e7d5;color:#0f3232}#portrait.floating-call #callSound[aria-pressed=true]{color:#ffcf93}#portrait.floating-call #visioStatus{grid-column:1/-1;font-size:11px;text-align:center;margin:3px 0;min-height:14px}
+@media(max-width:600px){#head{grid-template-columns:1fr auto 1fr;padding:6px 9px}.identity .brand{display:none}.identity button{width:44px}.compact-identity img{width:49px;height:49px}.call-stack #openCamera,.call-stack #call{width:42px;min-height:42px;padding:0}.call-stack #openCamera span,.call-stack #call{font-size:0}.call-stack #openCamera span{display:none}#foot{display:none}.call-stack #call svg{display:block!important}#portrait.floating-call{width:min(190px,52vw);right:9px;max-height:50dvh}}
+@media(max-height:500px){#portrait.floating-call #frame{aspect-ratio:1;max-height:100px}}
+</style>
+<style id="appel-integre">
+#portrait.floating-call{position:relative;inset:auto;flex:0 0 auto;align-self:center;width:min(100%,620px);max-width:100%;height:min(32dvh,290px);max-height:none;overflow:hidden;padding:0;margin:0 auto;border:0;border-bottom:1px solid var(--edge);border-radius:0 0 24px 24px;box-shadow:none;background:radial-gradient(ellipse at 50% 42%,#344b52,#18212b);}
+#portrait.floating-call > .line{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:2;padding:4px 10px;border-radius:20px;background:#172329dd;}#portrait.floating-call #portraitTitle{font-size:13px}#portrait.floating-call>.line:first-child{display:none!important}
+#portrait.floating-call #frame{position:absolute;inset:0;margin:0;width:100%;height:100%;aspect-ratio:auto;max-height:none;border:0;border-radius:0;background:transparent}#portrait.floating-call #frame img,#portrait.floating-call #frame canvas{width:100%;height:100%;object-fit:contain}
+#portrait.floating-call #visioConversation{display:contents}#portrait.floating-call .call-controls{position:absolute;right:9px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3;padding:0}#portrait.floating-call #visioConversation>.line{display:contents}#portrait.floating-call #visioMic{position:absolute;right:9px;top:102px;z-index:4}#portrait.floating-call #visioStatus{position:absolute;left:10px;right:58px;top:10px;text-align:left;color:#e3f3f0;background:#172329cc;border-radius:8px;padding:4px 7px;font-size:12px;max-width:220px;min-height:0;margin:0;pointer-events:none}#portrait.floating-call #visioStatus:empty{display:none}
+#log{scroll-padding-bottom:12px}#openCamera[aria-expanded=true]{visibility:hidden}#replayAccueil:not(:disabled){display:inline-flex!important}#replayAccueil[data-needed=false]:not(:disabled){display:inline-flex!important}
+@media (max-height:520px){#portrait.floating-call{height:min(34dvh,190px)}#portrait.floating-call #visioMic{top:68px}#portrait.floating-call #callSound{display:none}}
+</style><style id="apercu-marc">
+#head{display:grid;grid-template-columns:1fr auto 1fr;align-items:start}
+#head .identity{grid-column:2;justify-self:center}
+#head .topNav{grid-column:1;grid-row:1;justify-self:start}
+#head .cluster{grid-column:3;justify-self:end}
+.right-stack{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#langSwitch{justify-content:flex-end}
+#langSwitch button{color:#fff}
+#langSwitch button[aria-pressed="true"]{background:#94e7d5;color:#fff}
+.call-stack{justify-content:flex-end}
+.compact-identity,#tile{display:none!important}
+@media(max-width:710px){#head{grid-template-columns:1fr auto 1fr}.identity .brand{display:flex}}
+
+/* Header compact, commandes alignées sans modifier les fonctionnalités. */
+#head>#menu{grid-column:1;grid-row:1;justify-self:start;align-self:start;min-width:44px;min-height:44px}
+#head>.identity{grid-column:2;grid-row:1;justify-self:center;align-self:center}
+#head>.cluster{grid-row:1;align-self:start}
+#head .right-stack{width:144px;gap:4px;align-items:stretch}
+#head #langSwitch,#head .call-stack{display:grid!important;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#head #langSwitch button,#head .call-stack button{width:100%;min-width:0;min-height:44px;margin:0;padding:4px 5px;justify-content:center;box-sizing:border-box}
+@media(max-width:600px){#head{grid-template-columns:44px minmax(0,1fr) auto}#head .right-stack{width:118px}#head #langSwitch button,#head .call-stack button{min-height:42px}#head #langSwitch button{font-size:12px!important}#head .identity .brand{font-size:clamp(11px,3vw,16px)}}
+
+#dictate{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;min-width:38px;min-height:36px;padding:5px;border-radius:12px}
+#dictate svg{width:20px;height:20px}#dictate[aria-pressed=true]{background:#94e7d5;color:#103637}
+#box .composeRow{gap:5px}
+@media(max-width:350px){#dictate{width:34px;min-width:34px}#send{min-width:68px;padding-inline:5px}}
+</style><style id="adam-contact-menu">
+#head>#menu{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #51616b;border-radius:12px;background:#1d252e;place-items:center}
+#head>#menu svg{width:24px;height:24px}
+#navigation{position:fixed;inset:auto;top:var(--menu-top,58px);left:var(--menu-left,8px);right:auto;bottom:auto;margin:0;width:min(280px,86vw);max-width:calc(100vw - 16px);max-height:calc(100dvh - var(--menu-top,58px) - 8px);padding:10px;background:#202b34;border:1px solid #394957;border-radius:16px;box-shadow:0 12px 30px #0006;z-index:90;overflow:auto}
+#navigation>.line,#navigation>#selected:not(:focus){display:none}
+#navigation nav{display:grid;gap:4px;margin:0}
+#navigation nav a,#navigation nav button{display:flex;align-items:center;justify-content:flex-start;box-sizing:border-box;width:100%;padding:10px 12px;min-height:44px;color:#f1f5f4;text-decoration:none;text-align:left;border:0;border-radius:10px;background:transparent;font:400 16px/1.5 system-ui,sans-serif}
+#navigation nav [aria-current=page],#navigation nav a:hover,#navigation nav button:hover{background:#30434a;color:#94e7d5}
+#navigation nav a:focus-visible,#navigation nav button:focus-visible{outline:2px solid #94e7d5;outline-offset:-2px}
+@media(max-width:350px){#head>#menu{width:40px;height:40px;min-width:40px;min-height:40px}}
+</style><style id="adam-brand-scale">
+#head>.identity{min-width:0;max-width:100%}
+#head .identity .brand{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;line-height:1.12;font-size:clamp(23px,4.4vw,40px);font-weight:750;letter-spacing:-.03em;overflow:visible}
+#head .identity .brand svg{width:44px;height:44px;flex:none}
+@media(max-width:600px){#head .identity .brand{flex-direction:column;gap:3px;font-size:clamp(22px,4.4vw,27px)}#head .identity .brand svg{width:clamp(26px,8vw,40px);height:clamp(26px,8vw,40px)}}
+</style><script src="audio-gate.js?v=20261227-adaptive-v4"></script><script>
+(()=>{
+ const selection=new URLSearchParams(location.search).getAll('lecteur');
+ if(selection.length>1||(selection.length===1&&selection[0]!=='essai'))return;
+ const base=window.createAdamAudioGate;
+ const mark=value=>{document.documentElement.dataset.adamReader=value;};
+ mark('chargement');
+ if(typeof base!=='function'){mark('v4-secours');return;}
+ const script=document.createElement('script');
+ script.src='audio-gate.essai.js?v=20261227-dynamique-1s';
+ script.async=true;
+ script.onload=()=>{
+  const test=window.createAdamAudioGateTrial;
+  if(typeof test!=='function'){mark('v4-secours');return;}
+  window.createAdamAudioGate=(options)=>{try{return test(options);}catch{mark('v4-secours');return base(options);}};
+  mark('essai');
+ };
+ script.onerror=()=>mark('v4-secours');
+ document.head.append(script);
+})();
+</script></head>
+<body><section id="secureAccountPanel" aria-label="Mon compte" style="position:relative;z-index:2;margin:16px auto;padding:14px;max-width:760px;background:#1a2636;color:#f5f8ff;border:1px solid #6b94aa;border-radius:12px;scroll-margin-top:16px"><strong>Mon compte Adam — essai privé / Private account test</strong></section>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="orbit" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" stroke-width="2.6"/><ellipse cx="32" cy="32" rx="33" ry="10" transform="rotate(-36 32 32)" stroke-width="2.4"/><path d="M32 19Q33 31 44 32Q33 33 32 45Q31 33 20 32Q31 31 32 19" fill="currentColor"/><circle cx="53" cy="11" r="3" fill="currentColor"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><path d="M6 3h3l2 5-3 2c1 3 3 5 6 6l2-3 5 2v4q0 3-4 2C10 19 5 14 3 7Q2 3 6 3Z"/></symbol>
+<symbol id="hang" viewBox="0 0 24 24"><path d="M2 13Q12 4 22 13l-2 4-5-2v-3q-3-1-6 0v3l-5 2z"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5m-9 5v10"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l5-1L21 7l-4-4L5 15z"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></symbol>
+<symbol id="chatIcon" viewBox="0 0 24 24"><path d="M6 4h12q3 0 3 3v8q0 3-3 3h-8l-6 3 1-4q-2-.5-2-3V7q0-3 3-3Z"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="micro" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></symbol>
+</defs></svg>
+<div id="page">
+<header id="head">
+<button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" aria-controls="navigation" aria-expanded="false" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="identity"><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc</h1></div>
+<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button></nav>
+<div class="cluster">
+<button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
+<div class="right-stack"><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin:0"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:0;min-height:44px;font-size:13px;font-weight:700;border-radius:9px;padding:4px 5px">French</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:0;min-height:44px;font-size:13px;font-weight:700;border-radius:9px;padding:4px 5px">English</button></div><div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div></div>
+</div>
+</header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="#secureAccountPanel" style="color:inherit">Connexion / inscription</a></div>
+<div id="bar" hidden><span>Appel simulé · hors ligne</span><button id="expand" class="border">Revenir à l’appel</button><button id="endMini" class="danger">Raccrocher</button></div>
+<main>
+<section id="voice" hidden aria-labelledby="voiceHeading">
+<div class="voiceTop">
+<button id="back" class="border"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Retour au texte</button>
+<button id="read" class="border" aria-expanded="false" aria-controls="chat"><svg aria-hidden="true"><use href="#chatIcon"/></svg>Messages</button>
+</div>
+<div class="voiceCenter"><span class="eyebrow">Aperçu d’appel · hors ligne</span>
+<div class="wave" aria-hidden="true"><svg viewBox="0 0 70 70" stroke-width="4"><path d="M5 31v8m10-16v24m10-35v46M35 21v28M45 6v58M55 23v24m10-16v8"/></svg></div>
+<h2 id="voiceHeading">Audio local</h2><p>Micro fermé · aucune IA</p><button class="border" id="ouvrir">Dialogue local</button> <a id="local" style="color:#afffea;padding:10px;display:inline-block" href="#chat" >Retour à la conversation</a></div>
+<div class="controls"><button id="mute" disabled aria-pressed="false" aria-label="Sourdine simulée"><svg aria-hidden="true"><use href="#micro"/></svg><span id="muteLabel">Couper le micro (aperçu)</span></button>
+<button class="danger" id="end"><svg aria-hidden="true"><use href="#hang"/></svg>Raccrocher</button></div>
+<p id="micState" role="status">Commandes audio dans l’interphone · microphone déconnecté</p>
+</section>
+<section id="chat" aria-label="Conversation écrite avec Adam">
+<div id="drawerTop" hidden><strong>Messages · appel simulé</strong><button id="close" class="icon" aria-label="Fermer les messages"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<dialog id="portrait" aria-labelledby="portraitTitle">
+<div class="line"><h2 id="portraitTitle">Appel visio</h2><button id="closePortrait" class="icon" aria-label="Fermer le portrait"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<p id="visioNotice" hidden role="status">Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper. Caméra personnelle inactive.</p><div id="frame"><div id="adamOrb" data-state="idle"><div class="adam-orb-ball" aria-hidden="true"></div><strong class="adam-orb-name">Adam</strong><span class="adam-orb-state" role="status" aria-live="polite"></span></div><div id="avatarLoading" role="status" aria-live="polite">Adam se prépare…</div><img hidden id="still" alt="Portrait d&apos;Adam"><canvas hidden id="gl" width="640" height="640" aria-label="Buste original en trois dimensions"></canvas></div>
+<p id="info3d" role="status">Portrait en 3D. Chargement en cours.</p>
+<button id="load3d" class="primary">Charger la vue 3D</button><section id="visioConversation"><p>Utilise le micro ou envoie un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.</p><textarea id="visioDraft" maxlength="600" rows="2" placeholder="Envoyer un message" aria-label="Message visio"></textarea><div class="line"><button id="visioSend" class="primary">Envoyer</button><button id="visioMic" class="border" aria-label="Activer le micro" aria-pressed="false"><svg aria-hidden="true"><use href="#micro"/></svg><span>Micro</span></button></div><div class="call-controls"><button id="callSound" class="border" type="button" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q5 4 0 8m2-11q8 7 0 14"/></svg></button><button id="callEnd" class="danger" type="button" aria-label="Raccrocher"><svg aria-hidden="true"><use href="#hang"/></svg></button></div><p id="visioStatus" role="status" aria-live="polite"></p><p id="visioReply" aria-live="polite"></p><button id="replayPiper" class="border" disabled>Écouter la réponse d’Adam</button></section>
+<div id="rotate" hidden><div class="line"><button class="border" id="rond">Arrondir</button><button class="border" id="tendu">Étirer</button><button class="border" id="repos">Repos</button></div><small>Étude manuelle · mouvement selon le volume</small><p><button class="border" id="ouvrirBouche">Ouvrir les lèvres</button></p><label>Parole autorisée · WAV local, 45 s et 8 Mo maximum <input type="file" accept=".wav" id="wav"></label><p><button id="jouer" class="primary">Lire le fichier</button> <button class="danger" id="couper">Arrêter</button> <button class="border" id="moteurAudio" disabled>Lire la réponse PCM</button></p><p id="audioEtat" role="status">Aucune lecture</p><label for="yaw">Tourner le buste · <output id="angle">0°</output></label><input id="yaw" type="range" min="-32" max="32" step="2" value="0"><div class="line"><button class="border" id="centre">Recentrer</button><button class="border" id="motion">Essai de tête · 6 s</button></div><small>Rotation expérimentale sans voix ni animation faciale.</small></div>
+</dialog>
+<div id="log" tabindex="0" aria-label="Fil de discussion">
+<div id="intro">
+<div class="star" aria-hidden="true"><svg viewBox="0 0 96 96">
+<circle cx="48" cy="48" r="42" stroke-opacity=".2" stroke-width="1"/><circle cx="48" cy="48" r="33" stroke-opacity=".22" stroke-width="1"/>
+<path d="M48 18Q50 45 76 48Q50 51 48 78Q46 51 20 48Q46 45 48 18" fill="currentColor" stroke="none"/>
+<path d="M72 12v14m-7-7h14" stroke-width="2.4"/><circle cx="22" cy="73" r="2" fill="currentColor"/></svg></div>
+<h2>Bonjour, je suis <span>Adam.</span></h2><div id="avatarAccueil" aria-label="Adam en trois dimensions"></div>
+<p>Que souhaitez-vous faire aujourd’hui ?</p>
+<div class="actions">
+<button class="border" id="write"><svg aria-hidden="true"><use href="#pen"/></svg>Rédiger un message</button>
+<button class="border" id="ideas"><svg aria-hidden="true"><use href="#list"/></svg>Organiser mes idées</button>
+<button class="border" id="plan"><svg aria-hidden="true"><use href="#phone"/></svg>Préparer un appel</button>
+</div>
+</div>
+<p id="emptyPanel" hidden>Votre fil est vide. Écrivez un premier message ci-dessous.</p>
+<div id="messages" role="log" aria-live="polite" aria-label="Messages de cette page"></div>
+</div>
+<div id="compose">
+<div id="box">
+<label class="sr" for="draft">Envoyer un message</label>
+<textarea id="draft" rows="1" maxlength="600" placeholder="Envoyer un message" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
+<div class="composeRow"><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
+<button id="dictate" class="border" type="button" aria-label="Dicter un message" aria-pressed="false" title="Dicter un message"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#micro"/></svg></button><button id="send" class="primary" type="button" aria-label="Envoyer">Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
+</div>
+<button class="border" id="replayAccueil" data-needed="false" disabled>Écouter la réponse d’Adam</button><p id="notice" role="status"></p><p id="iaWarning" role="note" style="font-size:11px;line-height:1.3;text-align:center;margin:0;padding:2px 6px 4px;color:var(--ink)">Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.</p>
+</div></section>
+</main><footer class="foot" id="foot"><button data-page data-destination="mentions-legales.html">Mentions légales</button><button data-page data-destination="conditions.html">Conditions générales</button><button data-page data-destination="confidentialite.html">Politique de confidentialité</button><button data-page data-destination="contact.html">Contact et signalements</button></footer></div>
+<dialog id="navigation" aria-labelledby="menuTitle">
+<div class="line"><h2 id="menuTitle">Interstelliarc</h2><button class="icon" id="closeNav" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
+<nav aria-label="Menu public">
+<button id="home" aria-current="page">Accueil</button><a href="#secureAccountPanel">Mon compte / connexion</a><a href="../soutien.html">Soutenir Adam · faire un don</a><a href="../contact.html">Contact et signalements</a><a href="../mentions-legales.html">Mentions légales</a><a href="../conditions.html">Conditions générales</a><a href="../confidentialite.html">Politique de confidentialité</a>
+
+</nav><p id="selected" role="status">Navigation du site.</p></dialog>
+<dialog id="video" aria-labelledby="videoTitle">
+<div class="line"><h2 id="videoTitle">Vidéo IA</h2><button class="border" id="closeVideo">Retour</button></div>
+<p>Présentation visuelle facultative · aperçu local de video-ia.html.</p>
+<p>La conversation téléphonique fonctionne indépendamment de cette présentation dans le projet prévu. Aucun appel ni flux vidéo ici.</p>
+<button id="showVideoBust" class="border">Afficher le buste facultatif</button>
+<div id="videoBust" hidden><img data-src="portrait.png" alt="Adam, rendu fixe" width="160" height="160"><p>Image fixe · la vue 3D est disponible depuis la vignette du mode écrit.</p></div></dialog>
+
+<script>
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id);
+ const draft=$('draft');
+ let screen='text',muted=false,total=0;
+ const nav=$('navigation'),portrait=$('portrait');
+ const menuButton=$('menu');
+ function placeNav(){
+  const b=menuButton.getBoundingClientRect();
+  nav.style.setProperty('--menu-top',Math.round(b.bottom+6)+'px');
+  nav.style.setProperty('--menu-left',Math.round(b.left)+'px');
+ }
+ function openNav(expanded){
+  $('selected').textContent='Navigation du site.';
+  if(nav.open)return;
+  placeNav();nav.show();menuButton.setAttribute('aria-expanded','true');
+ }
+ function closeMenu(restore=false){
+  if(nav.open)nav.close();
+  menuButton.setAttribute('aria-expanded','false');
+  if(restore)menuButton.focus({preventScroll:true});
+ }
+ menuButton.onclick=()=>nav.open?closeMenu(true):openNav(false);
+ nav.addEventListener('close',()=>menuButton.setAttribute('aria-expanded',String(nav.open)));
+ document.addEventListener('pointerdown',e=>{if(nav.open&&!nav.contains(e.target)&&!menuButton.contains(e.target))closeMenu(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.open){e.preventDefault();e.stopImmediatePropagation();closeMenu(true)}},true);
+ window.addEventListener('resize',()=>{if(nav.open)placeNav()});
+
+ $('topHome').onclick=()=>move('draft');
+ $('closeNav').onclick=()=>closeMenu(true);
+ $('home').onclick=()=>{closeMenu(false);move('draft')};
+ for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
+  if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
+  if(!nav.open)openNav(false);
+  if(b.dataset.destination==='laboratoire-prive')return;
+  if(b.textContent==='Vidéo IA'){
+   nav.close();$('showVideoBust').hidden=screen!=='text';$('videoBust').hidden=true;
+   $('showVideoBust').textContent='Afficher le buste facultatif';$('video').showModal();return;
+  }
+  $('selected').textContent=b.textContent+' · '+b.dataset.destination+' · destination du site, inactive dans cet aperçu.';
+  $('selected').scrollIntoView({block:'nearest'});
+ };
+ $('closeVideo').onclick=()=>$('video').close();
+ $('showVideoBust').onclick=()=>{
+  if(screen!=='text')return;
+  $('videoBust').hidden=!$('videoBust').hidden;
+  $('showVideoBust').textContent=$('videoBust').hidden?'Afficher le buste facultatif':'Masquer le buste';
+ };
+ $('video').addEventListener('close',()=>{$('videoBust').hidden=true});
+ $('closePortrait').onclick=()=>portrait.close();
+ const set=(el,key,val)=>el.setAttribute('aria-'+key,String(val));
+ const move=id=>$(id).focus({preventScroll:true});
+ const notice=t=>{$('notice').textContent=t;$('visioStatus').textContent=t};
+ function size(){
+  draft.style.height='auto';
+  draft.style.height=Math.min(88,Math.max(34,draft.scrollHeight))+'px';
+  // The actual click validates its current value; do not lock on a missed input event.
+ }
+ function bubble(name,body,first=false){
+  const block=document.createElement('div'),label=document.createElement('div'),text=document.createElement('p');
+  block.className=first?'msg welcome':'msg';
+  label.className='label';label.textContent=name;
+  text.textContent=body;block.append(label,text);$('messages').append(block);
+ }
+ function bottom(){$('log').scrollTop=$('log').scrollHeight}
+ let turn=0,activeStream=null;
+ function cancelTour(){window.adamDiagnostic?.mark('user_stop');window.adamDiagnostic?.mark('cancel');turn++;activeStream?.cancel();activeStream=null;window.adamDialogue?.stop();window.adamPCM?.stop();}
+ window.addEventListener('adam-account-cleared',()=>{cancelTour();$('messages').replaceChildren();total=0;draft.value='';size();$('intro').hidden=false;$('emptyPanel').hidden=false;window.receptionMarc?.([]);$('replayPiper').disabled=true;$('replayAccueil').disabled=true;if(portrait.open)portrait.close();});
+ async function add(){
+  const value=draft.value.trim(),enUI=window.adamLang?.()==='en';if(!value){notice(enUI?'Write a message first.':'Écris un message avant de l’envoyer.');return;}if(total>=60){notice(enUI?'Session limit reached. Reload this page.':'Limite de la session atteinte. Recharge cette page.');return;}if(value.length>600){notice(enUI?'Message too long.':'Message trop long.');return;}
+  // New send supersedes earlier generation AND playback, instead of silently ignoring the message.
+  cancelTour();window.adamDiagnostic?.mark('submit');const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'fr',en=language==='en';
+  const stillCurrent=()=>!document.hidden&&id===turn&&language===(window.adamLang?.()||'fr')&&(!callTicket?.active||window.adamCall?.current(callTicket));
+  let stream=null,gate=null,partialDrain=null;
+  window.adamCall?.beforeSend();
+  $('replayPiper').disabled=true;$('replayAccueil').disabled=true;for(const button of [$('replayPiper'),$('replayAccueil')]){if(button.dataset.partialAudio==='true'){button.dataset.partialAudio='false';button.textContent=en?'Listen to Adam’s reply':'Écouter la réponse d’Adam';}}window.receptionMarc?.([]);
+  if(!total)$('intro').hidden=true;
+  bubble((en?'You':'Vous')+' · '+new Date().toLocaleTimeString(en?'en-US':'fr-FR',{hour:'2-digit',minute:'2-digit'}),value);
+  total++;$('emptyPanel').hidden=true;draft.value='';size();bottom();if(!window.adamCall?.active())move('draft');
+  notice(en?'Adam is preparing his reply…':'Adam prépare sa réponse…');
+  try{
+   const result=await window.adamDialogue.send(value,{spoken:!!callTicket?.active,language,onOffer:()=>{if(stillCurrent()&&window.adamCall?.allowAudio(callTicket)){gate=window.createAdamAudioGate?.({language,start:()=>{if(!stillCurrent()||!window.adamCall?.allowAudio(callTicket))return null;const p=window.adamPCM?.beginStream(language);if(p){stream=activeStream=p;notice(en?'Adam is speaking…':'Adam parle…');}return p;}})}},onTextComplete:text=>{if(stillCurrent())gate?.setText(text)},onFrame:data=>{if(stillCurrent()){window.adamCall?.stopFirstCue?.(callTicket);if(gate)gate.push(data)}},onAudioError:()=>{if(!stillCurrent())return;window.adamCall?.stopFirstCue?.(callTicket);if(stream&&!partialDrain){partialDrain=Promise.resolve(stream.finish()).catch(()=>false);}}});
+   if(!stillCurrent()){gate?.cancel();stream?.cancel();return;}
+   bubble('Adam',result.texte,true);$('intro').hidden=true;$('visioReply').textContent=result.texte;bottom();
+   const incomplete=result.audioIncomplete===true;const partialNotice=en?'Voice incomplete; full text received. Only the received excerpt is available for replay.':'Audio incomplet ; texte complet reçu. Seul l’extrait reçu peut être réécouté.';
+   if(result.trames.length){if(incomplete){for(const button of [$('replayPiper'),$('replayAccueil')]){button.dataset.partialAudio='true';button.textContent=en?'Replay received excerpt':'Réécouter l’extrait reçu';}}window.adamPublicAudio=result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames);
+    if(!stream&&gate){stream=gate.finish?.()||null;if(stream)activeStream=stream;}
+    if(stream){let played=await (partialDrain||stream.finish());if(!played&&!stream.started&&stillCurrent()&&window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');played=await window.adamJouerPCM?.();}
+     if(stillCurrent()){$('replayAccueil').dataset.needed=String(!played);notice(incomplete?partialNotice:played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
+    else if(window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');const played=await window.adamJouerPCM?.();if(stillCurrent()){ $('replayAccueil').dataset.needed=String(!played);notice(incomplete?partialNotice:played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
+    else{ $('replayAccueil').dataset.needed='true';notice(incomplete?partialNotice:en?'Reply received. Audio available.':'Réponse reçue. Audio disponible.'); }
+   }else{gate?.cancel();stream?.cancel();notice(incomplete?(en?'Text received; voice unavailable.':'Texte reçu ; voix indisponible.'):en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
+  }catch(e){gate?.cancel();stream?.cancel();if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
+  finally{if(id===turn){activeStream=null;size();window.adamCall?.afterSend(callTicket);window.adamDiagnostic?.mark('turn_end');}}
+ }
+ window.addEventListener('adam-language-changed',()=>{cancelTour();$('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);notice('');});
+ draft.oninput=size;
+ draft.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&matchMedia('(pointer:fine)').matches){
+   e.preventDefault();add();
+  }
+ };
+ $('send').onclick=add;
+ $('visioSend').onclick=()=>{const v=$('visioDraft').value.trim();if(!v||v.length>600||total>=60)return;draft.value=v;$('visioDraft').value='';add()};
+ $('visioDraft').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('visioSend').click()}};
+ for(const id of ['write','ideas','plan']){
+  $(id).onclick=()=>{const en=document.documentElement.lang==='en';const prompt={write:en?'Help me write a message for ':'Aidez-moi à rédiger un message pour ',ideas:en?'Here are the ideas I want to organize:\n':'Voici les idées que je souhaite organiser :\n',plan:en?'I am preparing a call about ':'Je prépare un appel au sujet de '}[id];if(!draft.value.trim())draft.value=prompt;size();move('draft')};
+ }
+ function mic(on){
+  muted=on;set($('mute'),'pressed',on);
+  $('muteLabel').textContent=on?'Rétablir le micro':'Couper le micro';
+  $('micState').textContent=(on?'Sourdine simulée':'Commandes audio dans l’interphone')+' · microphone déconnecté';
+ }
+ const narrow=matchMedia('(max-width:850px)');
+ function view(next){
+  screen=next;
+  const panel=next==='panel',full=next==='voice'||panel;
+  $('foot').hidden=full;
+  $('head').hidden=full;$('bar').hidden=next!=='mini';$('call').hidden=next==='mini';
+  $('voice').hidden=!full||(panel&&narrow.matches);
+  $('chat').hidden=next==='voice';$('chat').classList.toggle('drawer',panel);
+  $('drawerTop').hidden=!panel;$('emptyPanel').hidden=!panel||!!total;set($('read'),'expanded',panel);
+  if(next==='text')mic(false);
+  if(next==='voice')move('back');
+  else{size();bottom();move(panel?'close':'draft')}
+ }
+ $('call').onclick=$('expand').onclick=()=>view('voice');
+ $('read').onclick=()=>view(screen==='panel'?'voice':'panel');
+ $('close').onclick=()=>{view('voice');move('read')};
+ $('back').onclick=()=>view('mini');
+ $('mute').onclick=()=>mic(!muted);
+ $('end').onclick=$('endMini').onclick=()=>{view('text');notice('Aperçu fermé · micro inactif.')};
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||e.isComposing||nav.open||portrait.open||$('video').open)return;
+  if(screen==='panel')$('close').onclick();
+  else if(screen==='voice')view('mini');
+  else if(screen==='mini')$('endMini').onclick();
+ });
+ narrow.addEventListener('change',()=>{if(screen==='panel')view('panel')});
+ draft.value='';size();
+})();
+</script><script src="pcm.js?v=20261227-streaming-v3-diag-v1"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
+<label>Une phrase <input id="question" maxlength="200" placeholder="Bonjour Marc"></label>
+<button id="tester" class="primary">Répondre</button>
+<p><label><input id="lecture" type="checkbox"> Lire avec une voix locale compatible</label></p>
+<p><label><input id="accord" type="checkbox"> J’autorise le micro pour une phrase sur cet appareil.</label></p>
+<button class="border" id="ecoute">Écouter</button> <button class="danger" id="arreter">Arrêter</button>
+<button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
+<p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
+<video id="preview" playsinline muted hidden></video>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="dialogue-adam-panel-test.js?v=1"></script><script src="public-visio-secure.js?v=private-auth-v1"></script><script src="avatar-orbe.js?v=20261227-orbe-v1"></script><script src="visio-connexion.js?v=20261227-connexion-orbe-v1"></script><script type="module" src="public-compte-station-test.js?v=1"></script>
+<script>
+(()=>{const MAP={"Accueil":"Home","Laboratoire":"Lab","Voir en 3D":"View in 3D","Afficher Adam":"Show Adam","Visio":"Video call","Appel":"Call","Connexion / inscription":"Log in / sign up","Bonjour, je suis":"Hello, I am","Que souhaitez-vous faire aujourd’hui ?":"What would you like to do today?","Rédiger un message":"Write a message","Organiser mes idées":"Organize my ideas","Préparer un appel":"Prepare a call","Envoyer un message":"Send a message","Entrée pour envoyer · Maj + Entrée pour une ligne":"Enter to send · Shift + Enter for a new line","Envoyer":"Send","Écouter la réponse d’Adam":"Listen to Adam’s reply","Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.":"Conversation with an AI. Messages are sent to produce a reply. Avoid sensitive data. Please check sources, as an AI can make mistakes.","Mentions légales":"Legal notice","Conditions générales":"Terms","Politique de confidentialité":"Privacy policy","Contact et signalements":"Contact and reports","Messages":"Messages","Retour au texte":"Back to text","Appel visio":"Video call","Charger la vue 3D":"Load the 3D view","Utilise le micro ou envoie un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.":"Use the microphone or send a message. Speech recognition may be processed by your browser. Camera off.","Micro":"Microphone","Votre fil est vide. Écrivez un premier message ci-dessous.":"Your thread is empty. Write a first message below.","Mon compte / connexion":"My account / log in","Soutenir Adam · faire un don":"Support Adam · donate","Signaler un problème":"Report a problem","Confidentialité":"Privacy","Ouvrir le menu":"Open menu","Menu public":"Public menu","Ouvrir Adam en 3D":"Open Adam in 3D","Voir le buste en 3D":"View the bust in 3D","Réduire la vignette d’Adam":"Shrink Adam’s thumbnail","Masquer la vignette d’Adam":"Hide Adam’s thumbnail","Appel visio avec microphone et son":"Video call with microphone and sound","Ouvrir la visio avec microphone et son":"Open video call with microphone and sound","Conversation écrite avec Adam":"Written conversation with Adam","Fil de discussion":"Discussion thread","Messages de cette page":"Messages on this page","Activer le micro":"Turn on microphone","Couper le son":"Mute sound","Raccrocher":"Hang up","Fermer le menu":"Close menu","Navigation du site":"Site navigation"};
+const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;
+let lang="fr";try{const s=localStorage.getItem("interstelliarc.reply-language");if(s==="en"||s==="fr")lang=s}catch{}
+function tr(node,dict){const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);const nodes=[];while(w.nextNode())nodes.push(w.currentNode);for(const n of nodes){const t=n.nodeValue.trim();if(dict[t])n.nodeValue=n.nodeValue.replace(t,dict[t])}for(const el of node.querySelectorAll("[placeholder],[aria-label],[title]"))for(const at of["placeholder","aria-label","title"]){const v=el.getAttribute(at);if(v&&dict[v.trim()])el.setAttribute(at,dict[v.trim()])}}
+function apply(next,save=false){lang=next==="en"?"en":"fr";document.documentElement.lang=lang;if(save)try{localStorage.setItem("interstelliarc.reply-language",lang)}catch{}tr(document.body,lang==="en"?MAP:REV);for(const b of document.querySelectorAll("#langSwitch [data-lang]")){const on=b.dataset.lang===lang;b.setAttribute("aria-pressed",String(on));b.style.background=on?"#94e7d5":"";b.style.color="#fff"}}
+window.adamLang=()=>lang;
+for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventListener("click",()=>{const previous=lang;apply(b.dataset.lang,true);if(previous!==lang)window.dispatchEvent(new Event("adam-language-changed"));});
+apply(lang);})();
+</script>
+<script src="dictee-adam.js?v=20261226-dictee"></script></body></html>
+
