@@ -347,7 +347,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  document.head.append(script);
 })();
 </script></head>
-<body>
+<body><section id="secureAccountPanel" aria-label="Mon compte" style="position:relative;z-index:2;margin:16px auto;padding:14px;max-width:760px;background:#1a2636;color:#f5f8ff;border:1px solid #6b94aa;border-radius:12px;scroll-margin-top:16px"><strong>Mon compte Adam / My account</strong><p style="font-size:0.9rem;margin:6px 0">Connecte-toi ici. Le verrou personnel apparaît uniquement pour le compte administrateur validé.</p></section>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <symbol id="orbit" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" stroke-width="2.6"/><ellipse cx="32" cy="32" rx="33" ry="10" transform="rotate(-36 32 32)" stroke-width="2.4"/><path d="M32 19Q33 31 44 32Q33 33 32 45Q31 33 20 32Q31 31 32 19" fill="currentColor"/><circle cx="53" cy="11" r="3" fill="currentColor"/></symbol>
@@ -363,12 +363,12 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <div id="page">
 <header id="head">
 <button id="menu" class="icon" aria-label="Ouvrir le menu" aria-haspopup="dialog" aria-controls="navigation" aria-expanded="false" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><div class="identity"><h1 class="brand"><svg aria-hidden="true"><use href="#orbit"/></svg>Interstelliarc</h1></div>
-<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button></nav>
+<nav class="topNav" aria-label="Menu public"><button id="topHome" aria-current="page">Accueil</button></nav>
 <div class="cluster">
 <button id="showMarc" hidden class="border"><svg aria-hidden="true"><use href="#cube"/></svg>Afficher Adam</button>
 <div class="right-stack"><div id="langSwitch" role="group" aria-label="Langue / Language" style="display:flex;gap:4px;margin:0"><button type="button" data-lang="fr" aria-pressed="true" style="min-width:0;min-height:44px;font-size:13px;font-weight:700;border-radius:9px;padding:4px 5px">French</button><button type="button" data-lang="en" aria-pressed="false" style="min-width:0;min-height:44px;font-size:13px;font-weight:700;border-radius:9px;padding:4px 5px">English</button></div><div class="call-stack"><button class="primary" id="openCamera" aria-label="Appel visio avec microphone et son" title="Ouvrir la visio avec microphone et son" aria-expanded="false" aria-controls="portrait"><svg aria-hidden="true"><use href="#phone"/></svg><span>Visio</span></button><button id="call" class="primary" disabled title="Appel normal indisponible : Twilio d&eacute;sactiv&eacute;"><svg aria-hidden="true"><use href="#phone"/></svg>Appel</button></div></div>
 </div>
-</header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="../compte.html?retour=adam" style="color:inherit">Connexion / inscription</a></div>
+</header><div id="modes"><button hidden class="border" id="big" aria-hidden="true" tabindex="-1"></button><a id="adamCompte" href="#secureAccountPanel" style="color:inherit">Connexion / inscription</a></div>
 <div id="bar" hidden><span>Appel simulé · hors ligne</span><button id="expand" class="border">Revenir à l’appel</button><button id="endMini" class="danger">Raccrocher</button></div>
 <main>
 <section id="voice" hidden aria-labelledby="voiceHeading">
@@ -422,7 +422,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <dialog id="navigation" aria-labelledby="menuTitle">
 <div class="line"><h2 id="menuTitle">Interstelliarc</h2><button class="icon" id="closeNav" aria-label="Fermer le menu"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
 <nav aria-label="Menu public">
-<button id="home" aria-current="page">Accueil</button><button data-page data-destination="laboratoire-prive">Laboratoire</button><a href="../compte.html?retour=adam">Mon compte / connexion</a><a href="../soutien.html">Soutenir Adam · faire un don</a><a href="../contact.html">Contact et signalements</a><a href="../mentions-legales.html">Mentions légales</a><a href="../conditions.html">Conditions générales</a><a href="../confidentialite.html">Politique de confidentialité</a>
+<button id="home" aria-current="page">Accueil</button><a href="#secureAccountPanel">Mon compte / connexion</a><a href="../soutien.html">Soutenir Adam · faire un don</a><a href="../contact.html">Contact et signalements</a><a href="../mentions-legales.html">Mentions légales</a><a href="../conditions.html">Conditions générales</a><a href="../confidentialite.html">Politique de confidentialité</a>
 
 </nav><p id="selected" role="status">Navigation du site.</p></dialog>
 <dialog id="video" aria-labelledby="videoTitle">
@@ -467,7 +467,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
  for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>{
   if(['mentions-legales.html','conditions.html','confidentialite.html','contact.html'].includes(b.dataset.destination)){window.location.href='../'+b.dataset.destination;return;}
   if(!nav.open)openNav(false);
-  if(b.dataset.destination==='laboratoire-prive'){window.location.href='laboratoire/';return;}
+  if(b.dataset.destination==='laboratoire-prive')return;
   if(b.textContent==='Vidéo IA'){
    nav.close();$('showVideoBust').hidden=screen!=='text';$('videoBust').hidden=true;
    $('showVideoBust').textContent='Afficher le buste facultatif';$('video').showModal();return;
@@ -583,7 +583,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="dialogue-adam-secure.js?v=private-auth-v1"></script><script src="public-visio-secure.js?v=private-auth-v1"></script><script src="avatar-orbe.js?v=20261227-orbe-v1"></script><script src="visio-connexion.js?v=20261227-connexion-orbe-v1"></script><script type="module" src="public-compte-secure.js?v=private-auth-v1"></script>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="dialogue-adam-secure.js?v=private-auth-v1"></script><script src="public-visio-secure.js?v=private-auth-v1"></script><script src="avatar-orbe.js?v=20261227-orbe-v1"></script><script src="visio-connexion.js?v=20261227-connexion-orbe-v1"></script><script type="module" src="public-compte-secure.js?v=private-auth-v2"></script>
 <script>
 (()=>{const MAP={"Accueil":"Home","Laboratoire":"Lab","Voir en 3D":"View in 3D","Afficher Adam":"Show Adam","Visio":"Video call","Appel":"Call","Connexion / inscription":"Log in / sign up","Bonjour, je suis":"Hello, I am","Que souhaitez-vous faire aujourd’hui ?":"What would you like to do today?","Rédiger un message":"Write a message","Organiser mes idées":"Organize my ideas","Préparer un appel":"Prepare a call","Envoyer un message":"Send a message","Entrée pour envoyer · Maj + Entrée pour une ligne":"Enter to send · Shift + Enter for a new line","Envoyer":"Send","Écouter la réponse d’Adam":"Listen to Adam’s reply","Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.":"Conversation with an AI. Messages are sent to produce a reply. Avoid sensitive data. Please check sources, as an AI can make mistakes.","Mentions légales":"Legal notice","Conditions générales":"Terms","Politique de confidentialité":"Privacy policy","Contact et signalements":"Contact and reports","Messages":"Messages","Retour au texte":"Back to text","Appel visio":"Video call","Charger la vue 3D":"Load the 3D view","Utilise le micro ou envoie un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.":"Use the microphone or send a message. Speech recognition may be processed by your browser. Camera off.","Micro":"Microphone","Votre fil est vide. Écrivez un premier message ci-dessous.":"Your thread is empty. Write a first message below.","Mon compte / connexion":"My account / log in","Soutenir Adam · faire un don":"Support Adam · donate","Signaler un problème":"Report a problem","Confidentialité":"Privacy","Ouvrir le menu":"Open menu","Menu public":"Public menu","Ouvrir Adam en 3D":"Open Adam in 3D","Voir le buste en 3D":"View the bust in 3D","Réduire la vignette d’Adam":"Shrink Adam’s thumbnail","Masquer la vignette d’Adam":"Hide Adam’s thumbnail","Appel visio avec microphone et son":"Video call with microphone and sound","Ouvrir la visio avec microphone et son":"Open video call with microphone and sound","Conversation écrite avec Adam":"Written conversation with Adam","Fil de discussion":"Discussion thread","Messages de cette page":"Messages on this page","Activer le micro":"Turn on microphone","Couper le son":"Mute sound","Raccrocher":"Hang up","Fermer le menu":"Close menu","Navigation du site":"Site navigation"};
 const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;
