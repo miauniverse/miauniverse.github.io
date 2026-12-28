@@ -1,0 +1,69 @@
+'use strict';
+(()=>{
+ const by=id=>document.getElementById(id),dialog=by('portrait'),mic=by('visioMic'),R=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,epoch=0,muted=false,wantsMic=false,busy=false,resumeTimer=null,retryCount=0,speechTimer=null,parts=[],interim="",speaking=false,connection=null,connected=false,quietUntil=0,tone=null,toneUrl=null,tonePlayed=false,toneActive=false;
+ const status=s=>{by('visioStatus').textContent=s};
+ const micState=()=>{mic.setAttribute('aria-pressed',String(wantsMic));mic.setAttribute('aria-label',wantsMic?'Couper le micro':'Activer le micro')};
+ const unlock=()=>window.adamPCM?.unlock();
+ // Private prototype: readiness is relay AND selected Pocket voice, not Llama inference.
+ const stoppingRecognition=new Set(),GUARD=65;
+ const en=()=>window.adamLang?.()==='en';const local=(fr,english)=>en()?english:fr;
+ const legacy=()=>document.documentElement.dataset.adamAvatar==='3d';
+ // Original 440 Hz telephone ringback: 1.5 s tone, 3.5 s silence, loop until actually ready.
+ function ringback(){const rate=8000,n=rate*5,bytes=new Uint8Array(44+n*2),view=new DataView(bytes.buffer);const tag=(i,t)=>{for(let j=0;j<t.length;j++)bytes[i+j]=t.charCodeAt(j)};tag(0,'RIFF');view.setUint32(4,bytes.length-8,true);tag(8,'WAVE');tag(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);tag(36,'data');view.setUint32(40,n*2,true);for(let i=0;i<rate*1.5;i++){const t=i/rate,fade=Math.min(1,t/.015,(1.5-t)/.03);view.setInt16(44+2*i,Math.round(32767*.24*fade*Math.sin(2*Math.PI*440*t)),true)}return new Blob([bytes],{type:'audio/wav'});}
+ try{if(typeof window.Audio==='function'&&!legacy()){toneUrl=URL.createObjectURL(ringback());tone=new window.Audio();tone.src=toneUrl;tone.preload='auto';tone.playsInline=true;tone.loop=true;tone.volume=.85;tone.load();}}catch{tone=null;}
+ function stopTone(){if(tone&&toneActive){toneActive=false;if(tonePlayed||!tone.paused)quietUntil=Math.max(quietUntil,performance.now()+GUARD);tonePlayed=false;tone.onplaying=null;tone.onerror=null;try{tone.pause();tone.currentTime=0}catch{}}}
+ function playTone(c){if(!tone||muted||busy||stoppingRecognition.size||by('dictate')?.getAttribute('aria-pressed')==='true'||document.hidden||connection!==c||c.phase!=='probe')return;
+  try{toneActive=true;tone.onplaying=()=>{if(connection===c&&c.phase==='probe')tonePlayed=true;else stopTone()};tone.onerror=()=>{if(connection===c)stopTone()};const played=tone.play();played?.then?.(()=>{if(connection!==c)return;if(c.phase==='probe'&&!tone.paused)tonePlayed=true;else stopTone()},()=>{if(connection===c)stopTone()});}catch{stopTone();}
+ }
+ function disposeProbe(c){clearTimeout(c.timer);c.timer=null;if(c.worker){try{c.worker.postMessage({type:'cancel'});c.worker.terminate()}catch{}c.worker=null;}try{c.fetchAbort?.abort()}catch{}c.fetchAbort=null;}
+ function cancelConnection(){const c=connection;connection=null;if(c){disposeProbe(c);if(c.phase==='greeting')window.adamPCM?.stop();}stopTone();if(c)connected=false;}
+ function failConnection(c){if(connection!==c)return;connection=null;disposeProbe(c);if(c.phase==='greeting')window.adamPCM?.stop();stopTone();connected=false;wantsMic=false;micState();status(local('Connexion ou accueil vocal indisponible. Touche le micro pour réessayer.','Connection or voice greeting unavailable. Tap the microphone to retry.'));}
+ function finishGreeting(c){if(connection!==c||!dialog.open||document.hidden)return;connection=null;connected=true;wantsMic=true;micState();status(local('Appel ouvert. Activation du micro…','Call connected. Activating microphone…'));start();}
+ async function playGreeting(c){
+  if(connection!==c||!dialog.open||document.hidden)return;
+  if(muted){finishGreeting(c);return;}
+  c.phase='greeting';status(local('Adam vous accueille…','Adam is greeting you…'));
+  let played=false;try{played=await window.adamPCM?.play(false,c.greeting)}catch{}
+  if(connection!==c||!dialog.open||document.hidden)return;
+  if(!played&&!muted){failConnection(c);return;}
+  // The actual PCM player has finished (or mute explicitly stopped it). Leave a short acoustic tail before ASR.
+  c.phase='echo_guard';c.timer=setTimeout(()=>finishGreeting(c),200);
+ }
+ function tryReady(c){
+  if(connection!==c||c.phase!=='probe'||!c.health||!c.greeting||stoppingRecognition.size||!dialog.open||document.hidden)return;
+  if(busy||by('dictate')?.getAttribute('aria-pressed')==='true'){failConnection(c);return;}
+  disposeProbe(c);stopTone();c.phase='guard';const delay=Math.max(0,Math.ceil(quietUntil-performance.now()));if(delay)c.timer=setTimeout(()=>playGreeting(c),delay);else void playGreeting(c);
+ }
+ async function loadGreeting(c){
+  try{const r=await fetch('accueil-'+c.language+'.wav?v=20261227-pocket-3',{method:'GET',credentials:'same-origin',cache:'force-cache',redirect:'error',signal:c.fetchAbort.signal});if(!r.ok)throw Error('greeting');const bytes=await r.arrayBuffer();if(bytes.byteLength<44||bytes.byteLength>400000)throw Error('greeting');const v=new DataView(bytes);const tag=(i,t)=>[...t].every((ch,j)=>v.getUint8(i+j)===ch.charCodeAt(0));if(!tag(0,'RIFF')||!tag(8,'WAVE')||!tag(12,'fmt ')||!tag(36,'data')||v.getUint32(4,true)!==bytes.byteLength-8||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||v.getUint16(22,true)!==1||v.getUint32(24,true)!==24000||v.getUint16(34,true)!==16||v.getUint32(40,true)!==bytes.byteLength-44||(bytes.byteLength-44)%2)throw Error('greeting');if(connection!==c||c.phase!=='probe')return;
+   // Existing player file API; the last reply PCM is not overwritten.
+   c.greeting={name:'accueil-'+c.language+'.wav',size:bytes.byteLength,arrayBuffer:async()=>bytes};tryReady(c);
+  }catch{if(connection===c&&c.phase==='probe')failConnection(c);}
+ }
+ async function connectReady(){
+  if(!dialog.open||connection||document.hidden)return;connected=false;wantsMic=false;micState();
+  if(busy||by('dictate')?.getAttribute('aria-pressed')==='true'){status(local('Une écoute ou réponse est déjà en cours. Touche le micro pour réessayer ensuite.','A recording or reply is already active. Tap the microphone to retry afterwards.'));return;}
+  status(local('Connexion en cours…','Connecting…'));unlock();
+  const c=connection={worker:null,timer:null,phase:'probe',language:en()?'en':'fr',health:false,greeting:null,fetchAbort:new AbortController()};
+  playTone(c);
+  try{const auth=await window.adamAccess.credentials();if(connection!==c||c.phase!=='probe')return;const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=private-auth-v1',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language){c.health=true;tryReady(c)}else failConnection(c)};w.onerror=()=>failConnection(c);w.onmessageerror=()=>failConnection(c);c.timer=setTimeout(()=>failConnection(c),3500);w.postMessage({type:'connect',language:c.language,auth});void loadGreeting(c);}
+  catch{failConnection(c);}
+ }
+ function stopRecognition(){clearTimeout(resumeTimer);resumeTimer=null;const old=rec;rec=null;if(old){stoppingRecognition.add(old);const ended=old.onend;old.onend=(...args)=>{try{ended?.apply(old,args)}finally{stoppingRecognition.delete(old);const c=connection;if(c?.phase==='probe'){if(!toneActive)playTone(c);tryReady(c)}}};try{old.abort()}catch{}}}
+ const END_SILENCE=1200,MAX_INPUT=600;
+ function clearSpeech(){clearTimeout(speechTimer);speechTimer=null;parts=[];interim="";speaking=false;}
+ function armSpeech(){clearTimeout(speechTimer);speechTimer=null;if(!parts.length&&!interim)return;speechTimer=setTimeout(()=>{speechTimer=null;if(!dialog.open||!wantsMic||busy)return;if(speaking){armSpeech();return;}const phrase=[...parts,interim].join(' ').replace(/\s+/g,' ').trim();clearSpeech();if(!phrase)return;if(phrase.length>MAX_INPUT){status('Phrase trop longue : formule une question plus courte.');return;}stopRecognition();by('visioDraft').value=phrase;by('visioSend').click();},END_SILENCE);}
+ function micOff(){wantsMic=false;retryCount=0;clearSpeech();stopRecognition();micState()}
+ function schedule(delay=400){clearTimeout(resumeTimer);resumeTimer=null;if(wantsMic&&!busy&&dialog.open&&!document.hidden)resumeTimer=setTimeout(()=>{resumeTimer=null;start()},delay)}
+ function start(){if(!dialog.open||!wantsMic||busy||rec||connection||!connected||document.hidden)return;const remaining=quietUntil-performance.now();if(remaining>0){schedule(Math.ceil(remaining));return;}if(!R){micOff();status('Reconnaissance vocale indisponible sur ce navigateur.');return}try{const current=rec=new R();current.lang=(window.adamLang&&window.adamLang()==='en')?'en-US':'fr-FR';current.continuous=true;current.interimResults=true;const seen=new Set();current.onstart=()=>{if(rec===current){window.adamDiagnostic?.mark('asr_listen');status('Je t’écoute…')}};current.onspeechstart=()=>{if(rec===current&&wantsMic&&!busy){window.adamDiagnostic?.mark('speech_start');speaking=true;clearTimeout(speechTimer);speechTimer=null;}};current.onspeechend=()=>{if(rec===current){window.adamDiagnostic?.mark('speech_end');speaking=false;armSpeech();}};current.onresult=e=>{if(rec!==current||!wantsMic||busy)return;retryCount=0;let partial=[];for(let i=0;i<e.results.length;i++){const item=e.results[i],phrase=String(item[0]?.transcript||'').trim();if(!phrase)continue;if(item.isFinal){if(!seen.has(i)){window.adamDiagnostic?.mark('asr_final');seen.add(i);parts.push(phrase);}}else partial.push(phrase);}interim=partial.join(' ');if(!interim)speaking=false;status('Je t’écoute…');armSpeech()};current.onerror=e=>{if(rec!==current)return;if(e.error==='no-speech'){stopRecognition();status('Je reste à l’écoute…');schedule(650);return}if((e.error==='network'||e.error==='aborted')&&retryCount++<2){stopRecognition();status('Micro : reprise de l’écoute…');schedule(900*retryCount);return}micOff();const errs={'not-allowed':'Micro refusé : vérifie l’autorisation.','audio-capture':'Aucun microphone utilisable.','network':'Reconnaissance vocale du navigateur indisponible.','no-speech':'Aucune parole détectée : touche le micro pour reprendre.'};status(errs[e.error]||'Micro interrompu : touche le micro pour reprendre.')};current.onend=()=>{if(rec!==current)return;window.adamDiagnostic?.mark('asr_end');rec=null;speaking=false;if(interim){parts.push(interim);interim='';}if(parts.length&&!speechTimer)armSpeech();if(wantsMic&&!busy){status('Je reste à l’écoute…');schedule(parts.length?100:400)}};current.start()}catch{micOff();status('Impossible de démarrer le micro.')}}
+ mic.onclick=()=>{if(!dialog.open)return;if(connection)return;if(!connected&&!legacy()){connectReady();return;}unlock();if(wantsMic){micOff();status('Micro coupé.');return;}wantsMic=true;retryCount=0;micState();if(!busy)start()};
+ for(const id of ['replayPiper','replayAccueil'])by(id).onclick=async()=>{if(dialog.open&&muted)return;cancelConnection();unlock();stopRecognition();busy=true;const native=window.adamJouerNatif;const ok=native?await native():await window.adamJouerPCM?.();by('replayAccueil').dataset.needed=String(!ok);status(!ok?'Son non confirmé : réessaie la lecture.':by(id).dataset.partialAudio==='true'?local('Extrait reçu : audio incomplet.','Received excerpt: incomplete audio.'):'Réponse terminée.');busy=false;if(wantsMic)schedule(400);};
+ by('callSound').onclick=()=>{unlock();muted=!muted;by('callSound').setAttribute('aria-pressed',String(muted));by('callSound').setAttribute('aria-label',muted?'Rétablir le son':'Couper le son');if(muted){window.adamDiagnostic?.mark('user_stop');stopTone();window.adamPCM?.stop()}else if(connection?.phase==='probe')playTone(connection)};
+ const halt=()=>{cancelConnection();connected=false;micOff();busy=false;window.adamPCM?.stop();};
+ by('callEnd').onclick=()=>{if(dialog.open){epoch++;halt();window.adamDialogue?.stop();dialog.close();}};
+ dialog.addEventListener('close',()=>{epoch++;halt();window.adamDialogue?.stop();muted=false;by('callSound').setAttribute('aria-pressed','false');by('callSound').setAttribute('aria-label','Couper le son')});
+ window.adamCall={pauseForDictation:()=>{if(connection){cancelConnection();status(local('Connexion annulée pour la dictée.','Connection cancelled for dictation.'));}if(dialog.open&&wantsMic){micOff();status('Micro visio en pause pour la dictée.')}},begin:()=>{cancelConnection();connected=legacy();window.adamDiagnostic?.mark('visio_open');epoch++;muted=false;wantsMic=legacy();retryCount=0;micState();by('callSound').setAttribute('aria-pressed','false');by('callSound').setAttribute('aria-label','Couper le son');if(legacy()){unlock();status('Appel ouvert. Activation du micro…');start()}else connectReady()},active:()=>dialog.open,ticket:()=>({active:dialog.open,epoch}),current:t=>!!t&&t.epoch===epoch&&dialog.open,allowAudio:t=>!muted&&(!t?.active||(dialog.open&&t.epoch===epoch)),beforeSend:()=>{cancelConnection();unlock();busy=true;clearSpeech();stopRecognition();},afterSend:t=>{busy=false;if(t?.active&&t.epoch===epoch&&wantsMic&&dialog.open)schedule(350)}};
+ window.addEventListener('adam-language-changed',()=>{const pending=!!connection;cancelConnection();epoch++;clearSpeech();stopRecognition();busy=false;if(pending&&dialog.open){wantsMic=false;micState();status(local('Langue modifiée. Touche le micro pour reconnecter.','Language changed. Tap the microphone to reconnect.'));}else if(wantsMic&&dialog.open)schedule(350);});
+ window.addEventListener('pagehide',event=>{epoch++;halt();if(!event.persisted&&toneUrl){URL.revokeObjectURL(toneUrl);toneUrl=null;}});document.addEventListener('visibilitychange',()=>{if(document.hidden){epoch++;halt()}});
+})();
+
