@@ -285,6 +285,11 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 #portrait.floating-call #visioConversation{display:contents}#portrait.floating-call .call-controls{position:absolute;right:9px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3;padding:0}#portrait.floating-call #visioConversation>.line{display:contents}#portrait.floating-call #visioMic{position:absolute;right:9px;top:102px;z-index:4}#portrait.floating-call #visioStatus{position:absolute;left:10px;right:58px;top:10px;text-align:left;color:#e3f3f0;background:#172329cc;border-radius:8px;padding:4px 7px;font-size:12px;max-width:220px;min-height:0;margin:0;pointer-events:none}#portrait.floating-call #visioStatus:empty{display:none}
 /* Visible caption only during the verified administrator's English reading. */
 #portrait.floating-call.reading-caption #visioReply{display:block!important;position:absolute;left:10px;right:58px;bottom:8px;max-height:min(86px,28%);overflow:auto;z-index:5;margin:0;padding:6px 8px;background:#172329ee;color:#fff;border-radius:8px;font-size:12px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap}
+/* Keep captions outside the bottom call-control hit targets in orb mode. */
+html:not([data-adam-avatar="3d"]) #portrait.floating-call.reading-caption #visioReply{left:10px;right:10px;bottom:58px;max-height:min(86px,28%);box-sizing:border-box}
+#portrait.floating-call.reading-caption .call-controls{z-index:7}
+#portrait.floating-call.reading-caption #visioMic{z-index:8}
+
 #log{scroll-padding-bottom:12px}#openCamera[aria-expanded=true]{visibility:hidden}#replayAccueil:not(:disabled){display:inline-flex!important}#replayAccueil[data-needed=false]:not(:disabled){display:inline-flex!important}
 @media (max-height:520px){#portrait.floating-call{height:min(34dvh,190px)}#portrait.floating-call #visioMic{top:68px}#portrait.floating-call #callSound{display:none}}
 </style><style id="apercu-marc">
