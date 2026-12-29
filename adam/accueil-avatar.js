@@ -1,1 +1,0 @@
-'use strict';(()=>{const d=document.getElementById('portrait'),load=document.getElementById('load3d');function start(){if(d.open&&!load.disabled&&!load.hidden)load.click()}new MutationObserver(start).observe(d,{attributes:true,attributeFilter:['open']});})();

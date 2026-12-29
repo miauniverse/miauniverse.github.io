@@ -2,13 +2,7 @@
 (()=>{
  const by=id=>document.getElementById(id),dialog=by('portrait'),orb=by('adamOrb'),mic=by('visioMic'),status=by('visioStatus');
  if(!dialog||!orb||!mic||!status)return;
- if(document.documentElement.dataset.adamAvatar==='3d'){
-  // The original assets remain untouched and are requested only in the explicit legacy mode.
-  const preview=by('videoBust')?.querySelector('img[data-src]');if(preview)preview.src=preview.dataset.src;
-  const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.append(s)});
-  (async()=>{try{await load('levres.js');await load('vision.js?v=20261227-lazy-v2');await load('accueil-avatar.js?v=appel-integre-prive-3');const b=by('load3d');if(dialog.open&&b&&!b.hidden&&!b.disabled)b.click();}catch{const still=by('still');if(still){still.src='portrait.png';still.hidden=false;}if(by('avatarLoading'))by('avatarLoading').hidden=true;}})();
-  return;
- }
+ // Orb-only public interface: former 3D source assets are archived privately.
  const label=orb.querySelector('.adam-orb-state');let level=0,voice=false,reset=null,current='';
  const english=()=>window.adamLang?.()==='en';
  function listening(){return mic.getAttribute('aria-pressed')==='true'&&/^Je t[’']écoute|^I(?:’|')m listening/i.test(status.textContent.trim());}
