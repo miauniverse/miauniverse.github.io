@@ -594,5 +594,88 @@ window.adamLang=()=>lang;
 for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventListener("click",()=>{const previous=lang;apply(b.dataset.lang,true);if(previous!==lang)window.dispatchEvent(new Event("adam-language-changed"));});
 apply(lang);})();
 </script>
-<script src="dictee-adam.js?v=20261226-dictee"></script><script src="accueil-youtube.js?v=20261229-8"></script></body></html>
+<script src="dictee-adam.js?v=20261226-dictee"></script><div id="intro-overlay" aria-label="Vidéo de bienvenue" style="display:none;position:fixed;right:12px;bottom:clamp(112px,17vh,164px);width:min(384px,calc(100vw - 24px),86vw);background:#17232d;color:#eef8f7;border:1px solid #68c9b9;border-radius:14px;padding:10px;box-shadow:0 12px 30px #0008;z-index:11;align-items:center;justify-content:center;flex-direction:column;gap:12px">
+  <div style="width:100%;aspect-ratio:16/9;min-height:200px"><div id="intro-player"></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px">
+    <button id="intro-unmute">Activer le son / Sound on</button>
+    <button id="intro-close">Fermer / Close</button>
+  </div>
+</div>
+
+<script>
+(() => {
+const VIDEOS = { fr: 'g-_1Pqxr-f4', en: 'MkleoDcLH24' };
+const overlay = document.getElementById('intro-overlay');
+let player = null, apiReady = false, pendingLang = null;
+const preview = new URLSearchParams(location.search).get('accueil') === 'essai';
+const knownKey = 'adamWelcomeKnownAccountV1', seenKey = 'adamWelcomeClaudeCompletedV1';
+function stored(key) { try { return !!localStorage.getItem(key); } catch { return false; } }
+let signedIn = stored(knownKey), authConfirmed = false;
+function remember(key) { try { localStorage.setItem(key, '1'); } catch {} }
+
+function prepareAPI() {
+  if (apiReady || document.getElementById('intro-youtube-api')) return;
+  if (window.YT?.Player) { apiReady = true; if (pendingLang) showIntroVideo(pendingLang); return; }
+  const tag = document.createElement('script');
+  tag.id = 'intro-youtube-api';
+  tag.src = 'https://www.youtube.com/iframe_api';
+  window.onYouTubeIframeAPIReady = () => {
+    apiReady = true;
+    if (pendingLang) showIntroVideo(pendingLang);
+  };
+  document.head.appendChild(tag);
+}
+
+function showIntroVideo(lang) {
+  if (authConfirmed && signedIn) return;
+  lang = (lang || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en';
+  if (!apiReady) { pendingLang = lang; prepareAPI(); return; }
+  pendingLang = null;
+  overlay.style.display = 'flex';
+  if (player) { player.mute(); player.loadVideoById(VIDEOS[lang]); return; }
+  player = new YT.Player('intro-player', {
+    width: '100%', height: '100%', videoId: VIDEOS[lang],
+    playerVars: { autoplay: 1, mute: 1, rel: 0, playsinline: 1, origin: location.origin },
+    events: {
+      onReady: e => { if (overlay.style.display !== 'none') { e.target.mute(); e.target.playVideo(); } },
+      onStateChange: e => { if (e.data === YT.PlayerState.ENDED) closeIntro(); }
+    }
+  });
+}
+
+function closeIntro(markSeen = true) {
+  pendingLang = null;
+  overlay.style.display = 'none';
+  if (player) { try { player.pauseVideo(); } catch {} }
+  if (markSeen && !preview) remember(seenKey);
+}
+
+document.getElementById('intro-close').onclick = () => closeIntro();
+document.getElementById('intro-unmute').onclick = () => player && player.unMute();
+
+// Même source de langue que les boutons French / English sur Adam.
+const siteLang = () => window.adamLang?.() || document.documentElement.lang;
+function start() {
+  if ((!signedIn && !stored(seenKey)) || preview) showIntroVideo(siteLang());
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
+else start();
+window.addEventListener('adam-language-changed', () => {
+  if (!signedIn || preview) showIntroVideo(siteLang());
+});
+document.getElementById('langSwitch')?.addEventListener('click', e => {
+  if (e.target.closest('button[data-lang]') && overlay.style.display === 'none' && !pendingLang && (!signedIn || preview)) showIntroVideo(siteLang());
+});
+
+// Ne pas interrompre un utilisateur connecté, sans faire dépendre l'accueil du menu.
+Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js')]).then(([config, sdk]) => {
+  sdk.onIdTokenChanged(config.firebaseAuth, user => {
+    authConfirmed = true;
+    signedIn = !!user;
+    if (user) { remember(knownKey); closeIntro(false); }
+  });
+}).catch(() => {});
+})();
+</script>
+</body></html>
 
