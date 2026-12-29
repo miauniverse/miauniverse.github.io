@@ -48,11 +48,16 @@ action(labButton,async()=>{
  if(!r.ok){labContent.textContent=tr('Laboratoire fermé ou indisponible.','Laboratory closed or unavailable.');return;}
  labContent.textContent=tr('Bibliothèque : ','Library: ')+(r.result.library.length?r.result.library.map(x=>x.topic+' ('+x.count+')').join(', '):tr('aucun document raccordé','no connected documents'))+tr(' · Ouvre le poste de travail pour vérifier son état. Exécution et publication désactivées.',' · Open the workstation to check its status. Execution and publishing disabled.');
 });
+function updateCourseTools(){const isPrivate=String(courseSelect.value||'').startsWith('formation:');courseQuestion.hidden=askCourse.hidden=isPrivate||!courseSelect.value;courseQuestion.value='';courseAnswer.textContent='';}
+courseSelect.onchange=()=>{courseText.textContent='';updateCourseTools();};
 action(catalogueButton,async()=>{
  if(state!=='admin')return; const rev=revision;clearLibrary();const r=await api('/personal/library/catalog');if(rev!==revision||state!=='admin')return;
  if(!r.ok){courseText.textContent=tr('Bibliothèque indisponible.','Library unavailable.');return;}
- for(const item of r.result.entries){const option=document.createElement('option');option.value=item.id;option.textContent=item.topic+' — '+item.title;courseSelect.append(option);}
- courseSelect.hidden=courseButton.hidden=courseQuestion.hidden=askCourse.hidden=!r.result.entries.length;if(!r.result.entries.length)courseText.textContent=tr('Aucun document.','No document.');else courseSelect.value=r.result.entries[0].id;
+ const groups=new Map(),order=['GitHub','Cloudflare','o2switch','OuiHeberg','Hugging Face','Firebase','Multi-plateformes','Programmation','Jardinage ancien','Formation privée'];
+ for(const item of r.result.entries){if(!item||typeof item.id!=='string'||typeof item.title!=='string')continue;const group=typeof item.group==='string'&&order.includes(item.group)?item.group:item.topic;if(!groups.has(group))groups.set(group,[]);groups.get(group).push(item);}
+ let firstId=null;for(const group of [...groups.keys()].sort((a,b)=>(order.indexOf(a)<0?999:order.indexOf(a))-(order.indexOf(b)<0?999:order.indexOf(b)))){const holder=document.createElement('optgroup');holder.label=group;for(const item of groups.get(group)){const option=document.createElement('option');option.value=item.id;option.textContent=item.title;holder.append(option);firstId??=item.id;}courseSelect.append(holder);}
+ courseSelect.hidden=courseButton.hidden=!firstId;if(!firstId){courseQuestion.hidden=askCourse.hidden=true;courseText.textContent=tr('Aucun document.','No document.');}else{courseSelect.value=firstId;updateCourseTools();}
+ if(r.result.privateReferencesUnavailable)courseText.textContent=tr('Fiches privées momentanément indisponibles.','Private sheets temporarily unavailable.');
 });
 action(courseButton,async()=>{
  if(state!=='admin'||!courseSelect.value)return;const rev=revision;courseText.textContent='';const r=await api('/personal/library/read',{id:courseSelect.value});if(rev!==revision||state!=='admin')return;
@@ -62,7 +67,7 @@ action(courseButton,async()=>{
  courseText.textContent=parts.filter(Boolean).join('\n\n');
 });
 action(askCourse,async()=>{
- if(state!=='admin'||!courseSelect.value||!courseQuestion.value.trim())return;
+ if(state!=='admin'||!courseSelect.value||String(courseSelect.value).startsWith('formation:')||!courseQuestion.value.trim())return;
  const id=courseSelect.value,question=courseQuestion.value.trim(),rev=revision;
  if(!confirm(tr('Autoriser l’envoi de ce document sélectionné et de ta question à Gemini ou Groq pour cette réponse uniquement ?','Allow sending this selected document and your question to Gemini or Groq for this answer only?')))return;
  courseAnswer.textContent=tr('Adam consulte le document…','Adam is consulting the document…');
