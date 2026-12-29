@@ -610,6 +610,13 @@ const overlay = document.getElementById('intro-overlay');
 let player = null, apiReady = false, pendingLang = null, currentVideo = null, receivedPlaying = false, introLang = 'fr', introMuted = true;
 const preview = new URLSearchParams(location.search).get('accueil') === 'essai';
 const knownKey = 'adamWelcomeKnownAccountV1', seenKey = 'adamWelcomeClaudeCompletedV2';
+// Lien de vérification : réinitialise uniquement l'état de cette présentation pour ce navigateur.
+if (new URLSearchParams(location.search).get('accueil') === 'relancer') {
+  try { localStorage.removeItem(seenKey); } catch {}
+  const clean = new URL(location.href);
+  clean.searchParams.delete('accueil');
+  history.replaceState(history.state, '', clean.href);
+}
 function stored(key) { try { return !!localStorage.getItem(key); } catch { return false; } }
 let signedIn = stored(knownKey), authConfirmed = false, autoStarted = false;
 function remember(key) { try { localStorage.setItem(key, '1'); } catch {} }
