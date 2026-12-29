@@ -42,7 +42,7 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
     if(longReading&&['mls-offer','mls-frame','mls-text-complete','partial','answer'].includes(d.type))armTimeout();
     if(d.type==='adam-diagnostic'){if(diagnostic)diagnostic.mark(d.name,d.at);return;}
     if(d.type==='mls-offer'&&d.model==='pocket-bilingual-v1'&&d.language===language)onOffer?.();
-    if(longReading&&d.type==='partial'&&typeof d.text==='string')onPartial?.(d.text.slice(0,4000),{longReading:true});
+    if(d.type==='partial'&&typeof d.text==='string')onPartial?.(d.text.slice(0,4000),{longReading});
     if(d.type==='mls-text-complete'&&typeof d.text==='string')onTextComplete?.(d.text.slice(0,4000),{longReading});
     if(d.type==='mls-failed'&&!audioFailed){audioFailed=true;diagnostic?.mark('audio_error');onAudioError?.();}
     if(d.type==='mls-truncated'&&!audioLimited){audioLimited=true;diagnostic?.mark('audio_cap');onAudioError?.();}
@@ -91,7 +91,7 @@ else{
    const auth=await window.adamAccess.credentials();if(g!==generation)throw Error('Conversation interrompue.');
    saved=window.adamAccess.historySnapshot?.()??null;
    const messages=context.start(auth,q);
-   const result=await real.send(q,{...opt,auth,messages,onTextComplete:(text,meta)=>{if(g===generation&&meta?.longReading&&saved!==null&&!savedAtText&&text.trim()){savedAtText=true;void window.adamAccess.saveHistory(saved,q,text);}opt.onTextComplete?.(text,meta);}});
+   const result=await real.send(q,{...opt,auth,messages,onTextComplete:(text,meta)=>{if(g===generation&&(meta?.longReading||opt.language==='en'&&auth.scope==='admin')&&saved!==null&&!savedAtText&&text.trim()){savedAtText=true;void window.adamAccess.saveHistory(saved,q,text);}opt.onTextComplete?.(text,meta);}});
    if(g===generation){context.complete(result.texte);if(saved!==null&&!savedAtText)void window.adamAccess.saveHistory(saved,q,result.texte);}
    return result;
   }catch(e){if(g===generation&&e?.code==='adam_identity_unavailable')window.adamAccess.markIdentityUnavailable?.();if(g===generation&&e?.code==='adam_identity_denied'){context.reset();window.adamAccess.markIdentityDenied?.();}throw e;}
