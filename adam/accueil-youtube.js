@@ -5,7 +5,7 @@ let closeIntro=null, firstAuthResult=false;
 function showWelcome(){
   'use strict';
   const IDS={fr:'g-_1Pqxr-f4',en:'MkleoDcLH24'};
-  const STORAGE='adamWelcomeVideoV5';
+  const STORAGE='adamWelcomeNativeCompletedV1';
   try{if(!PREVIEW&&localStorage.getItem(STORAGE))return;}catch{}
   if(document.getElementById('adamWelcomeVideo'))return;
   let lang=window.adamLang?.()==='en'?'en':'fr',player=null,iframe=null,generation=0,closed=false,muted=true;
@@ -26,19 +26,20 @@ function showWelcome(){
   function button(action){const b=document.createElement('button');b.type='button';b.dataset.introAction=action;b.style.cssText='border:1px solid #486671;border-radius:8px;background:#23343f;color:#fff;padding:6px 9px;min-height:36px;font:inherit;cursor:pointer;';return b;}
   function localize(){panel.setAttribute('aria-label',tr('Vidéo de bienvenue','Welcome video'));title.textContent=tr('Découvrez Adam','Meet Adam');info.textContent=tr('Inscription gratuite · vidéo courte','Free sign-up · short video');close.setAttribute('aria-label',tr('Fermer la vidéo','Close video'));play.textContent=tr('▶ Lire la vidéo','▶ Play video');mute.textContent=muted?tr('Activer le son','Unmute'):tr('Couper le son','Mute');signup.textContent=tr('Inscription gratuite','Free sign-up');watch.textContent=tr('Voir sur YouTube','Watch on YouTube');watch.href=`https://www.youtube.com/watch?v=${IDS[lang]}`;if(!iframe){area.style.backgroundImage=`linear-gradient(#07121955,#07121955),url(accueil-video-${lang}.webp)`;area.style.backgroundSize='cover';area.style.backgroundPosition='center';}}
   function stopPlayer(){generation++;try{player?.pause();player?.removeAttribute('src');player?.load();}catch{}player=null;iframe?.remove();iframe=null;muted=true;mute.disabled=true;play.disabled=false;area.replaceChildren(play);note.textContent='';}
-  function finish(){if(closed)return;closed=true;stopPlayer();window.removeEventListener('adam-language-changed',languageChanged);document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',finish);panel.remove();try{if(!PREVIEW)localStorage.setItem(STORAGE,'1')}catch{}}
+  function finish(remember=true){if(closed)return;closed=true;stopPlayer();window.removeEventListener('adam-language-changed',languageChanged);document.removeEventListener('keydown',escape);window.removeEventListener('pagehide',pageLeaving);panel.remove();try{if(remember===true&&!PREVIEW)localStorage.setItem(STORAGE,'1')}catch{}}
+  function pageLeaving(){finish(false);}
   function escape(e){if(e.key==='Escape')finish();}
   function languageChanged(){const next=window.adamLang?.()==='en'?'en':'fr';if(next===lang)return;stopPlayer();lang=next;localize();play.onclick();}
-  close.onclick=finish;
+  close.onclick=()=>finish();
   signup.onclick=()=>{finish();document.getElementById('secureAccountPanel')?.scrollIntoView({block:'start'});const signin=[...document.querySelectorAll('#secureAccountPanel button')].find(b=>!b.hidden&&b.textContent.includes('Connexion Google'));signin?.focus();};
   mute.onclick=()=>{if(!player||closed)return;muted=!muted;try{player.muted=muted;localize()}catch{}};
   play.onclick=()=>{if(closed)return;stopPlayer();const mine=++generation;note.textContent=tr('Chargement de la vidéo…','Loading video…');const v=document.createElement('video');player=v;iframe=v;v.muted=true;v.defaultMuted=true;v.autoplay=true;v.playsInline=true;v.controls=true;v.preload='metadata';v.poster=`accueil-video-${lang}.webp`;v.src=`accueil-sec-${lang}.mp4`;v.setAttribute('aria-label',title.textContent);v.style.cssText='width:100%;height:100%;min-height:200px;display:block;background:#0b141a;';area.replaceChildren(v);mute.disabled=false;const current=()=>!closed&&mine===generation;v.addEventListener('playing',()=>{if(current())note.textContent=''});v.addEventListener('volumechange',()=>{if(current()){muted=v.muted;localize()}});v.addEventListener('ended',()=>{if(current())finish()});v.addEventListener('error',()=>{if(current()){note.textContent=tr('Vidéo indisponible. Voir sur YouTube.','Video unavailable. Watch on YouTube.');mute.disabled=true;}});v.play().catch(()=>{if(current())note.textContent=tr('Appuyez sur Lecture pour démarrer.','Press Play to start.')});};
   // Autoplay muted on first visit. Browser may require interaction to enable sound.
   localize();document.body.append(panel);
-  window.addEventListener('adam-language-changed',languageChanged);document.addEventListener('keydown',escape);window.addEventListener('pagehide',finish,{once:true});play.onclick();
+  window.addEventListener('adam-language-changed',languageChanged);document.addEventListener('keydown',escape);window.addEventListener('pagehide',pageLeaving,{once:true});play.onclick();
   // Close the guide when the visitor starts Google sign-in or opens a call.
   document.addEventListener('click',e=>{if(closed||panel.contains(e.target))return;const el=e.target.closest('button,a');if(el&&(el.closest('#secureAccountPanel')||['call','openCamera','dictate','send'].includes(el.id)))finish()},{capture:true});
-  return finish;
+  return ()=>finish(false);
 }
 // Never show or load YouTube until Firebase has resolved the initial auth state.
 onIdTokenChanged(firebaseAuth,user=>{
