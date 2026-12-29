@@ -184,12 +184,13 @@ self.onmessage=async ({data})=>{
  notify("status",{message:"Je rédige la réponse et je vérifie qu’elle se termine correctement…"});
  // Language travels in the request metadata, not inside the visitor’s message.
  const wantsMls = data.serverTom === true && !imageDataUrl;
- const send = turns => fetch(endpoint, {
+ const longReading=responseLanguage==='en'&&a.scope==='admin'&&typeof a.adminSession==='string'&&/^[a-f0-9]{64}$/i.test(a.adminSession);
+ const send = async turns => {const ctrl=longReading?new AbortController():null;const headersTimer=ctrl?setTimeout(()=>ctrl.abort(),75000):null;try{return await fetch(endpoint, {
    method: "POST",
    headers: authHeaders,redirect:"error",
    body: JSON.stringify({messages:turns,externalConsent:a.externalConsent===true, style:detailedResponse ? "detail" : "normal", stream:true, ...(chosenLanguage ? {language:chosenLanguage} : {}), ...(wantsMls ? {voice:"pocket-bilingual-v1",language:responseLanguage} : {})}),
-   signal: AbortSignal.timeout(230000)
- });
+   signal: ctrl?ctrl.signal:AbortSignal.timeout(230000)
+ });}finally{clearTimeout(headersTimer);}};
  const adamVoiceGate = data.adamVoiceGate===true;
  let audioOffered = false;
  const readStream = async (response, prefix = "", depth = 0, turnMessages = messages) => {

@@ -23,28 +23,32 @@ function creerDialogue({fetcher=globalThis.fetch,loc=globalThis.location}={}){
 }
 function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.location,timeout=120000}={}){
  let pending=null;
- return {send(question,{auth=null,spoken=false,language='fr',messages=null,onOffer=null,onFrame=null,onTextComplete=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
+ return {send(question,{auth=null,spoken=false,language='fr',messages=null,onOffer=null,onFrame=null,onTextComplete=null,onPartial=null,onAudioError=null}={}){language=language==='en'?'en':'fr';
   if(!loc||!ADAM_ORIGINS.has(loc.origin))return Promise.reject(Error('Conversation disponible sur le site Interstelliarc.'));
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>600)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
-   const diagnostic=globalThis.adamDiagnostic;let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-secure.js?v=20261229-session-memoire-v1'+(diagnostic?'-diag-v2':''),loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   const diagnostic=globalThis.adamDiagnostic;let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-secure.js?v=20261229-long-reading-en-v1'+(diagnostic?'-diag-v2':''),loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   const longReading=language==='en'&&auth?.scope==='admin'&&typeof auth.adminSession==='string'&&/^[a-f0-9]{64}$/i.test(auth.adminSession);const audioSeconds=longReading?300:90,audioBase64=longReading?20000000:6000000;
    let timer,finished=false,audioFailed=false,audioLimited=false,bytes=0,pcmBytes=0;const frames=[];
    function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;if(diagnostic)diagnostic.mark(error?'request_error':'response_end');error?reject(error):resolve(result);}
    pending={stop:()=>{diagnostic?.mark(globalThis.document?.hidden?'page_hidden':'dialogue_stop');finish(Error('Conversation interrompue.'));}};
-   timer=setTimeout(()=>{diagnostic?.mark('dialogue_timeout');finish(Error('Délai dépassé. Réessaie.'));},timeout);
+   function armTimeout(){clearTimeout(timer);timer=setTimeout(()=>{diagnostic?.mark('dialogue_timeout');finish(Error(longReading?'Aucune progression depuis 90 secondes. Réessaie.':'Délai dépassé. Réessaie.'));},longReading?90000:timeout);}
+   armTimeout();
    worker.onerror=()=>finish(Error('Le moteur de dialogue ne répond pas.'));
    worker.onmessageerror=()=>finish(Error('Réponse illisible.'));
    worker.onmessage=({data:d})=>{
     if(finished)return;
+    if(longReading&&['mls-offer','mls-frame','mls-text-complete','partial','answer'].includes(d.type))armTimeout();
     if(d.type==='adam-diagnostic'){if(diagnostic)diagnostic.mark(d.name,d.at);return;}
     if(d.type==='mls-offer'&&d.model==='pocket-bilingual-v1'&&d.language===language)onOffer?.();
-    if(d.type==='mls-text-complete'&&typeof d.text==='string')onTextComplete?.(d.text.slice(0,4000));
+    if(longReading&&d.type==='partial'&&typeof d.text==='string')onPartial?.(d.text.slice(0,4000),{longReading:true});
+    if(d.type==='mls-text-complete'&&typeof d.text==='string')onTextComplete?.(d.text.slice(0,4000),{longReading});
     if(d.type==='mls-failed'&&!audioFailed){audioFailed=true;diagnostic?.mark('audio_error');onAudioError?.();}
     if(d.type==='mls-truncated'&&!audioLimited){audioLimited=true;diagnostic?.mark('audio_cap');onAudioError?.();}
-    if(!audioFailed&&!audioLimited&&d.type==='mls-frame'&&d.model==='pocket-bilingual-v1'&&d.language===language&&typeof d.audio==='string'&&d.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(d.audio)){const rawBytes=Math.floor(d.audio.length*3/4)-(d.audio.endsWith('==')?2:d.audio.endsWith('=')?1:0);if(!rawBytes||rawBytes%2||d.audio.length%4===1){audioFailed=true;diagnostic?.mark('audio_error');onAudioError?.();return;}if(bytes+d.audio.length>6000000||pcmBytes+rawBytes>24000*2*90){audioLimited=true;diagnostic?.mark('audio_cap');onAudioError?.();return;}bytes+=d.audio.length;pcmBytes+=rawBytes;frames.push(d.audio);onFrame?.(d.audio);}
+    if(!audioFailed&&!audioLimited&&d.type==='mls-frame'&&d.model==='pocket-bilingual-v1'&&d.language===language&&typeof d.audio==='string'&&d.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(d.audio)){const rawBytes=Math.floor(d.audio.length*3/4)-(d.audio.endsWith('==')?2:d.audio.endsWith('=')?1:0);if(!rawBytes||rawBytes%2||d.audio.length%4===1){audioFailed=true;diagnostic?.mark('audio_error');onAudioError?.();return;}if(bytes+d.audio.length>audioBase64||pcmBytes+rawBytes>24000*2*audioSeconds){audioLimited=true;diagnostic?.mark('audio_cap');onAudioError?.();return;}bytes+=d.audio.length;pcmBytes+=rawBytes;frames.push(d.audio);onFrame?.(d.audio);}
     if(d.type==='error'){const e=Error(String(d.error||'Connexion impossible.'));if(['adam_identity_unavailable','adam_identity_denied'].includes(d.code))e.code=d.code;finish(e);}
-    if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim().slice(0,4000):'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:frames,audioIncomplete:audioFailed||audioLimited,audioLimited});}
+    if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim().slice(0,4000):'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:frames,audioIncomplete:audioFailed||audioLimited,audioLimited,longReading});}
    };
    diagnostic?.mark('worker_start');worker.postMessage({type:'question',mode:'chat',auth,spoken:spoken===true,language,serverTom:true,adamVoiceGate:true,...(diagnostic?{diagnostic:true}:{}),messages:messages||[{role:'user',content:question.trim()}]});
   });
@@ -82,13 +86,13 @@ else{
  async send(q,opt={}){
   if(active)throw Error('Une réponse est déjà en cours.');
   if(typeof q!=='string'||!q.trim()||q.length>600)throw Error('Question trop longue ou vide.');
-  active=true;const g=++generation;let saved=null;
+  active=true;const g=++generation;let saved=null,savedAtText=false;
   try{
    const auth=await window.adamAccess.credentials();if(g!==generation)throw Error('Conversation interrompue.');
    saved=window.adamAccess.historySnapshot?.()??null;
    const messages=context.start(auth,q);
-   const result=await real.send(q,{...opt,auth,messages});
-   if(g===generation){context.complete(result.texte);if(saved!==null)void window.adamAccess.saveHistory(saved,q,result.texte);}
+   const result=await real.send(q,{...opt,auth,messages,onTextComplete:(text,meta)=>{if(g===generation&&meta?.longReading&&saved!==null&&!savedAtText&&text.trim()){savedAtText=true;void window.adamAccess.saveHistory(saved,q,text);}opt.onTextComplete?.(text,meta);}});
+   if(g===generation){context.complete(result.texte);if(saved!==null&&!savedAtText)void window.adamAccess.saveHistory(saved,q,result.texte);}
    return result;
   }catch(e){if(g===generation&&e?.code==='adam_identity_unavailable')window.adamAccess.markIdentityUnavailable?.();if(g===generation&&e?.code==='adam_identity_denied'){context.reset();window.adamAccess.markIdentityDenied?.();}throw e;}
   finally{if(g===generation){active=false;void window.adamAccess.refresh();}}
