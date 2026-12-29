@@ -107,8 +107,14 @@
 
  function configureEnglishHints(current){
   if(englishHintsUnavailable||current.lang!=='en-US'||!('phrases' in current)||typeof window.SpeechRecognitionPhrase!=='function')return false;
-  const vocabulary=['Git','GitHub','merge conflict','repository','commit','branch','version control','pull request','Python','JavaScript','TypeScript','Cloudflare','Firebase','Twilio','API','HTTP','database','webhook','function','variable'];if(verifiedEnglish())vocabulary.push('programming','software development','application development','programming language','HTML','CSS','SQL','debugging','deployment','source code','library','lesson','technical reference','gardening');
-  try{current.phrases=vocabulary.map(term=>new window.SpeechRecognitionPhrase(term,1.5));return true;}catch{return false;}
+  const vocabulary=['Git','GitHub','merge conflict','repository','commit','branch','version control','pull request','Python','JavaScript','TypeScript','Cloudflare','Firebase','Twilio','API','HTTP','database','webhook','function','variable'];
+  const precise=new Set();
+  if(verifiedEnglish()){
+   vocabulary.push('programming','software development','application development','programming language','HTML','CSS','SQL','debugging','deployment','source code','library','lesson','technical reference','gardening','HTTPS','JSON','SQLite','PostgreSQL','MySQL','MongoDB','NoSQL','framework','React','Django','Flask','Node.js','Express','Kotlin','Android Studio','type narrowing');
+   for(const term of ['webhook','web hook','REST API','API key','primary key','foreign key','rate limit','vector database','retrieval augmented generation','RAG','embedding','merge conflict','pull request','SQL query','HTTP status']){if(!vocabulary.includes(term))vocabulary.push(term);precise.add(term);}
+  }
+  // Native contextual bias only; never replace the transcript with a preset answer or homophone.
+  try{current.phrases=vocabulary.map(term=>new window.SpeechRecognitionPhrase(term,precise.has(term)?2.8:1.5));return true;}catch{return false;}
  }
  const END_SILENCE=1200,MAX_INPUT=600;
  function clearSpeech(){clearTimeout(speechTimer);speechTimer=null;parts=[];interim="";speaking=false;doubtful=false;}
