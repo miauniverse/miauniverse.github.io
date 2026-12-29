@@ -111,6 +111,7 @@
   const precise=new Set();
   if(verifiedEnglish()){
    vocabulary.push('programming','software development','application development','programming language','HTML','CSS','SQL','debugging','deployment','source code','library','lesson','technical reference','gardening','HTTPS','JSON','SQLite','PostgreSQL','MySQL','MongoDB','NoSQL','framework','React','Django','Flask','Node.js','Express','Kotlin','Android Studio','type narrowing');
+   vocabulary.push('asynchronous programming','discriminated union','idempotency','pagination','atomic transaction','dependency injection','observability','rollback','GitHub Pages','Cloudflare Workers','DNS records','TLS certificate','cPanel','o2switch','continuous integration','staging environment','virtual private server','VPS','virtual environment','Python package','Hugging Face','Linux Bash','API endpoint','JSON object','data structure','compiler','refactoring','unit test');
    for(const term of ['webhook','web hook','REST API','API key','primary key','foreign key','rate limit','vector database','retrieval augmented generation','RAG','embedding','merge conflict','pull request','SQL query','HTTP status']){if(!vocabulary.includes(term))vocabulary.push(term);precise.add(term);}
   }
   // Native contextual bias only; never replace the transcript with a preset answer or homophone.
