@@ -1,12 +1,11 @@
 import {firebaseAuth} from '../firebase-config.js';
 import {onIdTokenChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 const KNOWN='adamWelcomeKnownAccountV1', PREVIEW=new URLSearchParams(location.search).get('accueil')==='essai';
-let closeIntro=null, firstAuthResult=false;
-function showWelcome(){
-  'use strict';
+let closeIntro=null, firstAuthResult=false, authReady=false;
+function showWelcome(force=false){
   const IDS={fr:'g-_1Pqxr-f4',en:'MkleoDcLH24'};
   const STORAGE='adamWelcomeNativeCompletedV1';
-  try{if(!PREVIEW&&localStorage.getItem(STORAGE))return;}catch{}
+  try{if(!force&&!PREVIEW&&localStorage.getItem(STORAGE))return;}catch{}
   if(document.getElementById('adamWelcomeVideo'))return;
   let lang=window.adamLang?.()==='en'?'en':'fr',player=null,iframe=null,generation=0,closed=false,muted=true;
   const tr=(fr,en)=>lang==='en'?en:fr;
@@ -43,8 +42,15 @@ function showWelcome(){
 }
 // Never show or load YouTube until Firebase has resolved the initial auth state.
 onIdTokenChanged(firebaseAuth,user=>{
+  authReady=true;
   if(user){try{localStorage.setItem(KNOWN,'1')}catch{};closeIntro?.();closeIntro=null;firstAuthResult=true;return;}
   if(firstAuthResult)return;firstAuthResult=true;
   try{if(!PREVIEW&&localStorage.getItem(KNOWN))return;}catch{}
   closeIntro=showWelcome()||null;
-},()=>{firstAuthResult=true;closeIntro?.();closeIntro=null;});
+},()=>{authReady=false;firstAuthResult=true;closeIntro?.();closeIntro=null;});
+// An explicit language selection can replay the correct guide; never on an authenticated account.
+document.getElementById('langSwitch')?.addEventListener('click',e=>{
+  if(!e.target.closest('button[data-lang]')||!authReady||firebaseAuth.currentUser)return;
+  if(document.getElementById('adamWelcomeVideo'))return; // active guide already follows adam-language-changed
+  closeIntro=showWelcome(true)||null;
+});
