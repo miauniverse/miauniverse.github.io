@@ -15,6 +15,7 @@ function pcmWav(parts,maxSeconds=90){
 }
 function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioContext,MediaCtor=globalThis.Audio,preferMedia=/Android|iPhone|iPad|iPod/i.test(globalThis.navigator?.userAgent||''),raf=globalThis.requestAnimationFrame,caf=globalThis.cancelAnimationFrame}={}){
  let ctx,node,meter,watchdog,frame,finish=null,epoch=0,frames=null,maxSeconds=90,streamAbort=null,bouche=()=>{};
+ const meterInterval=()=>globalThis.adamLang?.()==='en'&&globalThis.adamAccess?.isVerifiedAdmin?.()===true?50:0;
  let mediaRoute=null,routeElement=null,routeReady=false,routePending=null,clip=null,clipURL=null,workletReady=null;
  function unlock(){try{
   if(!ctx||ctx.state==='closed'){ctx=new AudioCtor();mediaRoute=null;routeElement=null;routeReady=false;routePending=null;workletReady=null;}
@@ -34,7 +35,7 @@ function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioCo
  function stop(ok=false){epoch++;if(streamAbort){streamAbort.abort();streamAbort=null;}clearTimeout(watchdog);watchdog=null;releaseClip();if(frame!=null)caf?.(frame);frame=null;if(node){node.onended=null;try{node.stop()}catch{}try{node.disconnect()}catch{}node=null}if(meter){try{meter.disconnect()}catch{}meter=null}bouche(0);const done=finish;finish=null;done?.(ok);}
  async function play(engine=true,file=null){stop();const id=epoch;if(!ctx||ctx.state!=='running'){if(!await unlock()||id!==epoch)return false;}try{let buffer;if(engine){let v=lirePCM(frames||[],maxSeconds);buffer=ctx.createBuffer(1,v.length,24000);buffer.copyToChannel(v,0);}else{if(!file||file.size>8000000||!file.name.toLowerCase().endsWith('.wav'))return false;buffer=await ctx.decodeAudioData(await file.arrayBuffer());if(buffer.duration>45)return false}if(id!==epoch)return false;
  meter=ctx.createAnalyser();meter.fftSize=1024;node=ctx.createBufferSource();node.buffer=buffer;node.connect(meter);meter.connect(await output());if(id!==epoch)return false;let samples=new Float32Array(1024),level=0;
- return await new Promise(resolve=>{finish=resolve;node.onended=()=>{if(id===epoch){globalThis.adamDiagnostic?.mark('audio_end');stop(true)}};function step(){if(id!==epoch)return;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);frame=raf?.(step)};try{node.start();globalThis.adamDiagnostic?.mark('audio_start');watchdog=setTimeout(()=>{if(id===epoch)stop(false)},Math.ceil(buffer.duration*1000)+4000);step()}catch{stop(false)}});
+ return await new Promise(resolve=>{finish=resolve;node.onended=()=>{if(id===epoch){globalThis.adamDiagnostic?.mark('audio_end');stop(true)}};let lastMeter=-Infinity;const interval=meterInterval();function step(t=performance.now()){if(id!==epoch)return;if(t-lastMeter>=interval){lastMeter=t;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);}frame=raf?.(step)};try{node.start();globalThis.adamDiagnostic?.mark('audio_start');watchdog=setTimeout(()=>{if(id===epoch)stop(false)},Math.ceil(buffer.duration*1000)+4000);step()}catch{stop(false)}});
  }catch{if(id===epoch)stop(false);return false}}
  const buffers={fr:.30,en:.30}; // compromis : départ rapide sans trop de hachage
  function beginStream(language){
@@ -43,7 +44,7 @@ function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioCo
   const response=new Response(body,{headers:{'X-Audio-Format':'pcm_s16le; rate=24000; channels=1'}});
   const done=(async()=>{try{if(!ctx||ctx.state!=='running'){if(!await unlock())return false;}if(id!==epoch)return false;
    meter=ctx.createAnalyser();meter.fftSize=1024;meter.connect(await output());if(id!==epoch)return false;const samples=new Float32Array(1024);let level=0;
-   const step=()=>{if(id!==epoch)return;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);frame=raf?.(step)};step();
+   let lastMeter=-Infinity;const interval=meterInterval();const step=(t=performance.now())=>{if(id!==epoch)return;if(t-lastMeter>=interval){lastMeter=t;meter.getFloatTimeDomainData(samples);const target=ouverture(samples);level+=(target-level)*(target>level?.72:.42);bouche(level<.015?0:level);}frame=raf?.(step)};step();
    let continuous=null;if(workletReady&&typeof globalThis.AudioWorkletNode==='function'){try{if(await workletReady)continuous=(await import('./continuous-player.mjs?v=20261227-streaming-v3')).playContinuous;}catch{}}
    if(id!==epoch)return false;let result;if(continuous){result=await continuous(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],onStart:()=>{started=true;globalThis.adamDiagnostic?.mark('audio_start');},destination:meter});}
    else{const {playPocket}=await import('./pocket-player.mjs?v=20261227-streaming-v3');if(id!==epoch)return false;result=await playPocket(response,ctx,{signal:abort.signal,bufferSeconds:buffers[language],onStart:()=>{started=true;globalThis.adamDiagnostic?.mark('audio_start');},compactPauses:false,destination:meter});}
