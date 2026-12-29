@@ -597,8 +597,8 @@ apply(lang);})();
 <script src="dictee-adam.js?v=20261226-dictee"></script><div id="intro-overlay" aria-label="Vidéo de bienvenue" style="display:none;position:fixed;right:12px;bottom:clamp(112px,17vh,164px);width:min(384px,calc(100vw - 24px),86vw);background:#17232d;color:#eef8f7;border:1px solid #68c9b9;border-radius:14px;padding:10px;box-shadow:0 12px 30px #0008;z-index:11;align-items:center;justify-content:center;flex-direction:column;gap:12px">
   <div style="width:100%;aspect-ratio:16/9;min-height:200px"><div id="intro-player"><span id="intro-status" role="status">Chargement de la vidéo…</span></div></div>
   <div style="display:flex;flex-wrap:wrap;gap:6px">
-    <button id="intro-unmute">Activer le son / Sound on</button>
-    <button id="intro-close">Fermer / Close</button>
+    <button id="intro-unmute" style="background:#94e7d5;color:#14251f;font-weight:800;border:1px solid #94e7d5;border-radius:8px;padding:8px 12px;min-height:44px">▶ Activer le son</button>
+    <button id="intro-close">Fermer</button>
     <a id="intro-watch" href="https://www.youtube.com/watch?v=g-_1Pqxr-f4" target="_blank" rel="noopener noreferrer" style="color:#94e7d5">YouTube</a>
   </div>
 </div>
@@ -607,7 +607,7 @@ apply(lang);})();
 (() => {
 const VIDEOS = { fr: 'g-_1Pqxr-f4', en: 'MkleoDcLH24' };
 const overlay = document.getElementById('intro-overlay');
-let player = null, apiReady = false, pendingLang = null, currentVideo = null, receivedPlaying = false;
+let player = null, apiReady = false, pendingLang = null, currentVideo = null, receivedPlaying = false, introLang = 'fr', introMuted = true;
 const preview = new URLSearchParams(location.search).get('accueil') === 'essai';
 const knownKey = 'adamWelcomeKnownAccountV1', seenKey = 'adamWelcomeClaudeCompletedV2';
 function stored(key) { try { return !!localStorage.getItem(key); } catch { return false; } }
@@ -628,9 +628,11 @@ function prepareAPI() {
   document.head.appendChild(tag);
 }
 
+function soundLabel() { document.getElementById('intro-unmute').textContent = introMuted ? (introLang === 'fr' ? '▶ Activer le son' : '▶ Enable sound') : (introLang === 'fr' ? 'Couper le son' : 'Mute'); }
 function showIntroVideo(lang) {
   if (authConfirmed && signedIn && !preview) return;
   lang = (lang || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en';
+  introLang = lang; introMuted = true; soundLabel(); document.getElementById('intro-close').textContent = lang==='fr'?'Fermer':'Close';
   document.getElementById('intro-watch').href = 'https://www.youtube.com/watch?v=' + VIDEOS[lang];
   overlay.style.display = 'flex';
   if (!apiReady) { pendingLang = lang; prepareAPI(); return; }
@@ -666,7 +668,7 @@ function closeIntro(markSeen = true) {
 }
 
 document.getElementById('intro-close').onclick = () => closeIntro();
-document.getElementById('intro-unmute').onclick = () => player && player.unMute();
+document.getElementById('intro-unmute').onclick = () => { if (!player) return; introMuted = typeof player.isMuted === 'function' ? player.isMuted() : introMuted; if (introMuted) player.unMute(); else player.mute(); introMuted = !introMuted; soundLabel(); };
 
 // Même source de langue que les boutons French / English sur Adam.
 const siteLang = () => window.adamLang?.() || document.documentElement.lang;
