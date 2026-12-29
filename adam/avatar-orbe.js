@@ -3,12 +3,12 @@
  const by=id=>document.getElementById(id),dialog=by('portrait'),orb=by('adamOrb'),mic=by('visioMic'),status=by('visioStatus');
  if(!dialog||!orb||!mic||!status)return;
  // Orb-only public interface: former 3D source assets are archived privately.
- const label=orb.querySelector('.adam-orb-state');let level=0,voice=false,reset=null,current='';
+ const label=orb.querySelector('.adam-orb-state');let level=0,voice=false,reset=null,current='',currentLabel='';
  const english=()=>window.adamLang?.()==='en';
  function listening(){return mic.getAttribute('aria-pressed')==='true'&&/^Je t[’']écoute|^I(?:’|')m listening/i.test(status.textContent.trim());}
  function render(force=false){
   const next=dialog.open?(voice?'speaking':listening()?'listening':'idle'):'idle';
-  if(next!==current||force){current=next;orb.dataset.state=next;dialog.dataset.orbState=next;label.textContent=next==='speaking'?(english()?'Adam is speaking':'Adam parle'):next==='listening'?(english()?'Listening':'À l’écoute'):'';}
+  const newLabel=next==='speaking'?(english()?'Adam is speaking':'Adam parle'):next==='listening'?(english()?(status.textContent.includes('(filtered input)')?'Listening · filtered':'Listening'):'À l’écoute'):'';if(next!==current||force||newLabel!==currentLabel){current=next;currentLabel=newLabel;orb.dataset.state=next;dialog.dataset.orbState=next;label.textContent=newLabel;}
  }
  function amplitude(value){
   if(!dialog.open)return;

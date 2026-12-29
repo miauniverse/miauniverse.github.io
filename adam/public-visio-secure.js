@@ -49,7 +49,52 @@
   try{const auth=await window.adamAccess.credentials();if(connection!==c||c.phase!=='probe')return;const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=private-auth-v1',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language){c.health=true;tryReady(c)}else failConnection(c)};w.onerror=()=>failConnection(c);w.onmessageerror=()=>failConnection(c);c.timer=setTimeout(()=>failConnection(c),3500);w.postMessage({type:'connect',language:c.language,auth});void loadGreeting(c);}
   catch{failConnection(c);}
  }
- function stopRecognition(){clearTimeout(resumeTimer);resumeTimer=null;const old=rec;rec=null;if(old){stoppingRecognition.add(old);stoppingDeadline=performance.now()+2500;const ended=old.onend;old.onend=(...args)=>{try{ended?.apply(old,args)}finally{stoppingRecognition.delete(old);const c=connection;if(c?.phase==='probe'){if(!toneActive)playTone(c);tryReady(c)}}};try{old.abort()}catch{stoppingRecognition.delete(old)}}}
+ // Optional browser-provided audio-only processing for the verified English owner.
+ // No recorder, no new destination: pass the processed microphone track to the same recognizer.
+ let filteredUnavailable=false,pendingMic=null;
+ const filteredInputs=new WeakMap();
+ function releaseInput(current){
+  const stream=filteredInputs.get(current);
+  if(stream){filteredInputs.delete(current);for(const track of stream.getTracks())try{track.stop()}catch{}}
+ }
+ function filteredCaptureSupported(){
+  if(!verifiedEnglish()||filteredUnavailable||!navigator.mediaDevices?.getUserMedia||new URLSearchParams(location.search).get('noise')!=='1')return false;
+  const brands=navigator.userAgentData?.brands||[];
+  const chrome=brands.find(x=>x.brand==='Google Chrome');
+  if(chrome)return Number(chrome.version)>=135;
+  const ua=navigator.userAgent||'';
+  const major=Number(ua.match(/\bChrome\/(\d+)/)?.[1]||0);
+  return major>=135&&!/\b(?:Edg|OPR|SamsungBrowser|Electron)\//.test(ua);
+ }
+ async function startRecognition(current){
+  if(!filteredCaptureSupported()){current.start();return;}
+  pendingMic=current;status('Opening microphone with noise reduction…');
+  let stream=null;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+   // A delayed permission response must never reopen a closed, muted or changed call.
+   if(rec!==current||pendingMic!==current||!dialog.open||!wantsMic||busy||document.hidden){
+    for(const track of stream.getTracks())try{track.stop()}catch{};return;
+   }
+   pendingMic=null;
+   const track=stream.getAudioTracks()[0],settings=track?.getSettings?.()||{};
+   if(!track||track.readyState!=='live'||!(settings.echoCancellation===true||settings.noiseSuppression===true)){
+    for(const t of stream.getTracks())try{t.stop()}catch{};filteredUnavailable=true;current.start();return;
+   }
+   filteredInputs.set(current,stream);
+   try{current.start(track);window.adamDiagnostic?.mark('asr_filtered_track');}catch{
+    releaseInput(current);filteredUnavailable=true;current.start();
+   }
+  }catch(e){
+   if(stream)for(const track of stream.getTracks())try{track.stop()}catch{};
+   if(rec!==current||!dialog.open||!wantsMic||busy||document.hidden)return;
+   pendingMic=null;
+   if(e?.name==='NotAllowedError'||e?.name==='SecurityError'){micOff();status('Microphone permission denied.');return;}
+   filteredUnavailable=true;
+   try{current.start()}catch{micOff();status('Unable to start the microphone.');}
+  }
+ }
+ function stopRecognition(){clearTimeout(resumeTimer);resumeTimer=null;const old=rec;rec=null;if(old){if(pendingMic===old){pendingMic=null;releaseInput(old);return;}releaseInput(old);stoppingRecognition.add(old);stoppingDeadline=performance.now()+2500;const ended=old.onend;old.onend=(...args)=>{try{ended?.apply(old,args)}finally{stoppingRecognition.delete(old);const c=connection;if(c?.phase==='probe'){if(!toneActive)playTone(c);tryReady(c)}}};try{old.abort()}catch{stoppingRecognition.delete(old)}}}
  let englishHintsUnavailable=false,callTurns=0;
  const verifiedEnglish=()=>window.adamLang?.()==='en'&&window.adamAccess?.isVerifiedAdmin?.()===true;
  // Only a new call with output-format modifiers and no subject: do not infer a past topic.
@@ -72,9 +117,9 @@
  function micOff(){wantsMic=false;retryCount=0;clearSpeech();stopRecognition();micState()}
  function schedule(delay=400){clearTimeout(resumeTimer);resumeTimer=null;if(wantsMic&&!busy&&dialog.open&&!document.hidden)resumeTimer=setTimeout(()=>{resumeTimer=null;start()},delay)}
  function start(){if(!dialog.open||!wantsMic||busy||rec||connection||!connected||document.hidden)return;if(stoppingRecognition.size){if(performance.now()<stoppingDeadline){status(local('Reprise de l’écoute…','Resuming microphone…'));schedule(100);return;}for(const old of stoppingRecognition)try{old.abort()}catch{}micOff();status(local('Reprise du micro indisponible : raccroche et recharge la page.','Microphone restart unavailable: hang up and reload the page.'));return;}const remaining=quietUntil-performance.now();if(remaining>0){schedule(Math.ceil(remaining));return;}if(!R){micOff();status('Reconnaissance vocale indisponible sur ce navigateur.');return}try{const current=rec=new R();current.lang=(window.adamLang&&window.adamLang()==='en')?'en-US':'fr-FR';current.continuous=true;current.interimResults=true;current.maxAlternatives=3;const hintsEnabled=configureEnglishHints(current);const seen=new Set();const waitForAudio=verifiedEnglish()&&'onaudiostart' in current;let audioReady=false;
- const listeningReady=()=>{if(rec===current){audioReady=true;window.adamDiagnostic?.mark('asr_listen');status(local('Je t’écoute…','I’m listening…'));}};
+ const listeningReady=()=>{if(rec===current){audioReady=true;window.adamDiagnostic?.mark('asr_listen');status(filteredInputs.has(current)?'I’m listening… (filtered input)':local('Je t’écoute…','I’m listening…'));}};
  if(waitForAudio)current.onaudiostart=listeningReady;
- current.onstart=()=>{if(rec===current){if(!waitForAudio||audioReady)listeningReady();else status('Opening microphone…');}};current.onspeechstart=()=>{if(rec===current&&wantsMic&&!busy){window.adamDiagnostic?.mark('speech_start');speaking=true;clearTimeout(speechTimer);speechTimer=null;}};current.onspeechend=()=>{if(rec===current){window.adamDiagnostic?.mark('speech_end');speaking=false;armSpeech();}};current.onresult=e=>{if(rec!==current||!wantsMic||busy)return;retryCount=0;let partial=[];for(let i=0;i<e.results.length;i++){const item=e.results[i],phrase=String(item[0]?.transcript||'').trim();if(!phrase)continue;if(item.isFinal){if(!seen.has(i)){window.adamDiagnostic?.mark('asr_final');seen.add(i);parts.push(phrase);const confidence=item[0]?.confidence;if(Number.isFinite(confidence)&&confidence>0&&confidence<0.5)doubtful=true;const normalize=t=>String(t||'').normalize('NFC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();const best=normalize(phrase);for(let a=1;a<Math.min(item.length||0,3);a++){const alternative=item[a],score=alternative?.confidence,text=normalize(alternative?.transcript);if(text&&text!==best&&Number.isFinite(confidence)&&Number.isFinite(score)&&confidence>0&&confidence<0.65&&score>0&&Math.abs(confidence-score)<=0.08){doubtful=true;break;}}}}else partial.push(phrase);}interim=partial.join(' ');if(!interim)speaking=false;status(local('Je t’écoute…','I’m listening…'));armSpeech()};current.onerror=e=>{if(rec!==current)return;if(hintsEnabled&&e.error==='phrases-not-supported'){englishHintsUnavailable=true;stopRecognition();status(local('Reprise de l’écoute…','Resuming microphone…'));schedule(400);return;}if(e.error==='no-speech'){stopRecognition();status('Je reste à l’écoute…');schedule(650);return}if((e.error==='network'||e.error==='aborted')&&retryCount++<2){stopRecognition();status('Micro : reprise de l’écoute…');schedule(900*retryCount);return}micOff();const errs={'not-allowed':'Micro refusé : vérifie l’autorisation.','audio-capture':'Aucun microphone utilisable.','network':'Reconnaissance vocale du navigateur indisponible.','no-speech':'Aucune parole détectée : touche le micro pour reprendre.'};status(errs[e.error]||'Micro interrompu : touche le micro pour reprendre.')};current.onend=()=>{if(rec!==current)return;window.adamDiagnostic?.mark('asr_end');rec=null;speaking=false;if(interim||doubtful)askRepeat();else if(parts.length&&!speechTimer)armSpeech();if(wantsMic&&!busy){status('Je reste à l’écoute…');schedule(parts.length?100:400)}};current.start()}catch{micOff();status('Impossible de démarrer le micro.')}}
+ current.onstart=()=>{if(rec===current){if(!waitForAudio||audioReady)listeningReady();else status('Opening microphone…');}};current.onspeechstart=()=>{if(rec===current&&wantsMic&&!busy){window.adamDiagnostic?.mark('speech_start');speaking=true;clearTimeout(speechTimer);speechTimer=null;}};current.onspeechend=()=>{if(rec===current){window.adamDiagnostic?.mark('speech_end');speaking=false;armSpeech();}};current.onresult=e=>{if(rec!==current||!wantsMic||busy)return;retryCount=0;let partial=[];for(let i=0;i<e.results.length;i++){const item=e.results[i],phrase=String(item[0]?.transcript||'').trim();if(!phrase)continue;if(item.isFinal){if(!seen.has(i)){window.adamDiagnostic?.mark('asr_final');seen.add(i);parts.push(phrase);const confidence=item[0]?.confidence;if(Number.isFinite(confidence)&&confidence>0&&confidence<0.5)doubtful=true;const normalize=t=>String(t||'').normalize('NFC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();const best=normalize(phrase);for(let a=1;a<Math.min(item.length||0,3);a++){const alternative=item[a],score=alternative?.confidence,text=normalize(alternative?.transcript);if(text&&text!==best&&Number.isFinite(confidence)&&Number.isFinite(score)&&confidence>0&&confidence<0.65&&score>0&&Math.abs(confidence-score)<=0.08){doubtful=true;break;}}}}else partial.push(phrase);}interim=partial.join(' ');if(!interim)speaking=false;status(filteredInputs.has(current)?'I’m listening… (filtered input)':local('Je t’écoute…','I’m listening…'));armSpeech()};current.onerror=e=>{if(rec!==current)return;if(hintsEnabled&&e.error==='phrases-not-supported'){englishHintsUnavailable=true;stopRecognition();status(local('Reprise de l’écoute…','Resuming microphone…'));schedule(400);return;}if(filteredInputs.has(current)&&['audio-capture','network','language-not-supported'].includes(e.error)){filteredUnavailable=true;stopRecognition();status('Resuming standard microphone recognition…');schedule(400);return;}if(e.error==='no-speech'){stopRecognition();status('Je reste à l’écoute…');schedule(650);return}if((e.error==='network'||e.error==='aborted')&&retryCount++<2){stopRecognition();status('Micro : reprise de l’écoute…');schedule(900*retryCount);return}micOff();const errs={'not-allowed':'Micro refusé : vérifie l’autorisation.','audio-capture':'Aucun microphone utilisable.','network':'Reconnaissance vocale du navigateur indisponible.','no-speech':'Aucune parole détectée : touche le micro pour reprendre.'};status(errs[e.error]||'Micro interrompu : touche le micro pour reprendre.')};current.onend=()=>{releaseInput(current);if(rec!==current)return;window.adamDiagnostic?.mark('asr_end');rec=null;speaking=false;if(interim||doubtful)askRepeat();else if(parts.length&&!speechTimer)armSpeech();if(wantsMic&&!busy){status('Je reste à l’écoute…');schedule(parts.length?100:400)}};void startRecognition(current).catch(()=>{if(rec===current){micOff();status('Impossible de démarrer le micro.')}})}catch{micOff();status('Impossible de démarrer le micro.')}}
  mic.onclick=()=>{if(!dialog.open)return;if(connection)return;if(!connected&&!legacy()){connectReady();return;}unlock();if(wantsMic){micOff();status('Micro coupé.');return;}wantsMic=true;retryCount=0;micState();if(!busy)start()};
  for(const id of ['replayPiper','replayAccueil'])by(id).onclick=async()=>{if(dialog.open&&muted)return;cancelConnection();unlock();stopRecognition();busy=true;const native=window.adamJouerNatif;const ok=native?await native():await window.adamJouerPCM?.();by('replayAccueil').dataset.needed=String(!ok);status(!ok?'Son non confirmé : réessaie la lecture.':by(id).dataset.partialAudio==='true'?local('Extrait reçu : audio incomplet.','Received excerpt: incomplete audio.'):'Réponse terminée.');busy=false;if(wantsMic)schedule(400);};
  by('callSound').onclick=()=>{unlock();muted=!muted;by('callSound').setAttribute('aria-pressed',String(muted));by('callSound').setAttribute('aria-label',muted?'Rétablir le son':'Couper le son');if(muted){window.adamDiagnostic?.mark('user_stop');stopTone();window.adamPCM?.stop()}else if(connection?.phase==='probe')playTone(connection)};
