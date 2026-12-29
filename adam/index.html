@@ -595,10 +595,11 @@ for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventLi
 apply(lang);})();
 </script>
 <script src="dictee-adam.js?v=20261226-dictee"></script><div id="intro-overlay" aria-label="Vidéo de bienvenue" style="display:none;position:fixed;right:12px;bottom:clamp(112px,17vh,164px);width:min(384px,calc(100vw - 24px),86vw);background:#17232d;color:#eef8f7;border:1px solid #68c9b9;border-radius:14px;padding:10px;box-shadow:0 12px 30px #0008;z-index:11;align-items:center;justify-content:center;flex-direction:column;gap:12px">
-  <div style="width:100%;aspect-ratio:16/9;min-height:200px"><div id="intro-player"></div></div>
+  <div style="width:100%;aspect-ratio:16/9;min-height:200px"><div id="intro-player"><span id="intro-status" role="status">Chargement de la vidéo…</span></div></div>
   <div style="display:flex;flex-wrap:wrap;gap:6px">
     <button id="intro-unmute">Activer le son / Sound on</button>
     <button id="intro-close">Fermer / Close</button>
+    <a id="intro-watch" href="https://www.youtube.com/watch?v=g-_1Pqxr-f4" target="_blank" rel="noopener noreferrer" style="color:#94e7d5">YouTube</a>
   </div>
 </div>
 
@@ -610,7 +611,7 @@ let player = null, apiReady = false, pendingLang = null;
 const preview = new URLSearchParams(location.search).get('accueil') === 'essai';
 const knownKey = 'adamWelcomeKnownAccountV1', seenKey = 'adamWelcomeClaudeCompletedV1';
 function stored(key) { try { return !!localStorage.getItem(key); } catch { return false; } }
-let signedIn = stored(knownKey), authConfirmed = false;
+let signedIn = stored(knownKey), authConfirmed = false, autoStarted = false;
 function remember(key) { try { localStorage.setItem(key, '1'); } catch {} }
 
 function prepareAPI() {
@@ -619,6 +620,7 @@ function prepareAPI() {
   const tag = document.createElement('script');
   tag.id = 'intro-youtube-api';
   tag.src = 'https://www.youtube.com/iframe_api';
+  tag.onerror = () => { const status = document.getElementById('intro-status'); if (status) status.textContent = 'Lecteur YouTube indisponible / Player unavailable'; };
   window.onYouTubeIframeAPIReady = () => {
     apiReady = true;
     if (pendingLang) showIntroVideo(pendingLang);
@@ -629,9 +631,10 @@ function prepareAPI() {
 function showIntroVideo(lang) {
   if (authConfirmed && signedIn) return;
   lang = (lang || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en';
+  document.getElementById('intro-watch').href = 'https://www.youtube.com/watch?v=' + VIDEOS[lang];
+  overlay.style.display = 'flex';
   if (!apiReady) { pendingLang = lang; prepareAPI(); return; }
   pendingLang = null;
-  overlay.style.display = 'flex';
   if (player) { player.mute(); player.loadVideoById(VIDEOS[lang]); return; }
   player = new YT.Player('intro-player', {
     width: '100%', height: '100%', videoId: VIDEOS[lang],
@@ -656,7 +659,7 @@ document.getElementById('intro-unmute').onclick = () => player && player.unMute(
 // Même source de langue que les boutons French / English sur Adam.
 const siteLang = () => window.adamLang?.() || document.documentElement.lang;
 function start() {
-  if ((!signedIn && !stored(seenKey)) || preview) showIntroVideo(siteLang());
+  if (!autoStarted && ((!signedIn && !stored(seenKey)) || preview)) { autoStarted = true; showIntroVideo(siteLang()); }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
 else start();
@@ -673,6 +676,7 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
     authConfirmed = true;
     signedIn = !!user;
     if (user) { remember(knownKey); closeIntro(false); }
+    else start();
   });
 }).catch(() => {});
 })();
