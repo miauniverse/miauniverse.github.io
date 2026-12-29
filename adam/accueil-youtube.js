@@ -1,7 +1,6 @@
-import {firebaseAuth} from '../firebase-config.js';
-import {onIdTokenChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 const KNOWN='adamWelcomeKnownAccountV1', PREVIEW=new URLSearchParams(location.search).get('accueil')==='essai';
-let closeIntro=null, firstAuthResult=false, authReady=false, apiPromise=null;
+let closeIntro=null, firstAuthResult=false, authReady=false, apiPromise=null, firebaseAuth=null, signedIn=false;
+const alreadyKnown=()=>{try{return !!localStorage.getItem(KNOWN)}catch{return false}};
 function showWelcome(force=false){
   const IDS={fr:'g-_1Pqxr-f4',en:'MkleoDcLH24'};
   const STORAGE='adamWelcomeYouTubeCompletedV1';
@@ -53,17 +52,19 @@ function showWelcome(force=false){
   document.addEventListener('click',e=>{if(closed||panel.contains(e.target))return;const el=e.target.closest('button,a');if(el&&(el.closest('#secureAccountPanel')||['call','openCamera','dictate','send'].includes(el.id)))finish()},{capture:true});
   return ()=>finish(false);
 }
-// Never show or load YouTube until Firebase has resolved the initial auth state.
-onIdTokenChanged(firebaseAuth,user=>{
-  authReady=true;
-  if(user){try{localStorage.setItem(KNOWN,'1')}catch{};closeIntro?.();closeIntro=null;firstAuthResult=true;return;}
-  if(firstAuthResult)return;firstAuthResult=true;
-  try{if(!PREVIEW&&localStorage.getItem(KNOWN))return;}catch{}
-  closeIntro=showWelcome()||null;
-},()=>{authReady=false;firstAuthResult=true;closeIntro?.();closeIntro=null;});
-// An explicit language selection can replay the correct guide; never on an authenticated account.
+// The public welcome is independent of the account panel and the login menu.
+function showFirstVisit(){if(firstAuthResult)return;firstAuthResult=true;if(!PREVIEW&&alreadyKnown())return;closeIntro=showWelcome()||null;}
+function acceptAuth(user){authReady=true;signedIn=!!user;if(signedIn){try{localStorage.setItem(KNOWN,'1')}catch{};closeIntro?.();closeIntro=null;firstAuthResult=true;return;}showFirstVisit();}
+// Prefer Firebase's real initial result. If the account SDK is unavailable, the public
+// page still works for unknown visitors; known accounts never auto-open on uncertainty.
+let authTimer=setTimeout(()=>{if(!firstAuthResult&&!alreadyKnown()){authReady=true;showFirstVisit();}},2500);
+Promise.all([import('../firebase-config.js'),import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js')]).then(([config,sdk])=>{
+  firebaseAuth=config.firebaseAuth;
+  sdk.onIdTokenChanged(firebaseAuth,user=>{clearTimeout(authTimer);acceptAuth(user)},()=>{clearTimeout(authTimer);if(!alreadyKnown()){authReady=true;showFirstVisit();}});
+}).catch(()=>{clearTimeout(authTimer);if(!alreadyKnown()){authReady=true;showFirstVisit();}});
 document.getElementById('langSwitch')?.addEventListener('click',e=>{
-  if(!e.target.closest('button[data-lang]')||!authReady||firebaseAuth.currentUser)return;
-  if(document.getElementById('adamWelcomeVideo'))return; // active guide already follows adam-language-changed
-  closeIntro=showWelcome(true)||null;
+  if(!e.target.closest('button[data-lang]')||signedIn||firebaseAuth?.currentUser)return;
+  if(!authReady&&alreadyKnown())return;
+  if(document.getElementById('adamWelcomeVideo'))return;
+  closeIntro=showWelcome(true)||null;firstAuthResult=true;
 });
