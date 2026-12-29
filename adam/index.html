@@ -595,9 +595,9 @@ for(const b of document.querySelectorAll("#langSwitch [data-lang]"))b.addEventLi
 apply(lang);})();
 </script>
 <script src="dictee-adam.js?v=20261226-dictee"></script><div id="intro-overlay" aria-label="Vidéo de bienvenue" style="display:none;position:fixed;right:12px;bottom:clamp(112px,17vh,164px);width:min(384px,calc(100vw - 24px),86vw);background:#17232d;color:#eef8f7;border:1px solid #68c9b9;border-radius:14px;padding:10px;box-shadow:0 12px 30px #0008;z-index:11;align-items:center;justify-content:center;flex-direction:column;gap:12px">
-  <div style="width:100%;aspect-ratio:16/9;min-height:200px"><div id="intro-player"><span id="intro-status" role="status">Chargement de la vidéo…</span></div></div>
-  <div style="display:flex;flex-wrap:wrap;gap:6px">
-    <button id="intro-unmute" style="background:#94e7d5;color:#14251f;font-weight:800;border:1px solid #94e7d5;border-radius:8px;padding:8px 12px;min-height:44px">▶ Activer le son</button>
+  <div id="intro-video-area" style="position:relative;width:100%;aspect-ratio:16/9;min-height:200px"><div id="intro-player"><span id="intro-status" role="status">Chargement de la vidéo…</span></div>
+    <button id="intro-unmute" style="background:#94e7d5;color:#14251f;font-weight:800;border:1px solid #94e7d5;border-radius:8px;padding:8px 12px;min-height:44px;width:max-content;max-width:90%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1;box-shadow:0 2px 8px #0008">▶ Activez le son pour découvrir Adam</button></div>
+  <div id="intro-controls" style="display:flex;flex-wrap:wrap;gap:6px">
     <button id="intro-close">Fermer</button>
     <a id="intro-watch" href="https://www.youtube.com/watch?v=g-_1Pqxr-f4" target="_blank" rel="noopener noreferrer" style="color:#94e7d5">YouTube</a>
   </div>
@@ -628,7 +628,12 @@ function prepareAPI() {
   document.head.appendChild(tag);
 }
 
-function soundLabel() { document.getElementById('intro-unmute').textContent = introMuted ? (introLang === 'fr' ? '▶ Activer le son' : '▶ Enable sound') : (introLang === 'fr' ? 'Couper le son' : 'Mute'); }
+function soundLabel() {
+  const button = document.getElementById('intro-unmute'), area = document.getElementById('intro-video-area'), controls = document.getElementById('intro-controls');
+  button.textContent = introMuted ? (introLang === 'fr' ? '▶ Activez le son pour découvrir Adam' : '▶ Turn on sound to discover Adam') : (introLang === 'fr' ? 'Couper le son' : 'Mute');
+  if (introMuted) { area.append(button); Object.assign(button.style,{position:'absolute',top:'50%',left:'50%',transform:'translate(-50%,-50%)'}); }
+  else { controls.prepend(button); Object.assign(button.style,{position:'static',top:'auto',left:'auto',transform:'none'}); }
+}
 function showIntroVideo(lang) {
   if (authConfirmed && signedIn && !preview) return;
   lang = (lang || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en';
