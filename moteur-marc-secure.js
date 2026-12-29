@@ -41,7 +41,7 @@ self.onmessage=async ({data})=>{
  const diagnostic=data.diagnostic===true,diagSeen=diagnostic?new Set():null;const markDiag=name=>{if(diagSeen&&!diagSeen.has(name)){diagSeen.add(name);notify('adam-diagnostic',{name,at:performance.timeOrigin+performance.now()});}};
  try{
  notify("thinking");
- const sourceMessages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-6);
+ const sourceMessages=(data.messages||[]).filter(m=>["user","assistant"].includes(m.role)).slice(-9);
  const imageDataUrl=typeof data.imageDataUrl==="string"?data.imageDataUrl:"";
  if(imageDataUrl && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl)||imageDataUrl.length>1_500_000)) throw Error("Image invalide ou trop volumineuse.");
  const messages=sourceMessages.map((m,index)=>({role:m.role,content:String(m.content).slice(index===sourceMessages.length-1?-6000:-3000)}));
@@ -252,11 +252,12 @@ self.onmessage=async ({data})=>{
    const needsContinuation = Boolean(speechBody) && !completeEnding && !isNumericOnly(endingCheck);
    if (depth < 2 && needsContinuation) {
      const followup = [
-       ...turnMessages,
+       ...turnMessages.slice(-7).map((m,i,list)=>i===list.length-1&&depth===0?{role:"user",content:question}:m),
        {role:"assistant", content:completed.slice(-1000)},
        {role:"user", content:"La réponse précédente s’est arrêtée au milieu d’une phrase. Continue à partir du dernier mot de l’extrait précédent, sans répéter son texte, termine cette phrase puis conclus normalement."}
      ];
      try {
+       while (followup.length>2 && new TextEncoder().encode(JSON.stringify(followup.slice(0,-1))).length>6800) {followup.shift();while(followup[0]?.role==="assistant"&&followup.length>2)followup.shift();}
        const next = await send(followup);
        if (!next.ok) throw Error("Le service n’a pas accepté la demande de continuation.");
        return await readStream(next, answer, depth + 1, followup);
@@ -268,7 +269,7 @@ self.onmessage=async ({data})=>{
    return answer;
  };
  markDiag('fetch_start');const response = await send(messages);markDiag('headers');
- if(!response.ok){if(response.status===429){const language=responseLanguage==='en'?'en':'fr';notify('answer',{answer:language==='en'?'You have reached your daily allowance. Please come back tomorrow.':'Vous avez atteint votre quota quotidien. Revenez demain.'});return;}throw Error("Service Cloudflare indisponible (HTTP "+response.status+").");}
+ if(!response.ok){if(response.status===401||response.status===403){let issue;try{issue=(await response.clone().json()).error}catch{}if(issue==='registration_required'||issue==='access_denied'){notify('error',{code:'adam_identity_denied',error:responseLanguage==='en'?'Access must be verified again.':'Accès à vérifier de nouveau.'});return;}}if(response.status===503){let issue;try{issue=(await response.clone().json()).error}catch{}if(issue==='temporarily_unavailable'){notify('error',{code:'adam_identity_unavailable',error:responseLanguage==='en'?'Connection check temporarily unavailable. Retry without signing in again.':'Contrôle de connexion momentanément indisponible. Réessaie sans te reconnecter.'});return;}}if(response.status===429){const language=responseLanguage==='en'?'en':'fr';notify('answer',{answer:language==='en'?'You have reached your daily allowance. Please come back tomorrow.':'Vous avez atteint votre quota quotidien. Revenez demain.'});return;}throw Error("Service Cloudflare indisponible (HTTP "+response.status+").");}
  const responseLanguageHeader=response.headers.get("X-Marc-Language");
  if(!chosenLanguage&&(responseLanguageHeader==="fr"||responseLanguageHeader==="en")) { responseLanguage=responseLanguageHeader; notify("locale",{language:responseLanguage}); }
  const contentType = response.headers.get("content-type") || "";
