@@ -50,12 +50,24 @@ action(labButton,async()=>{
 });
 function updateCourseTools(){const isPrivate=String(courseSelect.value||'').startsWith('formation:');courseQuestion.hidden=askCourse.hidden=isPrivate||!courseSelect.value;courseQuestion.value='';courseAnswer.textContent='';}
 courseSelect.onchange=()=>{courseText.textContent='';updateCourseTools();};
+const libraryTools=['GitHub','Cloudflare','o2switch','OuiHeberg','Hugging Face','Firebase','Multi-plateformes'];
+const libraryGroupOrder=['Agriculture · Jardinage ancien','Agriculture · Général',...libraryTools.map(t=>'Programmation · '+t),'Programmation · Général','Formation privée · Écoute et autres'];
+function libraryGroup(item){
+ const title=String(item.title||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ // Historical topic is authoritative; new unnamed themes are classified by title only.
+ if(item.topic==='Jardinage ancien'||item.topic==='Agriculture')return item.topic==='Jardinage ancien'?'Agriculture · Jardinage ancien':'Agriculture · Général';
+ if(libraryTools.includes(item.group))return 'Programmation · '+item.group;
+ if(item.topic==='Programmation')return 'Programmation · Général';
+ if(/\b(?:agriculture|agricole|agronomie|agronomique|jardinage|jardin|jardins|potager|potagers|horticulture|permaculture|tomate|tomates|semis|plante|plantes|recolte|recoltes|sol|compost|irrigation|cultures)\b/u.test(title))return /\b(?:ancien|ancienne|tradition|traditionnel|historique)\b/u.test(title)?'Agriculture · Jardinage ancien':'Agriculture · Général';
+ if(/\b(?:programmation|programmer|programme|code|coder|javascript|typescript|python|html|css|sqlite|sql|api|developpement|logiciel|logiciels|algorithme|algorithmes|debug|debogage|application|applications|intelligence artificielle)\b/u.test(title))return 'Programmation · Général';
+ return 'Formation privée · Écoute et autres';
+}
 action(catalogueButton,async()=>{
  if(state!=='admin')return; const rev=revision;clearLibrary();const r=await api('/personal/library/catalog');if(rev!==revision||state!=='admin')return;
  if(!r.ok){courseText.textContent=tr('Bibliothèque indisponible.','Library unavailable.');return;}
- const groups=new Map(),order=['GitHub','Cloudflare','o2switch','OuiHeberg','Hugging Face','Firebase','Multi-plateformes','Programmation','Jardinage ancien','Formation privée'];
- for(const item of r.result.entries){if(!item||typeof item.id!=='string'||typeof item.title!=='string')continue;const group=typeof item.group==='string'&&order.includes(item.group)?item.group:item.topic;if(!groups.has(group))groups.set(group,[]);groups.get(group).push(item);}
- let firstId=null;for(const group of [...groups.keys()].sort((a,b)=>(order.indexOf(a)<0?999:order.indexOf(a))-(order.indexOf(b)<0?999:order.indexOf(b)))){const holder=document.createElement('optgroup');holder.label=group;for(const item of groups.get(group)){const option=document.createElement('option');option.value=item.id;option.textContent=item.title;holder.append(option);firstId??=item.id;}courseSelect.append(holder);}
+ const groups=new Map();
+ for(const item of r.result.entries){if(!item||typeof item.id!=='string'||typeof item.title!=='string')continue;const group=libraryGroup(item);if(!groups.has(group))groups.set(group,[]);groups.get(group).push(item);}
+ let firstId=null;for(const group of libraryGroupOrder.filter(group=>groups.has(group))){const holder=document.createElement('optgroup');holder.label=group;for(const item of groups.get(group)){const option=document.createElement('option');option.value=item.id;option.textContent=item.title;holder.append(option);firstId??=item.id;}courseSelect.append(holder);}
  courseSelect.hidden=courseButton.hidden=!firstId;if(!firstId){courseQuestion.hidden=askCourse.hidden=true;courseText.textContent=tr('Aucun document.','No document.');}else{courseSelect.value=firstId;updateCourseTools();}
  if(r.result.privateReferencesUnavailable)courseText.textContent=tr('Fiches privées momentanément indisponibles.','Private sheets temporarily unavailable.');
 });
