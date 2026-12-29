@@ -609,17 +609,7 @@ const VIDEOS = { fr: 'g-_1Pqxr-f4', en: 'MkleoDcLH24' };
 const overlay = document.getElementById('intro-overlay');
 let player = null, apiReady = false, pendingLang = null, currentVideo = null, receivedPlaying = false, introLang = 'fr', introMuted = true;
 const preview = new URLSearchParams(location.search).get('accueil') === 'essai';
-const knownKey = 'adamWelcomeKnownAccountV1', seenKey = 'adamWelcomeClaudeCompletedV2';
-// Lien de vérification : réinitialise uniquement l'état de cette présentation pour ce navigateur.
-if (new URLSearchParams(location.search).get('accueil') === 'relancer') {
-  try { localStorage.removeItem(seenKey); } catch {}
-  const clean = new URL(location.href);
-  clean.searchParams.delete('accueil');
-  history.replaceState(history.state, '', clean.href);
-}
-function stored(key) { try { return !!localStorage.getItem(key); } catch { return false; } }
-let signedIn = stored(knownKey), authConfirmed = false, autoStarted = false;
-function remember(key) { try { localStorage.setItem(key, '1'); } catch {} }
+let signedIn = false, authConfirmed = false, autoStarted = false;
 
 function prepareAPI() {
   if (apiReady || document.getElementById('intro-youtube-api')) return;
@@ -671,12 +661,11 @@ function showIntroVideo(lang) {
   });
 }
 
-function closeIntro(markSeen = true) {
+function closeIntro() {
   pendingLang = null;
   receivedPlaying = false;
   overlay.style.display = 'none';
   if (player) { try { player.pauseVideo(); } catch {} }
-  if (markSeen && !preview) remember(seenKey);
 }
 
 document.getElementById('intro-close').onclick = () => closeIntro();
@@ -685,7 +674,7 @@ document.getElementById('intro-unmute').onclick = () => { if (!player) return; i
 // Même source de langue que les boutons French / English sur Adam.
 const siteLang = () => window.adamLang?.() || document.documentElement.lang;
 function start() {
-  if (!autoStarted && ((!signedIn && !stored(seenKey)) || preview)) { autoStarted = true; showIntroVideo(siteLang()); }
+  if (!autoStarted && (!signedIn || preview)) { autoStarted = true; showIntroVideo(siteLang()); }
 }
 function initialStart() { if (authConfirmed || preview) start(); else setTimeout(start, 1500); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialStart, { once: true });
@@ -702,7 +691,7 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
   sdk.onIdTokenChanged(config.firebaseAuth, user => {
     authConfirmed = true;
     signedIn = !!user;
-    if (user) { remember(knownKey); if (!preview) closeIntro(false); else start(); }
+    if (user) { if (!preview) closeIntro(); else start(); }
     else start();
   });
 }).catch(() => {});
