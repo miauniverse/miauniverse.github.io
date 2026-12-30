@@ -102,5 +102,5 @@ else{
  };
  window.addEventListener('adam-account-cleared',()=>window.adamDialogue.clearContext());
  window.addEventListener('pagehide',()=>window.adamDialogue.clearContext());
- document.addEventListener('visibilitychange',()=>{if(document.hidden)window.adamDialogue.stop()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.adamCall?.keepResponseOnHidden?.())window.adamDialogue.stop()});
 }
