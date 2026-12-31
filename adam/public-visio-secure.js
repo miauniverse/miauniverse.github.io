@@ -21,32 +21,44 @@
  function finishGreeting(c){if(connection!==c||!dialog.open||document.hidden)return;connection=null;connected=true;wantsMic=true;micState();status(local('Appel ouvert. Activation du micro…','Call connected. Activating microphone…'));start();}
  async function playGreeting(c){
   if(connection!==c||!dialog.open||document.hidden)return;
-  if(muted){finishGreeting(c);return;}
+  if(muted||!c.greeting){finishGreeting(c);return;}
   c.phase='greeting';status(local('Adam vous accueille…','Adam is greeting you…'));
   let played=false;try{played=await window.adamPCM?.play(false,c.greeting)}catch{}
   if(connection!==c||!dialog.open||document.hidden)return;
-  if(!played&&!muted){failConnection(c);return;}
+  if(!played&&!muted){finishGreeting(c);return;}
   // The actual PCM player has finished (or mute explicitly stopped it). Leave a short acoustic tail before ASR.
   c.phase='echo_guard';c.timer=setTimeout(()=>finishGreeting(c),200);
  }
  function tryReady(c){
-  if(connection!==c||c.phase!=='probe'||!c.health||!c.greeting||stoppingRecognition.size||!dialog.open||document.hidden)return;
+  if(connection!==c||c.phase!=='probe'||!c.health||!c.greetingReady||stoppingRecognition.size||!dialog.open||document.hidden)return;
   if(busy||by('dictate')?.getAttribute('aria-pressed')==='true'){failConnection(c);return;}
   disposeProbe(c);stopTone();c.phase='guard';const delay=Math.max(0,Math.ceil(quietUntil-performance.now()));if(delay)c.timer=setTimeout(()=>playGreeting(c),delay);else void playGreeting(c);
  }
- async function loadGreeting(c){
-  try{const r=await fetch('accueil-'+c.language+'.wav?v=20261227-pocket-3',{method:'GET',credentials:'same-origin',cache:'force-cache',redirect:'error',signal:c.fetchAbort.signal});if(!r.ok)throw Error('greeting');const bytes=await r.arrayBuffer();if(bytes.byteLength<44||bytes.byteLength>400000)throw Error('greeting');const v=new DataView(bytes);const tag=(i,t)=>[...t].every((ch,j)=>v.getUint8(i+j)===ch.charCodeAt(0));if(!tag(0,'RIFF')||!tag(8,'WAVE')||!tag(12,'fmt ')||!tag(36,'data')||v.getUint32(4,true)!==bytes.byteLength-8||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||v.getUint16(22,true)!==1||v.getUint32(24,true)!==24000||v.getUint16(34,true)!==16||v.getUint32(40,true)!==bytes.byteLength-44||(bytes.byteLength-44)%2)throw Error('greeting');if(connection!==c||c.phase!=='probe')return;
-   // Existing player file API; the last reply PCM is not overwritten.
-   c.greeting={name:'accueil-'+c.language+'.wav',size:bytes.byteLength,arrayBuffer:async()=>bytes};tryReady(c);
-  }catch{if(connection===c&&c.phase==='probe')failConnection(c);}
+ // Full greeting is the existing static asset; the authenticated relay supplies
+ // the short generic Pocket clip from a shared voice-language cache (no new LLM call).
+ function greetingFile(bytes,name){
+  if(bytes.byteLength<44||bytes.byteLength>400000)throw Error('greeting');const v=new DataView(bytes);const tag=(i,t)=>[...t].every((ch,j)=>v.getUint8(i+j)===ch.charCodeAt(0));if(!tag(0,'RIFF')||!tag(8,'WAVE')||!tag(12,'fmt ')||!tag(36,'data')||v.getUint32(4,true)!==bytes.byteLength-8||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||v.getUint16(22,true)!==1||v.getUint32(24,true)!==24000||v.getUint16(34,true)!==16||v.getUint32(40,true)!==bytes.byteLength-44||(bytes.byteLength-44)%2)throw Error('greeting');return {name,size:bytes.byteLength,arrayBuffer:async()=>bytes};
+ }
+ async function readGreeting(c){
+  const name='accueil-'+c.language+'.wav';
+  try{const r=await fetch(name+'?v=20261227-pocket-3',{method:'GET',credentials:'same-origin',cache:'force-cache',redirect:'error',signal:c.fetchAbort.signal});if(!r.ok)throw Error('greeting');return greetingFile(await r.arrayBuffer(),name);}catch{return null;}
+ }
+ async function selectGreeting(c,kind,audio){
+  if(connection!==c||c.phase!=='probe')return;
+  let greeting=null;
+  if(!muted&&kind==='full')greeting=await (c.clips.full||readGreeting(c));
+  if(!muted&&kind==='return')try{if(typeof audio==='string'&&audio.length<=533336){const bytes=Uint8Array.from(atob(audio),ch=>ch.charCodeAt(0));greeting=greetingFile(bytes.buffer,'accueil-retour-'+c.language+'.wav');}}catch{}
+  if(connection!==c||c.phase!=='probe'||c.greetingReady)return;
+  c.greeting=greeting;c.greetingReady=true;tryReady(c);
  }
  async function connectReady(){
   if(!dialog.open||connection||document.hidden)return;connected=false;wantsMic=false;micState();
   if(busy||by('dictate')?.getAttribute('aria-pressed')==='true'){status(local('Une écoute ou réponse est déjà en cours. Touche le micro pour réessayer ensuite.','A recording or reply is already active. Tap the microphone to retry afterwards.'));return;}
   status(local('Connexion en cours…','Connecting…'));unlock();
-  const c=connection={worker:null,timer:null,phase:'probe',language:en()?'en':'fr',health:false,greeting:null,fetchAbort:new AbortController()};
+  const c=connection={worker:null,timer:null,phase:'probe',language:en()?'en':'fr',health:false,greeting:null,greetingReady:false,clips:{},fetchAbort:new AbortController()};
   playTone(c);
-  try{const auth=await window.adamAccess.credentials();if(connection!==c||c.phase!=='probe')return;const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=private-auth-v1',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language){c.health=true;tryReady(c)}else failConnection(c)};w.onerror=()=>failConnection(c);w.onmessageerror=()=>failConnection(c);c.timer=setTimeout(()=>failConnection(c),3500);w.postMessage({type:'connect',language:c.language,auth});void loadGreeting(c);}
+  if(!muted)c.clips.full=readGreeting(c);
+  try{const auth=await window.adamAccess.credentials();if(connection!==c||c.phase!=='probe')return;const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=20261231-daily-greeting-cache-v1',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language&&['full','return','none'].includes(data.greeting)){c.health=true;void selectGreeting(c,data.greeting,data.greetingAudio)}else failConnection(c)};w.onerror=()=>failConnection(c);w.onmessageerror=()=>failConnection(c);c.timer=setTimeout(()=>{if(connection===c&&c.phase==='probe'&&c.health){c.greeting=null;c.greetingReady=true;tryReady(c)}else failConnection(c)},3500);w.postMessage({type:'connect',language:c.language,auth,audible:!muted});}
   catch{failConnection(c);}
  }
  // Optional browser-provided audio-only processing for the verified English owner.
@@ -175,3 +187,20 @@
  window.addEventListener('pagehide',event=>{epoch++;halt();if(!event.persisted&&toneUrl){URL.revokeObjectURL(toneUrl);toneUrl=null;}});document.addEventListener('visibilitychange',()=>{const owner=window.adamAccess?.isVerifiedAdmin?.()===true;if(document.hidden){const canResume=owner&&dialog.open&&(connected||visibilityPaused),resumeMic=canResume&&(wantsMic||visibilityResumeMic);if(canResume&&keepResponseOnHidden()){visibilityPaused=true;visibilityResumeMic=resumeMic;wantsMic=false;clearSpeech();stopRecognition();micState();status(local('Réponse en cours. Micro en pause.','Reply in progress. Microphone paused.'));return;}epoch++;halt();visibilityPaused=canResume;visibilityResumeMic=resumeMic;if(owner&&dialog.open)status(canResume?local('Micro en pause pendant le changement de fenêtre.','Microphone paused while switching windows.'):local('Appel interrompu : touche le micro pour reconnecter.','Call interrupted: tap to reconnect.'));return;}if(!visibilityPaused)return;const resume=owner&&dialog.open&&visibilityResumeMic;visibilityPaused=false;visibilityResumeMic=false;if(!owner||!dialog.open)return;connected=true;wantsMic=resume;retryCount=0;captureRetries=0;micState();if(busy){status(local('Adam répond…','Adam is replying…'));return;}if(resume){status(local('Reprise de l’écoute…','Resuming microphone…'));schedule(350);}else status(local('Micro coupé. Touche le micro pour reprendre.','Microphone off. Tap to resume.'));});
 })();
 
+
+// Explicit admin-only preparation; absent during normal visits and calls.
+(()=>{
+ if(new URLSearchParams(location.search).get('preparer-accueil')!=='1')return;
+ const panel=document.createElement('section'),button=document.createElement('button'),status=document.createElement('p');panel.setAttribute('aria-label','Préparation des accueils vocaux');panel.style.cssText='position:fixed;bottom:1rem;left:1rem;right:1rem;z-index:2147483647;padding:1rem;color:#fff;background:#172333;border:1px solid #6f859c;border-radius:12px;max-width:560px;margin:0 auto';button.type='button';button.textContent='Préparer les deux accueils vocaux';status.textContent='Administrateur uniquement. Ferme Adam avant de préparer les voix.';panel.append(button,status);document.body.append(panel);
+ let clips=[];
+ button.addEventListener('click',async()=>{
+  if(button.disabled)return;
+  if(document.getElementById('portrait')?.open||window.adamCall?.active?.()){status.textContent='Raccroche avant cette préparation.';return;}
+  if(!window.adamAccess?.isVerifiedAdmin?.()){status.textContent='Connecte-toi au compte administrateur et déverrouille ton espace.';return;}
+  button.disabled=true;for(const x of clips){URL.revokeObjectURL(x.src);x.remove()}clips=[];
+  try{const a=await window.adamAccess.credentials();if(a.scope!=='admin'||typeof a.token!=='string'||typeof a.adminSession!=='string')throw Error('Compte administrateur requis');
+   for(const language of ['fr','en']){status.textContent=language==='fr'?'Préparation de Victor…':'Préparation de Bill…';const response=await fetch('https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/ready?language='+language,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.token,'X-Admin-Session':a.adminSession},body:JSON.stringify({action:'greeting-warm'}),cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(25000)});if(!response.ok)throw Error('Préparation indisponible');const r=await response.json();if(!r.warmed||typeof r.greetingAudio!=='string'||r.greetingAudio.length>533336)throw Error('Audio incomplet');const b=Uint8Array.from(atob(r.greetingAudio),c=>c.charCodeAt(0));if(b.length<44||String.fromCharCode(...b.subarray(0,4))!=='RIFF'||String.fromCharCode(...b.subarray(8,12))!=='WAVE')throw Error('Audio invalide');const audio=document.createElement('audio');audio.controls=true;audio.setAttribute('aria-label',language==='fr'?'Victor : Ravi de vous revoir':'Bill : Glad to see you again');audio.src=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));audio.style.display='block';clips.push(audio);panel.append(audio);}
+   status.textContent='Les deux accueils sont prêts. Écoute Victor puis Bill pour vérifier leur prononciation.';
+  }catch{status.textContent='Préparation incomplète. Réessaie seulement lorsque Adam est fermé.';}finally{button.disabled=false;}
+ });
+})();
