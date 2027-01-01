@@ -1,5 +1,5 @@
 'use strict';
-// Adaptive PCM reserve: start early on measured sound, dynamic stall budget, full-clip fallback.
+// Adaptive PCM reserve: start early on measured sound, conservative dynamic stall budget, full-clip fallback.
 // Never touch PCM bytes, the speaker, or the backend.
 function createAdamAudioGate({start,now=()=>performance.now(),language='fr'}={}){
  let state='probe',first=null,seconds=0,firstSeconds=0,queued=[],stream=null,text='',lastTextAt=-Infinity,prediction=null,history=[];
@@ -29,12 +29,11 @@ function createAdamAudioGate({start,now=()=>performance.now(),language='fr'}={})
     const conservative=.95*Math.min(seconds/elapsed,...rates);
     let jitter=0;for(let i=1;i<history.length;i++)jitter=Math.max(jitter,(history[i][0]-history[i-1][0])/1000);
     const remaining=Math.max(0,estimate-seconds);
-    const dynamicNeed=conservative>0?Math.max(.75,1+Math.min(.3,2*jitter)+remaining*Math.max(0,1/conservative-1)):Infinity;
-    if(dynamicNeed<legacyNeed&&seconds>=dynamicNeed){begin('dynamic-1s',rate,dynamicNeed);return;}
+    const dynamicNeed=conservative>0?Math.max(2.2,2+Math.min(.3,2*jitter)+remaining*Math.max(0,1/conservative-1)):Infinity;
+    if(dynamicNeed<legacyNeed&&seconds>=dynamicNeed){begin('dynamic-safe',rate,dynamicNeed);return;}
    }
    if(elapsed>=1&&seconds>=legacyNeed){begin('predicted',rate,legacyNeed);return;}
   }
-  if(elapsed>=1.2&&seconds>=1.5){begin('audio-first',rate,Math.min(seconds,.9));return;}
   if(seconds>90||queued.length>6000){state='buffer';queued=[];}
  }
  return {push,setText,finish(){return state==='stream'?stream:null;},cancel(){state='cancelled';queued=[];stream?.cancel?.();},get mode(){return state;},get decision(){return prediction;}};
