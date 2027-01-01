@@ -2,7 +2,26 @@
 (()=>{
  const by=id=>document.getElementById(id),dialog=by('portrait'),mic=by('visioMic'),R=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,epoch=0,muted=false,wantsMic=false,busy=false,visibilityPaused=false,visibilityResumeMic=false,resumeTimer=null,retryCount=0,speechTimer=null,parts=[],interim="",speaking=false,connection=null,connected=false,quietUntil=0,tone=null,toneUrl=null,tonePlayed=false,toneActive=false;
  const status=s=>{by('visioStatus').textContent=s};
- const micState=()=>{mic.setAttribute('aria-pressed',String(wantsMic));mic.setAttribute('aria-label',wantsMic?'Couper le micro':'Activer le micro')};
+ let lessonLock=null, requestingLock=false;
+ const lessonVisible=()=>connected && dialog.open && !document.hidden && window.adamAccess?.isVerifiedAdmin?.()===true;
+ async function syncLessonScreen(){
+  if(!lessonVisible()){
+   const old=lessonLock;lessonLock=null;
+   if(old)await old.release().catch(()=>{});
+   return;
+  }
+  if(requestingLock||lessonLock||!navigator.wakeLock)return;
+  requestingLock=true;
+  try{
+   const lock=await navigator.wakeLock.request('screen');
+   if(!lessonVisible()){await lock.release();return;}
+   lessonLock=lock;
+   lock.addEventListener('release',()=>{if(lessonLock===lock)lessonLock=null;},{once:true});
+  }catch{}finally{requestingLock=false;}
+ }
+ document.addEventListener('visibilitychange',syncLessonScreen);
+ window.addEventListener('focus',syncLessonScreen);
+ const micState=()=>{void syncLessonScreen();mic.setAttribute('aria-pressed',String(wantsMic));mic.setAttribute('aria-label',wantsMic?'Couper le micro':'Activer le micro')};
  const unlock=()=>window.adamPCM?.unlock();
  // Private prototype: readiness is relay AND selected Pocket voice, not Llama inference.
  const stoppingRecognition=new Set(),GUARD=65;let stoppingDeadline=0,doubtful=false;
