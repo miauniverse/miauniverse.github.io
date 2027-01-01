@@ -416,11 +416,38 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <p id="emptyPanel" hidden>Votre fil est vide. Écrivez un premier message ci-dessous.</p>
 <div id="messages" role="log" aria-live="polite" aria-label="Messages de cette page"></div>
 </div>
-<div id="compose">
+<style>
+#adamAttach{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%;font-size:23px}
+#adamAttach[hidden],#inspectPanel [hidden]{display:none!important}
+#inspectPanel{width:min(94vw,540px);max-height:92dvh;overflow:auto;padding:20px;text-align:left;color:#eef8fc;background:#17232d}
+#inspectPanel h2{font-size:21px;margin:0}#inspectPanel p{font-size:14px;line-height:1.45;color:#c6d6e0;margin:10px 0}
+#inspectPanel .ir{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+#inspectPanel button{padding:9px 13px;font-size:14px;min-height:40px}
+#inspectPanel textarea,#inspectPanel pre{display:block;width:100%;margin:7px 0;padding:10px;border:1px solid #536977;border-radius:12px;background:#0d1822;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;max-height:26vh;overflow:auto}
+#inspectPanel textarea{font:inherit;min-height:74px}
+#inspectPanel video,#inspectPanel canvas{display:block;max-height:32vh;max-width:100%;margin:auto;border-radius:10px}
+#inspectPanel::backdrop{background:#020a11c9}
+#inspectPanel #inspectInfo{color:#8ce7e1}
+@media(max-width:550px){#box:has(#adamAttach:not([hidden])){grid-template-columns:minmax(0,1fr) auto;gap:4px}#box:has(#adamAttach:not([hidden])) .composeRow{justify-content:flex-end;gap:4px}#adamPublicWeb{padding:5px!important}#box:has(#adamAttach:not([hidden])) #draft{width:100%;min-width:0}}
+</style>
+<dialog id="inspectPanel" aria-labelledby="inspectTitle">
+<div class="ir"><h2 id="inspectTitle">Pièce jointe · Admin</h2><button class="border" id="inspectEnd" style="margin-left:auto">Fermer</button></div>
+<p>Une photo, une capture d’écran ou un fichier texte ou code UTF-8 de 64 Kio maximum. Masque les informations privées et les clés d’accès.</p>
+<div class="ir"><button class="border" id="inspectCamera">Caméra</button><button class="border" id="inspectChoose">Choisir un fichier</button><button id="inspectTest" class="border">Page test</button><input hidden type="file" id="inspectFile" accept="image/jpeg,image/png,image/webp,text/plain,.txt,.py,.js,.ts,.jsx,.tsx,.json,.html,.css,.md,.csv,.yml,.yaml,.sql,.java,.rs,.c,.cpp,.h,.cs,.php,.go,.sh,.xml,.toml,.mjs,.vue,.rb"></div>
+<video hidden muted autoplay playsinline id="inspectLive"></video><button hidden id="inspectSnap">Prendre la photo</button>
+<canvas hidden id="inspectPhoto"></canvas><pre hidden id="inspectText"></pre>
+<p id="inspectInfo" role="status"></p>
+<label for="inspectAsk">Ta question ou la modification souhaitée</label><textarea id="inspectAsk" rows="2" maxlength="600" placeholder="Que signifie cette erreur ?"></textarea>
+<p>Envoi à Google Gemini de la question et de la pièce jointe uniquement. Aucun ajout à la mémoire d’Adam. Aucune exécution ni recherche Web.</p>
+<div class="ir"><button id="inspectRead" disabled>Analyser</button><button id="inspectPreview" class="border" hidden>Aperçu local</button><button id="inspectEdit" class="border" hidden>Autoriser une correction</button></div>
+</dialog><style>#trialView{width:min(96vw,1150px);max-height:94dvh;padding:16px;background:#17232d;color:#eef8fc}#trialView::backdrop{background:#020a11c9}#trialView header,#trialView footer{position:static;display:flex;align-items:center;gap:8px;flex-wrap:wrap;height:auto;margin:8px 0}#trialView button{padding:9px 13px}#trialView pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:55vh;text-align:left;background:#0d1822;padding:12px;border-radius:12px;user-select:text}#trialView iframe{width:100%;height:55vh;background:white;border:0;border-radius:12px}#trialView [hidden]{display:none!important}#trialView .split{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,1fr);gap:10px}#trialView .split pre{margin:0}#trialView p{font-size:14px;color:#c6d6e0}@media(max-width:700px){#trialView .split{display:block}#trialView iframe{height:39vh}#trialView .split pre{max-height:20vh}}</style>
+<dialog id="trialView" aria-label="Vérification de la copie"><header><strong id="trialTitle">Page test privée</strong><button class="border" style="margin-left:auto" id="trialClose">Fermer</button></header>
+<p id="trialHelp"></p><div id="trialBody"><iframe hidden id="trialFrame" sandbox="" referrerpolicy="no-referrer" title="Rendu HTML isolé"></iframe><pre id="trialCode"></pre></div>
+<footer><button id="trialReject" class="border">Refuser</button><button id="trialAccept">Accepter et télécharger la copie</button></footer></dialog><div id="compose">
 <div id="box">
 <label class="sr" for="draft">Envoyer un message</label>
 <textarea id="draft" rows="1" maxlength="600" placeholder="Envoyer un message" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
-<div class="composeRow"><button class="border" type="button" id="adamPublicWeb" hidden style="padding:6px 10px">Web</button><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
+<div class="composeRow"><button hidden id="adamAttach" class="border" type="button" aria-label="Caméra, fichier ou page test" title="Caméra, fichier ou page test">+</button><button class="border" type="button" id="adamPublicWeb" hidden style="padding:6px 10px">Web</button><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
 <button id="dictate" class="border" type="button" aria-label="Dicter un message" aria-pressed="false" title="Dicter un message"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#micro"/></svg></button><button id="send" class="primary" type="button" aria-label="Envoyer">Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
 </div>
 <button class="border" id="replayAccueil" data-needed="false" disabled>Écouter la réponse d’Adam</button><p id="notice" role="status"></p><p id="iaWarning" role="note" style="font-size:11px;line-height:1.3;text-align:center;margin:0;padding:2px 6px 4px;color:var(--ink)">Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.</p>
@@ -511,6 +538,112 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
   draft.style.height=Math.min(88,Math.max(34,draft.scrollHeight))+'px';
   // The actual click validates its current value; do not lock on a missed input event.
  }
+{
+const panel=$('inspectPanel'),openBtn=$('adamAttach'),file=$('inspectFile'),cam=$('inspectLive'),pic=$('inspectPhoto'),msg=$('inspectInfo'),ask=$('inspectAsk'),trial=$('trialView'),frame=$('trialFrame'),code=$('trialCode');
+let item=null,stream=null,seq=0,pending=null;
+const owner=()=>window.adamAccess?.isVerifiedAdmin?.()===true;
+function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;cam.srcObject=null;cam.hidden=$('inspectSnap').hidden=true}
+function resetItem(){
+ seq++;pending?.abort();pending=null;stopCam();item=null;file.value='';pic.hidden=true;pic.width=pic.height=1;
+ $('inspectText').hidden=true;$('inspectText').textContent='';msg.textContent='';
+ $('inspectRead').disabled=true;$('inspectEdit').hidden=$('inspectPreview').hidden=true;
+}
+function clearTrial(){frame.removeAttribute('srcdoc');code.textContent='';$('trialAccept').onclick=null}
+function leave(){resetItem();ask.value='';trial.close();clearTrial();panel.close()}
+function checkOwner(){openBtn.hidden=!owner();if(openBtn.hidden&&(panel.open||trial.open))leave()}
+window.addEventListener('adam-account-cleared',leave);window.addEventListener('pagehide',leave);
+window.addEventListener('adam-account-revalidated',checkOwner);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cam.srcObject){stopCam();seq++;msg.textContent='Caméra arrêtée.'}});
+new MutationObserver(records=>{if(records.some(r=>r.target!==openBtn&&r.target!==searchButton))checkOwner()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+checkOwner();
+openBtn.onclick=()=>{if(!owner())return;resetItem();ask.value=draft.value;panel.showModal()};
+$('inspectEnd').onclick=leave;panel.oncancel=leave;
+function ready(x){
+ item=x;msg.textContent=x.name+' · aperçu local';$('inspectRead').disabled=false;
+ $('inspectEdit').hidden=x.kind!=='text';$('inspectEdit').textContent=x.fresh?'Autoriser la création':'Autoriser une correction';
+ $('inspectPreview').hidden=!x.html||!!x.fresh;
+ if(x.kind==='text'){$('inspectText').hidden=false;$('inspectText').textContent=x.data}
+}
+function photo(source,w,h){
+ if(!w||!h)throw Error('Image indisponible.');
+ const k=Math.min(1,1600/Math.max(w,h));pic.width=Math.max(1,Math.round(w*k));pic.height=Math.max(1,Math.round(h*k));
+ const ctx=pic.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,pic.width,pic.height);ctx.drawImage(source,0,0,pic.width,pic.height);
+ const data=pic.toDataURL('image/jpeg',.84).split(',')[1];if(!data||data.length>1500000)throw Error('Photo trop lourde. Recadre-la.');
+ pic.hidden=false;ready({kind:'jpeg',data,name:'Photo JPEG'});
+}
+$('inspectCamera').onclick=async()=>{
+ if(!owner()||pending)return;resetItem();const n=seq;
+ try{const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600}},audio:false});
+ if(n!==seq||!panel.open||document.hidden||!owner()){source.getTracks().forEach(t=>t.stop());return}
+ stream=source;cam.srcObject=source;cam.hidden=$('inspectSnap').hidden=false;msg.textContent='Aperçu local · aucun envoi en direct.';
+ }catch{if(seq===n)msg.textContent='Caméra inaccessible. Vérifie les permissions ou choisis une image.'}
+};
+$('inspectSnap').onclick=()=>{if(!stream||!owner())return;try{photo(cam,cam.videoWidth,cam.videoHeight);stopCam()}catch(e){msg.textContent=e.message}};
+$('inspectChoose').onclick=()=>{if(owner()&&!pending){resetItem();file.click()}};
+file.onchange=async()=>{
+ const f=file.files[0],n=seq;if(!f||!owner()||!panel.open)return;
+ try{
+ if(/^image\/(jpeg|png|webp)$/.test(f.type)){
+ if(f.size>10000000)throw Error('Image limitée à 10 Mo.');
+ const bitmap=await createImageBitmap(f);try{if(seq===n&&owner())photo(bitmap,bitmap.width,bitmap.height)}finally{bitmap.close()}return;
+ }
+ if(f.size>65536||!/[.](txt|py|js|ts|jsx|tsx|json|html?|css|md|csv|ya?ml|sql|java|rs|c|cpp|h|cs|php|go|sh|xml|toml|mjs|vue|rb)$/i.test(f.name))throw Error('Choisis un fichier texte ou code de 64 Kio maximum.');
+ const data=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+ if(!data.trim()||/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(data))throw Error('Fichier vide ou binaire.');
+ if(n===seq&&owner())ready({kind:'text',name:f.name,data,html:/\.html?$/i.test(f.name)});
+ }catch(e){if(n===seq)msg.textContent=e.message}
+};
+$('inspectTest').onclick=()=>{if(!owner()||pending)return;resetItem();ready({kind:'text',html:true,fresh:true,name:'page-test.html',data:'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Essai</title></head><body></body></html>'});msg.textContent='Décris la page HTML et CSS à créer, puis autorise la création.';ask.focus()};
+function safePage(html){
+ const t=document.createElement('template');t.innerHTML=html;
+ const allowed=new Set('style main article aside section header footer nav div span p pre code strong b i em small h1 h2 h3 h4 h5 h6 blockquote br hr ul ol li dl dt dd table tbody thead tr th td figure figcaption button label a details summary'.split(' '));
+ for(const el of t.content.querySelectorAll('*')){
+  if(el.namespaceURI!=='http://www.w3.org/1999/xhtml'||!allowed.has(el.localName)){el.remove();continue}
+  for(const a of [...el.attributes])if(!['class','id','style','title','lang','dir'].includes(a.name))el.removeAttribute(a.name);
+  if(el.localName==='button')el.disabled=true;
+ }
+ return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><style>body{overflow-wrap:anywhere;pointer-events:none}</style>'+t.innerHTML;
+}
+function review(x,source,proposal){
+ if(!owner()||!panel.open)return;
+ clearTrial();code.textContent=source;frame.hidden=!x.html;$('trialBody').classList.toggle('split',!!x.html);
+ if(x.html)frame.srcdoc=safePage(source);
+ $('trialTitle').textContent=x.html?'Page test privée':'Copie proposée';
+ $('trialHelp').textContent=(x.html?'Aperçu statique filtré, sans scripts, formulaires ni ressources externes. ':'')+'Relis le code. L’original ne sera pas modifié.';
+ $('trialAccept').hidden=$('trialReject').hidden=!proposal;
+ $('trialAccept').onclick=()=>{
+ if(!owner()||!trial.open||!proposal)return;
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([source],{type:'text/plain;charset=utf-8'}));
+ link.href=url;link.download='copie-'+x.name.replace(/[^a-zA-Z0-9._-]/g,'_')+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);trial.close();msg.textContent='Copie téléchargée en texte. Original inchangé.';
+ };
+ trial.showModal();
+}
+$('inspectPreview').onclick=()=>{if(item?.html)review(item,item.data,false)};
+trial.onclose=clearTrial;$('trialClose').onclick=()=>trial.close();
+$('trialReject').onclick=()=>{trial.close();msg.textContent='Proposition refusée. Original inchangé.'};
+async function submit(revise){
+ const x=item,q=ask.value.trim(),n=seq;
+ if(!owner()||!x||!panel.open||pending)return;
+ if(!q){msg.textContent='Ajoute ta question.';ask.focus();return}
+ if(revise&&!confirm('Autoriser Adam à proposer une copie de '+x.name+' pour cette demande uniquement ? Aucun changement du fichier original.'))return;
+ const ctrl=pending=new AbortController();msg.textContent='Vérification de la session…';
+ try{
+ const auth=await window.adamAccess.credentials();
+ if(n!==seq||!owner()||!panel.open)return;
+ if(auth.scope!=='admin'||!auth.adminSession||!auth.externalConsent)throw Error('Active le consentement au modèle externe dans ton compte administrateur.');
+ msg.textContent='Analyse en cours…';
+ const r=await fetch('https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev/chat',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth.token,'X-Admin-Session':auth.adminSession},signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(70000)]),body:JSON.stringify({externalConsent:true,confirmAttachment:true,authorizeRevision:revise,language:window.adamLang?.()||'fr',attachment:{kind:x.kind,data:x.data,question:q}})});
+ if(!r.ok)throw Error(({401:'Reconnecte ton compte.',403:'Accès administrateur requis.',422:'Secret possible. Masque les identifiants avant de renvoyer.',429:'Quota du modèle indisponible.',502:'Réponse indisponible ou incomplète. Essaie un extrait plus court.'})[r.status]||'Analyse impossible. Vérifie le format et la connexion.');
+ const result=await r.json();if(n!==seq||!owner()||!panel.open||result.revise!==revise||typeof result.answer!=='string')return;
+ if(revise){msg.textContent='Copie à vérifier.';review(x,result.answer,true);return}
+ $('intro').hidden=$('emptyPanel').hidden=true;
+ bubble('Vous · pièce jointe privée',q);bubble('Adam',result.answer,true);total++;if(draft.value===q){draft.value='';size()}bottom();leave();
+ }catch(e){if(n===seq)msg.textContent=e.message}
+ finally{if(pending===ctrl)pending=null}
+}
+$('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(true);
+}
+
  const canContinue=()=>total<60||window.adamAccess?.isVerifiedAdmin?.()===true;
  function bubble(name,body,first=false){
   const block=document.createElement('div'),label=document.createElement('div'),text=document.createElement('p');
