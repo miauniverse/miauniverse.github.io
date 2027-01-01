@@ -166,6 +166,8 @@ self.onmessage=async ({data})=>{
  };
  markDiag('fetch_start');const response = await send(messages);markDiag('headers');
  if(!response.ok){if(response.status===401||response.status===403){let issue;try{issue=(await response.clone().json()).error}catch{}if(issue==='registration_required'||issue==='access_denied'){notify('error',{code:'adam_identity_denied',error:responseLanguage==='en'?'Access must be verified again.':'Accès à vérifier de nouveau.'});return;}}if(response.status===503){let issue;try{issue=(await response.clone().json()).error}catch{}if(issue==='temporarily_unavailable'){notify('error',{code:'adam_identity_unavailable',error:responseLanguage==='en'?'Connection check temporarily unavailable. Retry without signing in again.':'Contrôle de connexion momentanément indisponible. Réessaie sans te reconnecter.'});return;}}if(response.status===429){const language=responseLanguage==='en'?'en':'fr';notify('answer',{answer:language==='en'?'You have reached your daily allowance. Please come back tomorrow.':'Vous avez atteint votre quota quotidien. Revenez demain.'});return;}throw Error("Service Cloudflare indisponible (HTTP "+response.status+").");}
+ const webState=response.headers.get('X-Adam-Web');
+ if(webState)notify('adam-web',{webState});
  const responseLanguageHeader=response.headers.get("X-Marc-Language");
  if(!chosenLanguage&&(responseLanguageHeader==="fr"||responseLanguageHeader==="en")) { responseLanguage=responseLanguageHeader; notify("locale",{language:responseLanguage}); }
  const contentType = response.headers.get("content-type") || "";
