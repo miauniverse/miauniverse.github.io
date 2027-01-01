@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const by=id=>document.getElementById(id),dialog=by('portrait'),frame=by('frame'),canvas=by('gl'),still=by('still'),mic=by('visioMic'),sound=by('callSound'),hang=by('callEnd');
+ const by=id=>document.getElementById(id),dialog=by('portrait'),frame=by('frame'),canvas=by('gl'),still=by('still'),mic=by('visioMic'),sound=by('callSound'),hang=by('callEnd);
  if(!dialog||!frame||!canvas||!still||!mic||!sound||!hang)return;
  const style=document.createElement('style');style.textContent=`
  #portrait[data-adam-connecting="true"] #avatarLoading{visibility:hidden}
@@ -17,7 +17,7 @@
  @media(prefers-reduced-motion:reduce){#adamCallConnecting .adam-connecting-track::after{animation:none;transform:translateX(75%)}}
  `;document.head.append(style);
  const panel=document.createElement('div');panel.id='adamCallConnecting';panel.hidden=true;panel.innerHTML='<div class="adam-connecting-body"><strong class="adam-connecting-brand">Interstelliarc</strong><span class="adam-connecting-title" role="status" aria-live="polite"></span><div class="adam-connecting-track" role="progressbar" aria-label="Connexion visio"></div><button type="button">Annuler</button></div>';
- const title=panel.querySelector('.adam-connecting-title'),track=panel.querySelector('.adam-connecting-track'),cancel=panel.querySelector('button');
+ const title=panel.querySelector('.adam-connecting-title'),track=panel.querySelector('.adam-connecting-track'),cancel=panel.querySelector('button);
  const visualError=document.createElement('div');visualError.id='adamCallVisualError';visualError.hidden=true;visualError.setAttribute('role','status');frame.append(panel,visualError);
  const english=()=>window.adamLang?.()==='en';
  function labels(){title.textContent=english()?'Call connecting…':'Appel en cours…';track.setAttribute('aria-label',english()?'Video call connecting':'Connexion visio');cancel.textContent=english()?'Cancel':'Annuler';visualError.textContent=english()?'Image unavailable. Conversation remains available.':'Image indisponible. La conversation reste accessible.';}
@@ -59,5 +59,11 @@
  document.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target?.closest?.('#draft,#visioDraft')&&!event.shiftKey){hasSent=true;if(connecting){silent=true;stopTone();}}},true);
  cancel.addEventListener('click',()=>{stopTone();if(dialog.open)hang.click();});
  dialog.addEventListener('close',()=>finish());dialog.addEventListener('cancel',()=>{silent=true;stopTone();});
- document.addEventListener('visibilitychange',()=>{if(document.hidden){silent=true;stopTone();}});window.addEventListener('pagehide',()=>finish());
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){silent=true;stopTone();}});
+ window.addEventListener('pagehide',()=>finish());
+ // Expose call control for the dialogue layer: allow PCM streaming only during an active, unmuted call.
+ window.adamCall={
+  allowAudio(callTicket){return connecting&&dialog.open&&!document.hidden&&sound.getAttribute('aria-pressed')==='false';},
+  stopFirstCue(callTicket){silent=true;stopTone();}
+ };
 })();
