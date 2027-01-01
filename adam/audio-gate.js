@@ -7,7 +7,7 @@ function createAdamAudioGate({start,now=()=>performance.now(),language='fr'}={})
  function begin(mode,rate,need){
   try{stream=start?.()}catch{stream=null;}
   if(!stream){state='buffer';queued=[];return;}
-  state='stream';prediction={mode,rate,need,seconds,elapsed:(now()-first)/1000};
+  state='stream';prediction={mode,rate,need,seconds,elapsed:(now()-first)/1000};}
   for(const part of queued)stream.push(part);queued=[];
  }
  function push(data){
@@ -28,10 +28,10 @@ function createAdamAudioGate({start,now=()=>performance.now(),language='fr'}={})
    // Dynamic reserve: one second of stall, observed jitter, predicted deficit. No audio alteration.
    const rates=history.filter(([u])=>t-u>=300&&t-u<=750).map(([u,n])=>(seconds-n)/((t-u)/1000));
    if(rates.length){
-    const conservative=.90*Math.min(seconds/elapsed,...rates);
+    const conservative=.95*Math.min(seconds/elapsed,...rates);
     let jitter=0;for(let i=1;i<history.length;i++)jitter=Math.max(jitter,(history[i][0]-history[i-1][0])/1000);
     const remaining=Math.max(0,estimate-seconds);
-    const dynamicNeed=conservative>0?Math.max(.45,1+Math.min(.3,2*jitter)+remaining*Math.max(0,1/conservative-1)):Infinity;
+    const dynamicNeed=conservative>0?Math.max(.75,1+Math.min(.3,2*jitter)+remaining*Math.max(0,1/conservative-1)):Infinity;
     if(dynamicNeed<legacyNeed&&seconds>=dynamicNeed){begin('dynamic-1s',rate,dynamicNeed);return;}
    }
    // Approved V4 fallback whenever dynamic proof is insufficient.
