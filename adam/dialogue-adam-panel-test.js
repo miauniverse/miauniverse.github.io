@@ -14,7 +14,7 @@ function creerDialogue({fetcher=globalThis.fetch,loc=globalThis.location}={}){
    if(!r.headers.get('content-type')?.includes('text/event-stream'))throw Error('Flux inattendu.');
    const voice=r.headers.get('X-Interstelliarc-Voice')==='pocket-bilingual-v1'&&r.headers.get('X-Interstelliarc-Voice-Language')===language;
    const trames=[];let texte='',pendingLine='',bytes=0,audioFailed=false;reader=r.body.getReader();const decoder=new TextDecoder();
-   function consume(line){if(!line.startsWith('data:'))return;const payload=line.slice(5).trim();if(!payload||payload==='[DONE]')return;let item;try{item=JSON.parse(payload)}catch{return}if(item.error)throw Error('Le moteur signale une erreur.');if(item.audio_error)audioFailed=true;if(typeof item.response==='string')texte=(texte+item.response).slice(0,4000);if(voice&&typeof item.audio==='string'&&item.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(item.audio))trames.push(item.audio);}
+   function consume(line){if(!line.startsWith('data:'))return;const payload=line.slice(5).trim();if(!payload||payload==='[DONE]')return;let item;try{item=JSON.parse(payload)}catch{return}if(item.error)throw Error('Le moteur signale une erreur.');if(item.audio_error)audioFailed=true;if(typeof item.response==='string')texte=(texte+item.response);if(voice&&typeof item.audio==='string'&&item.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(item.audio))trames.push(item.audio);}
    for(;;){const {done,value}=await reader.read();if(done)break;bytes+=value.length;if(bytes>2000000)throw Error('Réponse trop volumineuse.');pendingLine+=decoder.decode(value,{stream:true});const lines=pendingLine.split(/\r?\n/);pendingLine=lines.pop();for(const line of lines)consume(line)}
    consume(pendingLine+decoder.decode());if(!texte.trim())throw Error('Réponse vide.');
    return {texte, trames:audioFailed?[]:trames};
@@ -28,7 +28,7 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
   if(pending)return Promise.reject(Error('Une réponse est déjà en cours.'));
   if(typeof question!=='string'||!question.trim()||question.length>600)return Promise.reject(Error('Question trop longue ou vide.'));
   return new Promise((resolve,reject)=>{
-   const diagnostic=globalThis.adamDiagnostic;let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-secure.js?v=20261229-long-reading-en-v1'+(diagnostic?'-diag-v2':''),loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
+   const diagnostic=globalThis.adamDiagnostic;let worker;try{worker=new WorkerCtor(new URL('../moteur-marc-secure.js?v=local-dialogue-v13'+(diagnostic?'-diag-v2':''),loc.href),{type:'module'});}catch(e){reject(Error('Moteur de dialogue indisponible.'));return;}
    const longReading=language==='en'&&auth?.scope==='admin'&&typeof auth.adminSession==='string'&&/^[a-f0-9]{64}$/i.test(auth.adminSession);const audioSeconds=longReading?300:90,audioBase64=longReading?20000000:6000000;
    let timer,finished=false,audioFailed=false,audioLimited=false,bytes=0,pcmBytes=0;const frames=[];
    function finish(error,result){if(finished)return;finished=true;clearTimeout(timer);worker.terminate();pending=null;if(diagnostic)diagnostic.mark(error?'request_error':'response_end');error?reject(error):resolve(result);}
@@ -42,13 +42,13 @@ function creerDialogueWorker({WorkerCtor=globalThis.Worker,loc=globalThis.locati
     if(longReading&&['mls-offer','mls-frame','mls-text-complete','partial','answer'].includes(d.type))armTimeout();
     if(d.type==='adam-diagnostic'){if(diagnostic)diagnostic.mark(d.name,d.at);return;}
     if(d.type==='mls-offer'&&d.model==='pocket-bilingual-v1'&&d.language===language)onOffer?.();
-    if(d.type==='partial'&&typeof d.text==='string')onPartial?.(d.text.slice(0,4000),{longReading});
-    if(d.type==='mls-text-complete'&&typeof d.text==='string')onTextComplete?.(d.text.slice(0,4000),{longReading});
+    if(d.type==='partial'&&typeof d.text==='string')onPartial?.(d.text.replace(/\S+$/u,''),{longReading});
+    if(d.type==='mls-text-complete'&&typeof d.text==='string')onTextComplete?.(d.text,{longReading});
     if(d.type==='mls-failed'&&!audioFailed){audioFailed=true;diagnostic?.mark('audio_error');onAudioError?.();}
     if(d.type==='mls-truncated'&&!audioLimited){audioLimited=true;diagnostic?.mark('audio_cap');onAudioError?.();}
     if(!audioFailed&&!audioLimited&&d.type==='mls-frame'&&d.model==='pocket-bilingual-v1'&&d.language===language&&typeof d.audio==='string'&&d.audio.length<=5500&&/^[A-Za-z0-9+/]+={0,2}$/.test(d.audio)){const rawBytes=Math.floor(d.audio.length*3/4)-(d.audio.endsWith('==')?2:d.audio.endsWith('=')?1:0);if(!rawBytes||rawBytes%2||d.audio.length%4===1){audioFailed=true;diagnostic?.mark('audio_error');onAudioError?.();return;}if(bytes+d.audio.length>audioBase64||pcmBytes+rawBytes>24000*2*audioSeconds){audioLimited=true;diagnostic?.mark('audio_cap');onAudioError?.();return;}bytes+=d.audio.length;pcmBytes+=rawBytes;frames.push(d.audio);onFrame?.(d.audio);}
     if(d.type==='error'){const e=Error(String(d.error||'Connexion impossible.'));if(['adam_identity_unavailable','adam_identity_denied'].includes(d.code))e.code=d.code;finish(e);}
-    if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim().slice(0,4000):'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:frames,audioIncomplete:audioFailed||audioLimited,audioLimited,longReading});}
+    if(d.type==='answer'){const texte=typeof d.answer==='string'?d.answer.trim():'';if(!texte)finish(Error('Réponse vide.'));else finish(null,{texte,trames:frames,audioIncomplete:audioFailed||audioLimited,audioLimited,longReading});}
    };
    diagnostic?.mark('worker_start');worker.postMessage({type:'question',mode:'chat',auth,spoken:spoken===true,language,serverTom:true,adamVoiceGate:true,...(diagnostic?{diagnostic:true}:{}),messages:messages||[{role:'user',content:question.trim()}]});
   });
@@ -73,7 +73,7 @@ function createContext(){
    return turns.map(x=>({...x}));
   },
   complete(text){if(turns.at(-1)?.role!=='user')return;
-   const full=String(text),content=full.length>1200?full.slice(0,1160)+' … [extrait de la réponse complète]':full;
+   const full=String(text),content=full.length>1200?full.slice(0,1160).replace(/\s*\S+$/u,'')+' … [extrait de la réponse complète]':full;
    if(contextBytes([...turns,{role:'assistant',content}])<=5000)turns.push({role:'assistant',content});
    while(turns.filter(x=>x.role==='user').length>4){turns.shift();while(turns[0]?.role==='assistant')turns.shift();}
   }

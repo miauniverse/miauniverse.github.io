@@ -405,8 +405,8 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <circle cx="48" cy="48" r="42" stroke-opacity=".2" stroke-width="1"/><circle cx="48" cy="48" r="33" stroke-opacity=".22" stroke-width="1"/>
 <path d="M48 18Q50 45 76 48Q50 51 48 78Q46 51 20 48Q46 45 48 18" fill="currentColor" stroke="none"/>
 <path d="M72 12v14m-7-7h14" stroke-width="2.4"/><circle cx="22" cy="73" r="2" fill="currentColor"/></svg></div>
-<h2>Bonjour, je suis <span>Adam.</span></h2><div id="avatarAccueil" aria-label="Adam en trois dimensions"></div>
-<p>Que souhaitez-vous faire aujourd’hui ?</p>
+<h2><span>Adam</span></h2><div id="avatarAccueil" aria-label="Adam en trois dimensions"></div>
+
 <div class="actions">
 <button class="border" id="write"><svg aria-hidden="true"><use href="#pen"/></svg>Rédiger un message</button>
 <button class="border" id="ideas"><svg aria-hidden="true"><use href="#list"/></svg>Organiser mes idées</button>
@@ -420,7 +420,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <div id="box">
 <label class="sr" for="draft">Envoyer un message</label>
 <textarea id="draft" rows="1" maxlength="600" placeholder="Envoyer un message" autocomplete="off" spellcheck="false" aria-describedby="hint notice"></textarea>
-<div class="composeRow"><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
+<div class="composeRow"><button class="border" type="button" id="adamPublicWeb" hidden style="padding:6px 10px">Web</button><span id="hint">Entrée pour envoyer · Maj + Entrée pour une ligne</span>
 <button id="dictate" class="border" type="button" aria-label="Dicter un message" aria-pressed="false" title="Dicter un message"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="#micro"/></svg></button><button id="send" class="primary" type="button" aria-label="Envoyer">Envoyer<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" stroke-width="2.2"/></svg></button></div>
 </div>
 <button class="border" id="replayAccueil" data-needed="false" disabled>Écouter la réponse d’Adam</button><p id="notice" role="status"></p><p id="iaWarning" role="note" style="font-size:11px;line-height:1.3;text-align:center;margin:0;padding:2px 6px 4px;color:var(--ink)">Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.</p>
@@ -444,6 +444,19 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 (()=>{
  const $=id=>document.getElementById(id);
  const draft=$('draft');
+ const searchButton=$('adamPublicWeb');
+ const showSearch=()=>{searchButton.hidden=window.adamAccess?.isVerifiedAdmin?.()!==true;};
+ window.addEventListener('adam-account-revalidated',showSearch);
+ window.addEventListener('adam-account-cleared',()=>{searchButton.hidden=true});
+ document.addEventListener('focusin',showSearch);
+ window.addEventListener('load',showSearch);
+ new MutationObserver(records=>{if(records.some(r=>r.target!==searchButton))showSearch()}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+ searchButton.addEventListener('click',()=>{
+  if(window.adamAccess?.isVerifiedAdmin?.()!==true)return;
+  if(!draft.value.trim())draft.value='/web ';
+  draft.focus();size();
+  notice(window.adamLang?.()==='en'?'Type /web followed by a public topic and send. Wikipedia and DuckDuckGo. No private information.':'Saisis /web puis un sujet public et envoie. Wikipédia et DuckDuckGo. Aucune information privée.');
+ });
  let screen='text',muted=false,total=0;
  const nav=$('navigation'),portrait=$('portrait');
  const menuButton=$('menu');
@@ -600,7 +613,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <button class="border" id="service">Tester le pont local · fermé par défaut</button><p role="status" id="etat">Micro fermé</p><p aria-live="polite" id="reponse"></p></dialog><dialog id="camera" aria-labelledby="cameraTitle"><h2 id="cameraTitle">Appel vidéo · aperçu local</h2>
 <p>Aucun appel distant, enregistrement ou micro. Durée maximale de deux minutes.</p>
 <video id="preview" playsinline muted hidden></video>
-<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="dialogue-adam-panel-test.js?v=20261230-owner-audio-continuity-v12"></script><script src="barge-vad.js?v=20270101-barge-vad-v2"></script><script src="public-visio-secure.js?v=20270101-barge-vad-v2-greeting-v1"></script><script src="avatar-orbe.js?v=20261229-orbe-filter-marker"></script><script src="visio-connexion.js?v=20261227-connexion-orbe-v1"></script><script type="module" src="public-compte-station-v3.js?v=20270101-admin-revalidation-v1"></script>
+<p id="cameraStatus" role="status"></p><label><input id="consentCamera" type="checkbox" autocomplete="off"> J’autorise ma caméra sur cet appareil.</label><div><button id="startCamera" class="primary" disabled>Démarrer</button><button id="stopCamera" class="danger">Arrêter</button><button id="exitCamera" class="border">Fermer</button></div></dialog><script src="modes.js?v=appel-integre-prive-3"></script><script src="dialogue-adam-panel-test.js?v=local-dialogue-v13"></script><script src="barge-vad.js?v=20270101-barge-vad-v2"></script><script src="public-visio-secure.js?v=local-greeting-v13"></script><script src="avatar-orbe.js?v=20261229-orbe-filter-marker"></script><script src="visio-connexion.js?v=20261227-connexion-orbe-v1"></script><script type="module" src="public-compte-station-v3.js?v=20270101-admin-revalidation-v1"></script>
 <script>
 (()=>{const MAP={"Accueil":"Home","Laboratoire":"Lab","Voir en 3D":"View in 3D","Afficher Adam":"Show Adam","Visio":"Video call","Appel":"Call","Connexion / inscription":"Log in / sign up","Bonjour, je suis":"Hello, I am","Que souhaitez-vous faire aujourd’hui ?":"What would you like to do today?","Rédiger un message":"Write a message","Organiser mes idées":"Organize my ideas","Préparer un appel":"Prepare a call","Envoyer un message":"Send a message","Entrée pour envoyer · Maj + Entrée pour une ligne":"Enter to send · Shift + Enter for a new line","Envoyer":"Send","Écouter la réponse d’Adam":"Listen to Adam’s reply","Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper.":"Conversation with an AI. Messages are sent to produce a reply. Avoid sensitive data. Please check sources, as an AI can make mistakes.","Mentions légales":"Legal notice","Conditions générales":"Terms","Politique de confidentialité":"Privacy policy","Contact et signalements":"Contact and reports","Messages":"Messages","Retour au texte":"Back to text","Appel visio":"Video call","Charger la vue 3D":"Load the 3D view","Utilise le micro ou envoie un message. La reconnaissance vocale peut être traitée par ton navigateur. Caméra fermée.":"Use the microphone or send a message. Speech recognition may be processed by your browser. Camera off.","Micro":"Microphone","Votre fil est vide. Écrivez un premier message ci-dessous.":"Your thread is empty. Write a first message below.","Mon compte / connexion":"My account / log in","Soutenir Adam · faire un don":"Support Adam · donate","Signaler un problème":"Report a problem","Confidentialité":"Privacy","Ouvrir le menu":"Open menu","Menu public":"Public menu","Ouvrir Adam en 3D":"Open Adam in 3D","Voir le buste en 3D":"View the bust in 3D","Réduire la vignette d’Adam":"Shrink Adam’s thumbnail","Masquer la vignette d’Adam":"Hide Adam’s thumbnail","Appel visio avec microphone et son":"Video call with microphone and sound","Ouvrir la visio avec microphone et son":"Open video call with microphone and sound","Conversation écrite avec Adam":"Written conversation with Adam","Fil de discussion":"Discussion thread","Messages de cette page":"Messages on this page","Activer le micro":"Turn on microphone","Couper le son":"Mute sound","Raccrocher":"Hang up","Fermer le menu":"Close menu","Navigation du site":"Site navigation"};
 const REV={};for(const[k,v]of Object.entries(MAP))REV[v]=k;
