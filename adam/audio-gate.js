@@ -7,7 +7,7 @@ function createAdamAudioGate({start,now=()=>performance.now(),language='fr'}={})
  function begin(mode,rate,need){
   try{stream=start?.()}catch{stream=null;}
   if(!stream){state='buffer';queued=[];return;}
-  state='stream';prediction={mode,rate,need,seconds,elapsed:(now()-first)/1000};}
+  state='stream';prediction={mode,rate,need,seconds,elapsed:(now()-first)/1000};
   for(const part of queued)stream.push(part);queued=[];
  }
  function push(data){
@@ -37,6 +37,8 @@ function createAdamAudioGate({start,now=()=>performance.now(),language='fr'}={})
    // Approved V4 fallback whenever dynamic proof is insufficient.
    if(elapsed>=1&&seconds>=legacyNeed){begin('predicted',rate,legacyNeed);return;}
   }
+  // Audio-first safety net: enough PCM buffered, start even if text is still streaming.
+  if(elapsed>=1.2&&seconds>=1.5){begin('audio-first',rate,Math.min(seconds,.9));return;}
   if(seconds>90||queued.length>6000){state='buffer';queued=[];}
  }
  return {push,setText,finish(){return state==='stream'?stream:null;},cancel(){state='cancelled';queued=[];stream?.cancel?.();},get mode(){return state;},get decision(){return prediction;}};
