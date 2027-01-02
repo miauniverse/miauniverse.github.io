@@ -12,7 +12,7 @@
   const top=make('div',{class:'lg-row'});top.append(title,close);
   const privacy=make('p',{class:'lg-note'});
   const gps=btn('',requestGPS), manual=btn('',()=>{invalidate(); inputWrap.hidden=false; status.textContent=T('Choisis une destination sans géolocalisation.','Choose a destination without geolocation.');});
-  const actions=make('div',{class:'lg-row'});actions.append(gps,manual);
+  const actions=make('div',{class:'lg-row'});actions.append(gps);
   const status=make('p',{role:'status','aria-live':'polite',class:'lg-status'});
   const output=make('output',{class:'lg-output','aria-live':'polite'});
   const canvas=make('canvas',{width:380,height:380,role:'img','aria-label':'Globe terrestre'});
@@ -43,7 +43,7 @@
   const launcher=btn('',open);launcher.id='landingGlobeOpen';root.append(launcher);
   const callLauncher=btn('',open);callLauncher.id='landingGlobeCall';portrait.append(callLauncher);
   let generation=0,texture=null,loading=null,center=[20,0],target=null;
-  const translate=()=>{const label=T('Carte GPS','GPS map');launcher.textContent=callLauncher.textContent=label;title.textContent=T('Navigation terrestre','Earth navigation');close.textContent=T('Fermer','Close');privacy.textContent=T('Autorise ta position uniquement pour la destination dans le jeu. Elle reste sur cet appareil, sans conservation. Tu peux aussi saisir un point sans GPS.','Allow your location only for the game destination. It stays on this device and is not saved. You can also enter a point without GPS.');gps.textContent=T('Autoriser mon GPS','Allow my location');manual.textContent=T('Sans GPS','Without GPS');apply.textContent=T('Afficher le point','Show point');lat.placeholder=T('Latitude','Latitude');lon.placeholder=T('Longitude','Longitude');};
+  const translate=()=>{const label=T('Carte GPS','GPS map');launcher.textContent=callLauncher.textContent=label;title.textContent=T('Navigation terrestre','Earth navigation');close.textContent=T('Fermer','Close');privacy.textContent=T('Autorise ta position uniquement pour la destination dans le jeu. Elle est arrondie, reste sur cet appareil et n’est pas conservée. Autoriser termine la partie : Adam atterrit. Refuser aussi : il dérive vers le trou noir.','Allow your location only for the game destination. It is rounded, stays on this device and is not saved. Allowing it ends the game: Adam lands. Refusing ends it too: he drifts into the black hole.');gps.textContent=T('Autoriser mon GPS','Allow my location');manual.textContent=T('Sans GPS','Without GPS');apply.textContent=T('Afficher le point','Show point');lat.placeholder=T('Latitude','Latitude');lon.placeholder=T('Longitude','Longitude');};
   function invalidate(){generation++;gps.disabled=false;output.textContent='';target=null;}
   function open(){translate();invalidate();center=[20,0];inputWrap.hidden=true;lat.value=lon.value='';status.textContent=T('Aucune localisation activée.','Location is off.');if(!dialog.open)dialog.showModal();draw();load();}
   dialog.addEventListener('close',()=>{invalidate();lat.value=lon.value='';inputWrap.hidden=true;center=[20,0];draw();});
@@ -55,11 +55,12 @@
     invalidate();inputWrap.hidden=true;let n=generation;
     if(!window.isSecureContext||!navigator.geolocation){denied(n,false);return;}
     gps.disabled=true;status.textContent=T('Recherche de position…','Finding position…');
-    navigator.geolocation.getCurrentPosition(p=>{if(n!==generation||!dialog.open)return;gps.disabled=false;const c=p.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)){denied(n,false);return;}show(c.latitude,c.longitude,c.accuracy);},
-      e=>denied(n,e.code===1),{enableHighAccuracy:true,maximumAge:0,timeout:18000});
+    navigator.geolocation.getCurrentPosition(p=>{if(n!==generation||!dialog.open)return;gps.disabled=false;const c=p.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)){denied(n,false);return;}show(Math.round(c.latitude*10)/10,Math.round(c.longitude*10)/10,0);setTimeout(()=>finish(n,'terre'),5000);},
+      e=>denied(n,e.code===1),{enableHighAccuracy:false,maximumAge:0,timeout:18000});
   }
-  function denied(n,refusal){if(n!==generation||!dialog.open)return;gps.disabled=false;output.textContent='';target=null;draw();status.textContent=refusal?T('GPS refusé : guidage GPS impossible. Dans la fiction, Adam dérive vers le trou noir. Tu peux choisir un point sans GPS.','GPS denied: GPS guidance failed. In the fiction, Adam drifts into the black hole. You can choose a point without GPS.'):T('Position indisponible. Réessaie ou choisis un point sans GPS.','Location unavailable. Retry or choose a point without GPS.');}
-  function show(a,b,accuracy){center=[a,b];target=[a,b];status.textContent=accuracy===null?T('Destination manuelle, non GPS.','Manual destination, not GPS.'):T('Position GPS détectée par cet appareil.','Position detected by this device.');output.textContent='Latitude : '+a.toFixed(6)+'°\nLongitude : '+b.toFixed(6)+'°'+(Number.isFinite(accuracy)?'\n'+T('Précision estimée : ± ','Estimated accuracy: ± ')+Math.round(accuracy)+' m':'');draw();}
+  function denied(n,refusal){if(n!==generation||!dialog.open)return;gps.disabled=false;output.textContent='';target=null;draw();status.textContent=refusal?T('GPS refusé : guidage GPS impossible. Dans la fiction, Adam dérive vers le trou noir.','GPS denied: GPS guidance failed. In the fiction, Adam drifts into the black hole.'):T('Position indisponible. Réessaie.','Location unavailable. Retry.');if(refusal)setTimeout(()=>finish(n,'trounoir'),5000);}
+  function finish(n,type){if(n!==generation||!dialog.open)return;dialog.close();window.adamFin?.(type);}
+  function show(a,b,accuracy){center=[a,b];target=[a,b];status.textContent=accuracy===null?T('Destination manuelle, non GPS.','Manual destination, not GPS.'):T('Position GPS détectée par cet appareil.','Position detected by this device.');output.textContent='Latitude : '+a.toFixed(1)+'°\nLongitude : '+b.toFixed(1)+'°'+(accuracy===null?'':'\n'+T('Zone approximative (environ 10 km)','Approximate area (about 10 km)'));draw();}
   async function load(){if(texture||loading)return;loading=fetch(new URL('landing-globe-land.json',assetBase)).then(r=>{if(!r.ok)throw Error('map');return r.json();}).then(polys=>{
     const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#15394e';x.fillRect(0,0,c.width,c.height);x.fillStyle='#40856d';x.strokeStyle='#7db397';x.lineWidth=.6;
     for(const poly of polys){x.beginPath();poly.forEach(([lon,lat],i)=>{const px=(lon+180)/360*c.width,py=(90-lat)/180*c.height;i?x.lineTo(px,py):x.moveTo(px,py);});x.closePath();x.fill();x.stroke();}
