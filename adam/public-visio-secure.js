@@ -53,7 +53,71 @@
  }
  function disposeProbe(c){clearTimeout(c.timer);c.timer=null;if(c.worker){try{c.worker.postMessage({type:'cancel'});c.worker.terminate()}catch{}c.worker=null;}try{c.fetchAbort?.abort()}catch{}c.fetchAbort=null;}
  function cancelConnection(){const c=connection;connection=null;if(c){disposeProbe(c);if(c.phase==='greeting'){stopBarge();window.adamPCM?.stop();}}stopTone();if(c)connected=false;}
- function failConnection(c){if(connection!==c)return;connection=null;disposeProbe(c);if(c.phase==='greeting')window.adamPCM?.stop();stopTone();connected=false;wantsMic=false;micState();status(local('Connexion ou accueil vocal indisponible. Touche le micro pour réessayer.','Connection or voice greeting unavailable. Tap the microphone to retry.'));}
+ let retrySlow=false,removePrompt=null;
+ function clearPrompt(){
+  removePrompt?.();removePrompt=null;
+ }
+ dialog.addEventListener('close',()=>{retrySlow=false;clearPrompt()});
+ window.addEventListener('adam-language-changed',clearPrompt);
+ window.addEventListener('adam-account-cleared',clearPrompt);
+ function failConnection(c,reason='',code=0){
+  if(connection!==c)return;
+  cancelConnection();connected=false;wantsMic=false;micState();
+  if(c.language==='en'){status('Connection or voice greeting unavailable. Tap the microphone to retry.');return;}
+  retrySlow=reason==='timeout'||reason==='network';
+  const panel=by('secureAccountPanel');
+  const key=panel?.querySelector('input[type=password]');
+  if(reason==='login'&&key?.getClientRects().length)reason='key';
+  if(panel&&(['login','key','account'].includes(reason)||code===401||code===403)){
+   const action=document.createElement('button');
+   action.type='button';action.className='border';
+   action.textContent='Voir mon compte';
+   action.onclick=()=>panel.scrollIntoView({block:'start'});
+   by('callRecovery').replaceChildren(action);
+   removePrompt=()=>action.remove();
+   dialog.scrollIntoView({block:'center'});
+  }
+  const messages={
+   login:'Connecte-toi puis ouvre ton espace Adam.',
+   key:'Vérifie ta clé personnelle dans Mon compte.',
+   account:'Compte indisponible. Vérifie la connexion dans Mon compte.',
+   timeout:'Accueil trop lent. Touche le micro pour réessayer avec un délai plus long.',
+   network:'Connexion au service vocal interrompue. Touche le micro pour réessayer.',
+   invalid:'Accueil vocal incomplet. Touche le micro pour réessayer.',
+   consent:'Micro en attente de ton choix.',
+   worker:'Chargement du service vocal impossible. Touche le micro pour réessayer.'
+  };
+  if(code===401||code===403)status('Accès refusé ('+code+'). Vérifie ta connexion et ta clé dans Mon compte.');
+  else if(code===429)status('Quota atteint. Vérifie ton compte.');
+  else if(code)status('Accueil indisponible (HTTP '+code+'). Touche le micro pour réessayer.');
+  else status(messages[reason]||'Connexion interrompue. Touche le micro pour réessayer.');
+ }
+ function requestConsent(c){
+  failConnection(c,'consent');
+  const box=by('callRecovery');
+  const input=Array.from(document.querySelectorAll('#secureAccountPanel label')).find(el=>el.textContent.trim().startsWith('Autoriser Gemini / Groq pour les questions de cette session'))?.querySelector('input[type=checkbox]');
+  if(!box||!input||input.disabled||input.closest('[hidden]')){
+   status('Vérifie l’autorisation Gemini / Groq dans Mon compte puis touche le micro.');return;
+  }
+  const action=document.createElement('label');
+  if(!input.id)input.id='adamExternalSessionConsent';
+  action.htmlFor=input.id;
+  action.textContent='Autoriser Gemini / Groq pour les questions de cette session et démarrer l’appel';
+  action.tabIndex=0;
+  action.setAttribute('role','button');
+  action.style.cssText='display:block;cursor:pointer;background:#9be7da;color:#10242c;border-radius:8px;padding:7px;font-weight:600';
+  action.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();action.click()}};
+  box.replaceChildren(action);
+  let requested=false;
+  action.onclick=()=>{requested=true;setTimeout(()=>{requested=false},0)};
+  const resume=()=>{
+   if(!requested||!input.checked||!dialog.open||!action.isConnected||document.hidden||en())return;
+   clearPrompt();dialog.scrollIntoView({block:'center'});connectReady();
+  };
+  input.addEventListener('change',resume);
+  removePrompt=()=>{input.removeEventListener('change',resume);action.remove()};
+  dialog.scrollIntoView({block:'center'});
+ }
  function finishGreeting(c){if(connection!==c||!dialog.open||document.hidden)return;stopBarge();const resume=c.bargeGreeting?wantsMic:true;connection=null;connected=true;wantsMic=resume;micState();status(resume?local('Appel ouvert. Activation du micro…','Call connected. Activating microphone…'):local('Appel ouvert. Micro coupé.','Call connected. Microphone off.'));if(resume)start();}
  async function playGreeting(c){
   if(connection!==c||!dialog.open||document.hidden)return;
@@ -87,12 +151,26 @@
  async function connectReady(){
   if(!dialog.open||connection||document.hidden)return;connected=false;wantsMic=false;micState();
   if(busy||by('dictate')?.getAttribute('aria-pressed')==='true'){status(local('Une écoute ou réponse est déjà en cours. Touche le micro pour réessayer ensuite.','A recording or reply is already active. Tap the microphone to retry afterwards.'));return;}
-  status(local('Connexion en cours…','Connecting…'));unlock();
+  clearPrompt();status(local('Connexion en cours…','Connecting…'));unlock();
   const c=connection={worker:null,timer:null,phase:'probe',language:en()?'en':'fr',health:false,greeting:null,greetingReady:false,clips:{},fetchAbort:new AbortController()};
   playTone(c);
 
-  try{const auth=await window.adamAccess.credentials();if(connection!==c||c.phase!=='probe')return;const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=20270102-marc-prologue-v1',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language&&['full','return','none'].includes(data.greeting)){c.health=true;void selectGreeting(c,data.greeting,data.greetingAudio,data.marcIntro===true)}else failConnection(c)};w.onerror=()=>failConnection(c);w.onmessageerror=()=>failConnection(c);c.timer=setTimeout(()=>{if(connection===c&&c.phase==='probe'&&c.health){c.greeting=null;c.greetingReady=true;tryReady(c)}else failConnection(c)},3500);w.postMessage({type:'connect',language:c.language,auth,audible:!muted});}
-  catch{failConnection(c);}
+  let auth;
+  try{auth=await window.adamAccess.credentials()}
+  catch(e){
+   failConnection(c,e?.message?.includes('clé personnelle')?'key':e?.message?.includes('Connecte-toi')?'login':'account');return;
+  }
+  if(connection!==c||c.phase!=='probe')return;
+  if(c.language==='fr'&&auth.scope==='admin'&&auth.externalConsent!==true){
+   requestConsent(c);return;
+  }
+  const retry=c.language==='fr'&&retrySlow;
+  try{
+   const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=20270102-fr-reprise-v2',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language&&['full','return','none'].includes(data.greeting)){retrySlow=false;c.health=true;void selectGreeting(c,data.greeting,data.greetingAudio,data.marcIntro===true)}else failConnection(c,data?.reason||'invalid',data?.status)};
+   w.onerror=()=>failConnection(c,'worker');w.onmessageerror=()=>failConnection(c,'invalid');
+   c.timer=setTimeout(()=>{if(connection===c&&c.phase==='probe'&&c.health){c.greeting=null;c.greetingReady=true;tryReady(c)}else failConnection(c,'timeout')},retry?9500:3500);
+   w.postMessage({retry,type:'connect',language:c.language,auth,audible:!muted});}
+  catch{failConnection(c,'worker');}
  }
  // Optional browser-provided audio-only processing for the verified English owner.
  // No recorder, no new destination: pass the processed microphone track to the same recognizer.
