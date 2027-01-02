@@ -7,17 +7,22 @@
     if(open) return; open=true;
     const d=document.createElement('dialog');
     d.style.cssText='box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#040610;color:#e6e6eb;text-align:center;font-family:sans-serif';
-    const roll=document.createElement('div');roll.style.cssText='position:absolute;top:100%;left:0;right:0;margin:auto;max-width:700px;padding:0 20px';
+    const roll=document.createElement('div');roll.style.cssText='position:absolute;top:85%;left:0;right:0;margin:auto;max-width:700px;padding:0 20px';
     const add=(k,t)=>{const p=document.createElement('p');p.textContent=t;p.style.cssText=k==='T'?'font-size:32px;font-weight:bold;color:#fff':k==='H'?'font-size:22px;font-weight:bold;color:#96beff;margin-top:40px':'font-size:16px;line-height:1.4';if(k==='-')p.style.height='60px';roll.append(p);};
     add('T',type==='trounoir'?'Adam disparaît dans le trou noir.':'Adam a atterri sur Terre.');add('-','');
     LINES.forEach(([k,t])=>add(k,t));
     const audio=new Audio(music);
     const button=(text,side,action)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.style.cssText='position:absolute;bottom:16px;'+side+':16px;z-index:2;padding:8px 14px;background:#0b1525;color:#dcfcff;border:1px solid #65a9ae;border-radius:8px';b.onclick=action;d.append(b);return b;};
     d.append(roll);button('Fermer','right',()=>d.close());
-    const sound=button('Activer la musique','left',()=>{audio.play();sound.hidden=true;});sound.hidden=true;
+    const sound=button('Activer la musique','left',playMusic);sound.hidden=true;
     document.body.append(d);d.showModal();
-    audio.play().catch(()=>{sound.hidden=false;});
-    const anim=roll.animate([{transform:'translateY(0)'},{transform:'translateY(calc(-100% - 60dvh))'}],{duration:150000,fill:'forwards',easing:'linear'});
+    function playMusic(){
+      audio.play().then(()=>{sound.hidden=true;}).catch(err=>{
+        sound.hidden=err.name!=='NotAllowedError';
+      });
+    }
+    playMusic();
+    const anim=roll.animate([{transform:'translateY(0)'},{transform:'translateY(calc(-100% - 100dvh))'}],{duration:150000,fill:'forwards',easing:'linear'});
     d.addEventListener('close',()=>{audio.pause();anim.cancel();d.remove();open=false;});
   };
 })();
