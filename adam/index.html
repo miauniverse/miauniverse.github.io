@@ -992,52 +992,92 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
 })();
 </script><script>
 (()=>{
- const call=document.querySelector('#portrait'),orb=document.querySelector('#adamOrb');
- const toggle=document.createElement('button');
- toggle.type='button';
- toggle.className='border';
- toggle.id='mirrorToggle';
- toggle.style.cssText='position:absolute;left:8px;top:8px;z-index:5;font-size:13px;padding:5px 10px';
- toggle.textContent='Miroir';
- let panel,timer;
- function close(){
+ const by=id=>document.getElementById(id),call=by('portrait'),orb=by('adamOrb'),stage=by('frame');
+ const button=(label,handler)=>{
+   const b=document.createElement('button');
+   b.type='button';b.className='border';b.textContent=label;b.onclick=handler;
+   return b;
+ };
+ const setup=button('Préparer mon double · Photo ou caméra',prepare);
+ setup.id='prepareDouble';
+ const css=document.createElement('style');
+ css.textContent='#head .identity:has(#prepareDouble){flex-direction:column;gap:2px} @media(max-width:600px){#head .identity #prepareDouble{font-size:11px!important;line-height:1.1;min-height:34px!important;margin:0!important;padding:3px!important}}';
+ document.head.append(css);
+ setup.style.cssText='align-self:center;margin:5px auto;color:#a9f2ef;border-color:#64b7bd;background:#14343e;min-height:40px;font-size:14px;max-width:98%';
+ const erase=button('Effacer et revenir à l’orbe',reset);
+ erase.style.cssText='position:absolute;top:6px;right:6px;z-index:5;font-size:12px;max-width:108px;line-height:1.2;background:#132136e8;padding:6px';
+ const french=()=>window.adamLang?.()!=='en'&&document.documentElement.lang!=='en';
+ let picker,frame,launch,timer,ready=false,active=false;
+ function reset(){
    clearInterval(timer);
-   panel?.remove();
-   panel=null;
-   toggle.setAttribute('aria-expanded','false');
+   ready=active=false;
+   frame?.remove();frame=null;
+   picker?.close();picker?.remove();picker=null;
+   erase.remove();
+   orb.style.removeProperty('visibility');
+   call.style.removeProperty('height');
+ }
+ function prepare(){
+   if(call.open||picker||!french())return;
+   picker=document.createElement('dialog');
+   picker.setAttribute('aria-label','Préparer mon double');
+   picker.style.cssText='width:min(510px,96vw);height:94dvh;max-height:96dvh;padding:8px;background:#101c31;border:1px solid #6385a6;border-radius:18px;margin:auto;color:white';
+   const actions=document.createElement('div');
+   actions.style.cssText='display:flex;gap:8px;justify-content:center;margin-bottom:6px';
+   launch=button('Appel visio avec mon double',()=>{if(ready)by('openCamera').click()});
+   launch.disabled=true;launch.className='primary';
+   actions.append(launch,button('Annuler et effacer',reset));
+   frame=document.createElement('iframe');
+   frame.title='Préparer mon double';
+   frame.allow="camera 'self'; microphone 'none'";
+   frame.style.cssText='display:block;width:100%;height:calc(100% - 68px);border:none';
+   frame.src='/adam/miroir-claude-direct.html?embed&v=4';
+   picker.append(actions,frame);
+   picker.oncancel=reset;
+   document.body.append(picker);
+   picker.showModal();
  }
  function sync(){
-   if(!call.open||window.adamLang?.()==='en'||document.documentElement.lang==='en'){
-     close();
-     toggle.remove();
-   }else if(!toggle.isConnected)call.append(toggle);
+   if(!french()){setup.remove();reset();return;}
+   if(!call.open){
+     if(active)reset();
+     if(!setup.isConnected)document.querySelector('#head .identity').append(setup);
+     return;
+   }
+   setup.remove();
+   if(active)return;
+   if(!ready||!frame||!stage.moveBefore){reset();return;}
+   try{
+     stage.moveBefore(frame,null);
+     active=true;
+     picker.close();picker.remove();picker=null;
+     frame.style.cssText='position:absolute;inset:0;width:100%;height:calc(100% - 76px);border:0;pointer-events:none';
+     frame.tabIndex=-1;
+     frame.contentDocument.documentElement.classList.add('inCall');
+     call.style.height='min(48dvh,440px)';
+     orb.style.visibility='hidden';
+     call.append(erase);
+     requestAnimationFrame(()=>{if(active)call.scrollIntoView({block:'center',behavior:'instant'});});
+     timer=setInterval(()=>{
+       if(!call.open)return reset();
+       const n=Number(orb.style.getPropertyValue('--orb-voice'));
+       const level=orb.dataset.state==='speaking'&&Number.isFinite(n)?Math.min(1,Math.max(0,n)):0;
+       frame.contentWindow?.postMessage({type:'interstelliarc:mirror-level',level},location.origin);
+     },40);
+   }catch{reset();}
  }
- toggle.onclick=()=>{
-   if(panel)return close();
-   panel=document.createElement('section');
-   panel.style.cssText='position:fixed;left:8px;top:8px;z-index:9999;width:min(410px,calc(100vw - 80px));background:#111b30;border:1px solid #68889c;border-radius:16px;overflow:hidden';
-   const stop=document.createElement('button'),frame=document.createElement('iframe');
-   stop.textContent='Fermer et effacer le miroir';
-   stop.onclick=close;
-   stop.className='border';
-   frame.title='Miroir vivant';
-   frame.allow="camera 'self'; microphone 'none'";
-   frame.style.cssText='display:block;width:100%;height:min(820px,calc(100dvh - 74px));border:0';
-   frame.src='/adam/miroir-claude-direct.html?embed&v=3';
-   panel.append(stop,frame);
-   document.body.append(panel);
-   toggle.setAttribute('aria-expanded','true');
-   stop.focus();
-   timer=setInterval(()=>{
-     if(!call.open)return close();
-     const value=Number(orb.style.getPropertyValue('--orb-voice'));
-     const level=orb.dataset.state==='speaking'&&Number.isFinite(value)?Math.min(1,Math.max(0,value)):0;
-     frame.contentWindow?.postMessage({type:'interstelliarc:mirror-level',level},location.origin);
-   },40);
- };
+ window.addEventListener('message',event=>{
+   if(!frame||event.origin!==location.origin||event.source!==frame.contentWindow)return;
+   const msg=event.data;
+   if(msg?.type!=='interstelliarc:mirror-ready'||typeof msg.ready!=='boolean')return;
+   ready=msg.ready;
+   if(active&&!ready)reset();
+   else if(!active)launch.disabled=!ready;
+ });
  new MutationObserver(sync).observe(call,{attributes:true,attributeFilter:['open']});
  window.addEventListener('adam-language-changed',sync);
- window.addEventListener('pagehide',close);
+ window.addEventListener('adam-account-cleared',reset);
+ window.addEventListener('pagehide',reset);
  sync();
 })();
 </script>
