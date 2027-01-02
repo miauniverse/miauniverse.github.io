@@ -288,6 +288,7 @@ dialog summary:focus-visible{outline:2px solid #facc8e}
 <style id="appel-integre">
 #portrait.floating-call{position:relative;inset:auto;flex:0 0 auto;align-self:center;width:min(100%,620px);max-width:100%;height:min(32dvh,290px);max-height:none;overflow:hidden;padding:0;margin:0 auto;border:0;border-bottom:1px solid var(--edge);border-radius:0 0 24px 24px;box-shadow:none;background:radial-gradient(ellipse at 50% 42%,#344b52,#18212b);}
 #portrait.floating-call > .line{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);z-index:2;padding:4px 10px;border-radius:20px;background:#172329dd;}#portrait.floating-call #portraitTitle{font-size:13px}#portrait.floating-call>.line:first-child{display:none!important}
+#callRecovery:not(:empty){position:absolute;bottom:72px;left:8px;right:60px;z-index:4;background:#09152cef;color:white;padding:8px;max-height:35%;overflow:auto;border-radius:10px;font-size:14px}
 #portrait.floating-call #frame{position:absolute;inset:0;margin:0;width:100%;height:100%;aspect-ratio:auto;max-height:none;border:0;border-radius:0;background:transparent}#portrait.floating-call #frame img,#portrait.floating-call #frame canvas{width:100%;height:100%;object-fit:contain}
 #portrait.floating-call #visioConversation{display:contents}#portrait.floating-call .call-controls{position:absolute;right:9px;top:10px;display:flex;flex-direction:column;gap:6px;z-index:3;padding:0}#portrait.floating-call #visioConversation>.line{display:contents}#portrait.floating-call #visioMic{position:absolute;right:9px;top:102px;z-index:4}#portrait.floating-call #visioStatus{position:absolute;left:10px;right:58px;top:10px;text-align:left;color:#e3f3f0;background:#172329cc;border-radius:8px;padding:4px 7px;font-size:12px;max-width:220px;min-height:0;margin:0;pointer-events:none}#portrait.floating-call #visioStatus:empty{display:none}
 #log{scroll-padding-bottom:12px}#openCamera[aria-expanded=true]{visibility:hidden}#replayAccueil:not(:disabled){display:inline-flex!important}#replayAccueil[data-needed=false]:not(:disabled){display:inline-flex!important}
@@ -489,7 +490,7 @@ html #intro .star .pnj-idle-wave path:nth-child(3n+1){stroke:#cbb0ff}html #intro
 </section>
 <section id="chat" aria-label="Conversation écrite avec Adam">
 <div id="drawerTop" hidden><strong>Messages · appel simulé</strong><button id="close" class="icon" aria-label="Fermer les messages"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
-<dialog id="portrait" aria-labelledby="portraitTitle">
+<dialog id="portrait" aria-labelledby="portraitTitle"><div id="callRecovery" role="status"></div>
 <div class="line"><h2 id="portraitTitle">Appel visio</h2><button id="closePortrait" class="icon" aria-label="Fermer le portrait"><svg aria-hidden="true"><use href="#cross"/></svg></button></div>
 <p id="visioNotice" hidden role="status">Conversation avec une IA. Les messages sont transmis pour produire une réponse. Évitez les données sensibles. Veuillez vérifier les sources, car une IA peut se tromper. Caméra personnelle inactive.</p><div id="frame"><div id="adamOrb" data-state="idle"><div class="adam-orb-ball" aria-hidden="true"><svg class="pnj-orb-wave" aria-hidden="true" viewBox="0 0 130 106"><path d="M5 45v16"/><path d="M15 33v40"/><path d="M25 23v60"/><path d="M35 40v26"/><path d="M45 15v76"/><path d="M55 29v48"/><path d="M65 5v96"/><path d="M75 25v56"/><path d="M85 37v32"/><path d="M95 17v72"/><path d="M105 31v44"/><path d="M115 41v24"/><path d="M125 48v10"/></svg></div><strong class="adam-orb-name">Adam</strong><span class="adam-orb-state" role="status" aria-live="polite"></span></div><div id="avatarLoading" role="status" aria-live="polite">Adam se prépare…</div><img hidden id="still" alt="Portrait d&apos;Adam"><canvas hidden id="gl" width="640" height="640" aria-label="Buste original en trois dimensions"></canvas></div>
 <p id="info3d" role="status">Portrait en 3D. Chargement en cours.</p>
@@ -760,6 +761,19 @@ $('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(t
   cancelTour();window.adamDiagnostic?.mark('submit');const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'fr',en=language==='en';
   const stillCurrent=()=> (!document.hidden||(callTicket?.active&&window.adamCall?.keepResponseOnHidden?.()))&&id===turn&&language===(window.adamLang?.()||'fr')&&(!callTicket?.active||window.adamCall?.current(callTicket));
   let stream=null,gate=null,partialDrain=null,responseParagraph=null;
+  const recovery=$('callRecovery');
+  recovery.replaceChildren();
+  function showRecovery(message,replay=false){
+    if(!callTicket?.active||!stillCurrent())return;
+    recovery.textContent=message;
+    if(replay){
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.textContent=en?'Play reply':'Écouter la réponse';
+      retry.onclick=()=>$('replayAccueil').click();
+      recovery.append(retry);
+    }
+  }
   const pcmDiagnosticId=callTicket?.active?window.adamPCMDiagnostic?.begin():null;
   const liveEnglish=()=>en&&window.adamAccess?.isVerifiedAdmin?.()===true;
   let progressTimer=null,pendingProgress=null,lastProgressPaint=0;
@@ -787,12 +801,12 @@ $('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(t
    const incomplete=result.audioIncomplete===true;const partialNotice=en?'Voice incomplete; full text received. Only the received excerpt is available for replay.':'Audio incomplet ; texte complet reçu. Seul l’extrait reçu peut être réécouté.';
    if(result.trames.length){if(incomplete){for(const button of [$('replayPiper'),$('replayAccueil')]){button.dataset.partialAudio='true';button.textContent=en?'Replay received excerpt':'Réécouter l’extrait reçu';}}window.adamPublicAudio=result.trames;$('replayPiper').disabled=false;$('replayAccueil').disabled=false;window.receptionMarc?.(result.trames,{longReading:result.longReading===true});
     if(!stream&&gate){stream=gate.finish?.()||null;if(stream)activeStream=stream;}
-    if(stream){let played=await (partialDrain||stream.finish());if(!played&&!stream.started&&stillCurrent()&&window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');played=await window.adamJouerPCM?.();}
-     if(stillCurrent()){$('replayAccueil').dataset.needed=String(!played);notice(incomplete?partialNotice:played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
-    else if(window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');const played=await window.adamJouerPCM?.();if(stillCurrent()){ $('replayAccueil').dataset.needed=String(!played);notice(incomplete?partialNotice:played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
+    if(stream){let played=await (partialDrain||stream.finish());if(!played&&!stream.started&&stillCurrent()&&window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');played=await window.adamJouerPCM?.();if(!played&&stillCurrent()&&window.adamCall?.allowAudio(callTicket))played=await window.adamJouerNatif?.();}
+     if(stillCurrent()){if(!played)showRecovery(en?'Playback blocked. ':'Lecture bloquée. ',true);$('replayAccueil').dataset.needed=String(!played);notice(incomplete?partialNotice:played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
+    else if(window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');let played=await window.adamJouerPCM?.();if(!played&&stillCurrent()&&window.adamCall?.allowAudio(callTicket))played=await window.adamJouerNatif?.();if(stillCurrent()){if(!played)showRecovery(en?'Playback blocked. ':'Lecture bloquée. ',true); $('replayAccueil').dataset.needed=String(!played);notice(incomplete?partialNotice:played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
     else{ $('replayAccueil').dataset.needed='true';notice(incomplete?partialNotice:en?'Reply received. Audio available.':'Réponse reçue. Audio disponible.'); }
-   }else{gate?.cancel();stream?.cancel();notice(incomplete?(en?'Text received; voice unavailable.':'Texte reçu ; voix indisponible.'):en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
-  }catch(e){window.adamPCMDiagnostic?.finish(pcmDiagnosticId,false);gate?.cancel();stream?.cancel();if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
+   }else{gate?.cancel();stream?.cancel();showRecovery(en?'No voice received. '+result.texte:'Aucun son reçu. '+result.texte);notice(incomplete?(en?'Text received; voice unavailable.':'Texte reçu ; voix indisponible.'):en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
+  }catch(e){window.adamPCMDiagnostic?.finish(pcmDiagnosticId,false);gate?.cancel();stream?.cancel();showRecovery(e.message||(en?'Service unavailable':'Service indisponible'));if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
   finally{clearTimeout(progressTimer);progressTimer=null;pendingProgress=null;if(id===turn){activeStream=null;size();window.adamCall?.afterSend(callTicket);window.adamDiagnostic?.mark('turn_end');}}
  }
  window.addEventListener('adam-language-changed',()=>{cancelTour();$('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);notice('');});
@@ -841,7 +855,7 @@ $('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(t
  narrow.addEventListener('change',()=>{if(screen==='panel')view('panel')});
  draft.value='';size();
 })();
-</script><script src="pcm.js?v=20270101-barge-vad-v2"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
+</script><script src="pcm.js?v=mirror-output-5"></script><dialog id="dialogue" aria-label="Dialogue local"><button id="quitter" class="border">Fermer</button><h2>Dialogue local</h2><p>Réponses limitées du site · service distant fermé · visage au repos</p>
 <label>Une phrase <input id="question" maxlength="200" placeholder="Bonjour Marc"></label>
 <button id="tester" class="primary">Répondre</button>
 <p><label><input id="lecture" type="checkbox"> Lire avec une voix locale compatible</label></p>
@@ -1004,12 +1018,15 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
  css.textContent='#head .identity:has(#prepareDouble){flex-direction:column;gap:2px} @media(max-width:600px){#head .identity #prepareDouble{font-size:11px!important;line-height:1.1;min-height:34px!important;margin:0!important;padding:3px!important}}';
  document.head.append(css);
  setup.style.cssText='align-self:center;margin:5px auto;color:#a9f2ef;border-color:#64b7bd;background:#14343e;min-height:40px;font-size:14px;max-width:98%';
+ call.addEventListener('close',()=>by('callRecovery').replaceChildren());
  const erase=button('Effacer et revenir à l’orbe',reset);
- erase.style.cssText='position:absolute;top:6px;right:6px;z-index:5;font-size:12px;max-width:108px;line-height:1.2;background:#132136e8;padding:6px';
+ erase.style.cssText='position:absolute;top:6px;left:6px;z-index:5;font-size:12px;max-width:108px;line-height:1.2;background:#132136e8;padding:6px';
  const french=()=>window.adamLang?.()!=='en'&&document.documentElement.lang!=='en';
- let picker,frame,launch,timer,ready=false,active=false;
+ let picker,frame,launch,later,preview,paint,ready=false,active=false;
  function reset(){
-   clearInterval(timer);
+   window.adamPCM?.setMirror?.(null);
+   cancelAnimationFrame(paint);
+   preview?.remove();preview=null;
    ready=active=false;
    frame?.remove();frame=null;
    picker?.close();picker?.remove();picker=null;
@@ -1018,20 +1035,27 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
    call.style.removeProperty('height');
  }
  function prepare(){
-   if(call.open||picker||!french())return;
+   if(call.open||!french())return;
+   if(picker){picker.showModal();return;}
    picker=document.createElement('dialog');
    picker.setAttribute('aria-label','Préparer mon double');
    picker.style.cssText='width:min(510px,96vw);height:94dvh;max-height:96dvh;padding:8px;background:#101c31;border:1px solid #6385a6;border-radius:18px;margin:auto;color:white';
    const actions=document.createElement('div');
    actions.style.cssText='display:flex;gap:8px;justify-content:center;margin-bottom:6px';
-   launch=button('Appel visio avec mon double',()=>{if(ready)by('openCamera').click()});
+   launch=button('Appel visio avec mon double',()=>{if(ready){window.adamPCM?.unlock();by('openCamera').click()}});
    launch.disabled=true;launch.className='primary';
-   actions.append(launch,button('Annuler et effacer',reset));
+   later=button('Utiliser au prochain appel',()=>{
+     if(ready)picker.close();
+   });
+   later.disabled=true;
+   actions.append(launch,later,button('Effacer et garder l’orbe',reset));
+   actions.style.fontSize='12px';
+   actions.style.height='64px';
    frame=document.createElement('iframe');
    frame.title='Préparer mon double';
    frame.allow="camera 'self'; microphone 'none'";
    frame.style.cssText='display:block;width:100%;height:calc(100% - 68px);border:none';
-   frame.src='/adam/miroir-claude-direct.html?embed&v=4';
+   frame.src='/adam/miroir-claude-direct.html?embed&v=5';
    picker.append(actions,frame);
    picker.oncancel=reset;
    document.body.append(picker);
@@ -1046,24 +1070,42 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
    }
    setup.remove();
    if(active)return;
-   if(!ready||!frame||!stage.moveBefore){reset();return;}
+   if(!ready||!frame){reset();return;}
    try{
-     stage.moveBefore(frame,null);
+     picker.close();
+     let moved=false;
+     try{if(stage.moveBefore){stage.moveBefore(frame,null);moved=true;}}catch{}
+     const style='position:absolute;inset:0;width:100%;height:calc(100% - 76px);border:0;pointer-events:none;object-fit:contain';
+     if(moved){
+       picker.remove();picker=null;
+       frame.style.cssText=style;
+     }else{
+       // Older WebKit reloads iframes on reparenting. Keep the source alive.
+       picker.style.cssText='display:block;position:fixed;inset:0;width:2px;height:2px;opacity:0;pointer-events:none;overflow:hidden';
+       picker.inert=true;
+       frame.style.cssText='width:320px;height:320px';
+       const source=frame.contentDocument.getElementById('c');
+       preview=document.createElement('canvas');
+       preview.width=source.width;preview.height=source.height;
+       preview.style.cssText=style;
+       stage.append(preview);
+       const ctx=preview.getContext('2d');
+       function copy(){
+         ctx.drawImage(source,0,0);
+         paint=requestAnimationFrame(copy);
+       }
+       copy();
+     }
      active=true;
-     picker.close();picker.remove();picker=null;
-     frame.style.cssText='position:absolute;inset:0;width:100%;height:calc(100% - 76px);border:0;pointer-events:none';
      frame.tabIndex=-1;
      frame.contentDocument.documentElement.classList.add('inCall');
      call.style.height='min(48dvh,440px)';
      orb.style.visibility='hidden';
      call.append(erase);
      requestAnimationFrame(()=>{if(active)call.scrollIntoView({block:'center',behavior:'instant'});});
-     timer=setInterval(()=>{
-       if(!call.open)return reset();
-       const n=Number(orb.style.getPropertyValue('--orb-voice'));
-       const level=orb.dataset.state==='speaking'&&Number.isFinite(n)?Math.min(1,Math.max(0,n)):0;
-       frame.contentWindow?.postMessage({type:'interstelliarc:mirror-level',level},location.origin);
-     },40);
+     window.adamPCM?.setMirror?.((level,round)=>{
+       if(active&&call.open)frame.contentWindow?.postMessage({type:'interstelliarc:mirror-level',level,round},location.origin);
+     });
    }catch{reset();}
  }
  window.addEventListener('message',event=>{
@@ -1071,14 +1113,18 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
    const msg=event.data;
    if(msg?.type!=='interstelliarc:mirror-ready'||typeof msg.ready!=='boolean')return;
    ready=msg.ready;
-   if(active&&!ready)reset();
-   else if(!active)launch.disabled=!ready;
+   if(active&&!ready&&!msg.trackingLost)reset();
+   else if(!active){
+     launch.disabled=!ready;
+     later.disabled=!ready||msg.live;
+   }
  });
  new MutationObserver(sync).observe(call,{attributes:true,attributeFilter:['open']});
  window.addEventListener('adam-language-changed',sync);
  window.addEventListener('adam-account-cleared',reset);
  window.addEventListener('pagehide',reset);
  sync();
+ prepare();
 })();
 </script>
 </body></html>
