@@ -760,6 +760,7 @@ $('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(t
   const line=window.adamLang?.()==='en'
     ? (earth?'I have landed on Earth.':'I am falling into the black hole.')
     : (earth?'Je viens d’atterrir sur Terre.':'Je tombe dans le trou noir.');
+  if(!canContinue()){bubble('Adam',line,true);window.adamFin(type);return;}
   return add({ending:type,line});
  };
  async function add({ending,line}={}){

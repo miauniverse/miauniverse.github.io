@@ -5,6 +5,7 @@
   let open=false;
   window.adamFin=type=>{
     if(open) return; open=true;
+    if(window.adamCall?.active())window.adamCall.pauseForDictation();
     const d=document.createElement('dialog');
     d.style.cssText='box-sizing:border-box;position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#040610;color:#e6e6eb;text-align:center;font-family:sans-serif';
     const roll=document.createElement('div');roll.style.cssText='position:absolute;top:100%;left:0;right:0;margin:auto;max-width:700px;padding:0 20px';
