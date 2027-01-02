@@ -7,6 +7,7 @@ function lirePCM(frames,maxSeconds=90){
 function ouverture(samples){let sum=0;for(const x of samples)sum+=x*x;return Math.min(1,Math.max(0,(Math.sqrt(sum/samples.length)-.012)*6))}
 // Effets radio : écho et interférences sur la voix d'Adam. Réglages ci-dessous.
 const ECHO_VOLUME=.35, ECHO_DELAI=.24, ECHO_REPETITION=.35, INTERFERENCE_VOLUME=.5, ATTENTE_VOLUME=.6;
+const radioTails=new Set();
 function effetRadio(ctx,dest){
  try{
   const input=ctx.createGain(),out=ctx.createGain(),delay=ctx.createDelay(1),feedback=ctx.createGain(),filtre=ctx.createBiquadFilter(),wet=ctx.createGain(),bruit=ctx.createBufferSource(),volume=ctx.createGain();
@@ -17,9 +18,9 @@ function effetRadio(ctx,dest){
   input.connect(out);input.connect(delay);delay.connect(filtre);filtre.connect(feedback);feedback.connect(delay);filtre.connect(wet);wet.connect(out);
   bruit.connect(volume);volume.connect(out);out.connect(dest);bruit.start();
   return {input,fin(doux){
-   const couper=()=>{try{bruit.stop()}catch{}try{out.disconnect();feedback.disconnect()}catch{}};
+   const couper=()=>{radioTails.delete(couper);try{bruit.stop()}catch{}try{out.disconnect();feedback.disconnect()}catch{}};
    try{bruit.stop()}catch{}
-   if(doux)setTimeout(couper,1500);else couper();
+   if(doux){radioTails.add(couper);setTimeout(couper,1500);}else couper();
   }};
  }catch{return {input:dest,fin(){}}}
 }
@@ -111,7 +112,7 @@ function lecteurPCM({AudioCtor=globalThis.AudioContext||globalThis.webkitAudioCo
    followClip();
    return new Promise(resolve=>{finish=resolve;const done=ok=>{if(id===epoch)stop(ok)};clip.onended=()=>done(true);clip.onerror=()=>done(false);watchdog=setTimeout(()=>done(false),Math.ceil((wav.byteLength-44)/48)+5000);try{Promise.resolve(clip.play()).catch(()=>done(false));}catch{done(false)}});
   }catch{stop();return Promise.resolve(false)}}
- return {attente,finAttente,setMirror:fn=>{mirror=fn},unlock,stop,play,playNative,beginStream,readBargeReference,clearBargeReference,receive:(x,opt={})=>{frames=x;maxSeconds=opt.longReading===true?300:90},attach:fn=>{bouche=fn||(()=>{})}};
+ return {stopForCredits(){stop();for(const cut of radioTails)cut();},attente,finAttente,setMirror:fn=>{mirror=fn},unlock,stop,play,playNative,beginStream,readBargeReference,clearBargeReference,receive:(x,opt={})=>{frames=x;maxSeconds=opt.longReading===true?300:90},attach:fn=>{bouche=fn||(()=>{})}};
 }
 function parole(el,bouche){const player=window.adamPCM;player.attach(bouche);el('jouer').onclick=async()=>{await player.unlock();return player.play(false,el('wav').files[0])};el('couper').onclick=()=>player.stop();el('moteurAudio').onclick=async()=>{await player.unlock();return player.play()};return ()=>player.stop()}
 if(typeof module!=='undefined')module.exports={lirePCM,ouverture,lecteurPCM,pcmWav};else{const p=window.adamPCM=lecteurPCM();window.receptionMarc=(x,opt)=>{p.receive(x,opt);document.getElementById('moteurAudio').disabled=!x?.length};window.adamJouerPCM=()=>p.play();window.adamJouerNatif=()=>p.playNative();window.addEventListener('pagehide',()=>p.stop());document.addEventListener('visibilitychange',()=>{if(document.hidden&&!window.adamCall?.keepResponseOnHidden?.())p.stop()});}

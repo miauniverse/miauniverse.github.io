@@ -52,6 +52,7 @@
   window.addEventListener('pagehide',()=>{if(dialog.open)dialog.close();invalidate();});
   window.addEventListener('adam-account-cleared',()=>{if(dialog.open)dialog.close();invalidate();});
   function requestGPS(){
+    window.adamPrepareFin?.();
     invalidate();inputWrap.hidden=true;let n=generation;
     if(!window.isSecureContext||!navigator.geolocation){denied(n,false);return;}
     gps.disabled=true;status.textContent=T('Recherche de position…','Finding position…');
