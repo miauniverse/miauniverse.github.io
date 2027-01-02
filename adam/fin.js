@@ -14,10 +14,18 @@
     const audio=new Audio(music);
     const button=(text,side,action)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.style.cssText='position:absolute;bottom:16px;'+side+':16px;z-index:2;padding:8px 14px;background:#0b1525;color:#dcfcff;border:1px solid #65a9ae;border-radius:8px';b.onclick=action;d.append(b);return b;};
     d.append(roll);button('Fermer','right',()=>d.close());
-    const sound=button('Activer la musique','left',()=>{audio.play();sound.hidden=true;});sound.hidden=true;
+    const sound=button('Activer la musique','left',start);sound.hidden=true;
     document.body.append(d);d.showModal();
-    audio.play().catch(()=>{sound.hidden=false;});
     const anim=roll.animate([{transform:'translateY(0)'},{transform:'translateY(calc(-100% - 60dvh))'}],{duration:150000,fill:'forwards',easing:'linear'});
+    anim.pause();
+    function start(){
+      sound.hidden=true;
+      audio.play().catch(()=>{if(d.open){sound.hidden=false;anim.play();}});
+    }
+    audio.onplaying=()=>{if(d.open){anim.currentTime=audio.currentTime*1000;anim.play();}};
+    audio.onwaiting=()=>anim.pause();
+    audio.onerror=()=>{if(d.open){sound.hidden=false;anim.play();}};
+    start();
     d.addEventListener('close',()=>{audio.pause();anim.cancel();d.remove();open=false;});
   };
 })();

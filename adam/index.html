@@ -755,8 +755,15 @@ $('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(t
  function cancelTour(){window.adamDiagnostic?.mark('user_stop');window.adamDiagnostic?.mark('cancel');turn++;activeStream?.cancel();activeStream=null;window.adamDialogue?.stop();window.adamPCM?.stop();}
  window.addEventListener('adam-barge-in',()=>cancelTour());
  window.addEventListener('adam-account-cleared',()=>{cancelTour();$('messages').replaceChildren();total=0;draft.value='';size();$('intro').hidden=false;$('emptyPanel').hidden=false;window.receptionMarc?.([]);$('replayPiper').disabled=true;$('replayAccueil').disabled=true;if(portrait.open)portrait.close();});
- async function add(){
-  const value=draft.value.trim(),enUI=window.adamLang?.()==='en';if(!value){notice(enUI?'Write a message first.':'Écris un message avant de l’envoyer.');return;}if(!canContinue()){notice(enUI?'Session limit reached. Reload this page.':'Limite de la session atteinte. Recharge cette page.');return;}if(value.length>600){notice(enUI?'Message too long.':'Message trop long.');return;}
+ window.adamStoryEnd=type=>{
+  const earth=type==='terre';
+  const line=window.adamLang?.()==='en'
+    ? (earth?'I have landed on Earth.':'I am falling into the black hole.')
+    : (earth?'Je viens d’atterrir sur Terre.':'Je tombe dans le trou noir.');
+  return add({ending:type,line});
+ };
+ async function add({ending,line}={}){
+  const value=ending?(window.adamLang?.()==='en'?'End the story with this single line: ':'Termine le récit par cette seule phrase : ')+line:draft.value.trim(),enUI=window.adamLang?.()==='en';if(!value){notice(enUI?'Write a message first.':'Écris un message avant de l’envoyer.');return;}if(!canContinue()){notice(enUI?'Session limit reached. Reload this page.':'Limite de la session atteinte. Recharge cette page.');return;}if(value.length>600){notice(enUI?'Message too long.':'Message trop long.');return;}
   // New send supersedes earlier generation AND playback, instead of silently ignoring the message.
   cancelTour();window.adamDiagnostic?.mark('submit');const id=turn,callTicket=window.adamCall?.ticket(),language=window.adamLang?.()||'fr',en=language==='en';
   const stillCurrent=()=> (!document.hidden||(callTicket?.active&&window.adamCall?.keepResponseOnHidden?.()))&&id===turn&&language===(window.adamLang?.()||'fr')&&(!callTicket?.active||window.adamCall?.current(callTicket));
@@ -783,8 +790,8 @@ $('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(t
   window.adamCall?.beforeSend();
   $('replayPiper').disabled=true;$('replayAccueil').disabled=true;for(const button of [$('replayPiper'),$('replayAccueil')]){if(button.dataset.partialAudio==='true'){button.dataset.partialAudio='false';button.textContent=en?'Listen to Adam’s reply':'Écouter la réponse d’Adam';}}window.receptionMarc?.([]);
   if(!total)$('intro').hidden=true;
-  bubble((en?'You':'Vous')+' · '+new Date().toLocaleTimeString(en?'en-US':'fr-FR',{hour:'2-digit',minute:'2-digit'}),value);
-  total++;$('emptyPanel').hidden=true;draft.value='';size();bottom();if(!window.adamCall?.active())move('draft');
+  if(!ending)bubble((en?'You':'Vous')+' · '+new Date().toLocaleTimeString(en?'en-US':'fr-FR',{hour:'2-digit',minute:'2-digit'}),value);
+  total++;$('emptyPanel').hidden=true;if(!ending)draft.value='';size();bottom();if(!window.adamCall?.active())move('draft');
   notice(en?'Adam is preparing his reply…':'Adam prépare sa réponse…');
   try{
    const result=await window.adamDialogue.send(value,{spoken:!!callTicket?.active,language,onOffer:()=>{if(stillCurrent()&&window.adamCall?.allowAudio(callTicket)){gate=window.createAdamAudioGate?.({language,start:()=>{if(!stillCurrent()||!window.adamCall?.allowAudio(callTicket))return null;const p=window.adamPCM?.beginStream(language);if(p){stream=activeStream=p;notice(en?'Adam is speaking…':'Adam parle…');}return p;}})}},onPartial:displayProgress,onTextComplete:(text,meta)=>{if(stillCurrent()){gate?.setText(text);displayProgress(text,meta,true);}},onFrame:data=>{if(stillCurrent()){window.adamPCMDiagnostic?.push(pcmDiagnosticId,data);window.adamCall?.stopFirstCue?.(callTicket);if(gate)gate.push(data)}},onAudioError:()=>{if(!stillCurrent())return;window.adamCall?.stopFirstCue?.(callTicket);if(stream&&!partialDrain){partialDrain=Promise.resolve(stream.finish()).catch(()=>false);}}});
@@ -806,7 +813,13 @@ $('inspectRead').onclick=()=>submit(false);$('inspectEdit').onclick=()=>submit(t
     else if(window.adamCall?.allowAudio(callTicket)){notice(en?'Adam is speaking…':'Adam parle…');let played=await window.adamJouerPCM?.();if(!played&&stillCurrent()&&window.adamCall?.allowAudio(callTicket))played=await window.adamJouerNatif?.();if(stillCurrent()){if(!played)showRecovery(en?'Playback blocked. ':'Lecture bloquée. ',true); $('replayAccueil').dataset.needed=String(!played);notice(incomplete?partialNotice:played?(en?'Reply finished.':'Réponse terminée.'):(en?'Sound blocked: tap Listen to Adam’s reply.':'Son bloqué : touche Écouter la réponse d’Adam.'));}}
     else{ $('replayAccueil').dataset.needed='true';notice(incomplete?partialNotice:en?'Reply received. Audio available.':'Réponse reçue. Audio disponible.'); }
    }else{gate?.cancel();stream?.cancel();showRecovery(en?'No voice received. '+result.texte:'Aucun son reçu. '+result.texte);notice(incomplete?(en?'Text received; voice unavailable.':'Texte reçu ; voix indisponible.'):en?'Written reply received; no voice was provided.':'Réponse écrite reçue ; le moteur n’a pas fourni de voix.');}
-  }catch(e){window.adamPCMDiagnostic?.finish(pcmDiagnosticId,false);gate?.cancel();stream?.cancel();showRecovery(e.message||(en?'Service unavailable':'Service indisponible'));if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
+   if(ending&&stillCurrent())window.adamFin(ending);
+  }catch(e){
+   if(ending&&stillCurrent()){
+    bubble('Adam',line,true);$('visioReply').textContent=line;
+    window.adamFin(ending);
+   }
+   window.adamPCMDiagnostic?.finish(pcmDiagnosticId,false);gate?.cancel();stream?.cancel();showRecovery(e.message||(en?'Service unavailable':'Service indisponible'));if(stillCurrent())notice(e.message||(en?'Service unavailable.':'Service indisponible.'));}
   finally{clearTimeout(progressTimer);progressTimer=null;pendingProgress=null;if(id===turn){activeStream=null;size();window.adamCall?.afterSend(callTicket);window.adamDiagnostic?.mark('turn_end');}}
  }
  window.addEventListener('adam-language-changed',()=>{cancelTour();$('replayPiper').disabled=true;$('replayAccueil').disabled=true;window.receptionMarc?.([]);notice('');});
@@ -1127,6 +1140,7 @@ Promise.all([import('../firebase-config.js'), import('https://www.gstatic.com/fi
  prepare();
 })();
 </script>
-<script src="landing-globe.js?v=20270102-1"></script>
+<script src="fin.js?v=1"></script>
+<script src="landing-globe.js?v=20270102-2"></script>
 </body></html>
 

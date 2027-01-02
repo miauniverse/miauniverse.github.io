@@ -55,11 +55,11 @@
     invalidate();inputWrap.hidden=true;let n=generation;
     if(!window.isSecureContext||!navigator.geolocation){denied(n,false);return;}
     gps.disabled=true;status.textContent=T('Recherche de position…','Finding position…');
-    navigator.geolocation.getCurrentPosition(p=>{if(n!==generation||!dialog.open)return;gps.disabled=false;const c=p.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)){denied(n,false);return;}show(Math.round(c.latitude*10)/10,Math.round(c.longitude*10)/10,0);setTimeout(()=>finish(n,'terre'),5000);},
+    navigator.geolocation.getCurrentPosition(p=>{if(n!==generation||!dialog.open)return;gps.disabled=false;const c=p.coords;if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)){denied(n,false);return;}show(Math.round(c.latitude*10)/10,Math.round(c.longitude*10)/10,0);finish(n,'terre');},
       e=>denied(n,e.code===1),{enableHighAccuracy:false,maximumAge:0,timeout:18000});
   }
-  function denied(n,refusal){if(n!==generation||!dialog.open)return;gps.disabled=false;output.textContent='';target=null;draw();status.textContent=refusal?T('GPS refusé : guidage GPS impossible. Dans la fiction, Adam dérive vers le trou noir.','GPS denied: GPS guidance failed. In the fiction, Adam drifts into the black hole.'):T('Position indisponible. Réessaie.','Location unavailable. Retry.');if(refusal)setTimeout(()=>finish(n,'trounoir'),5000);}
-  function finish(n,type){if(n!==generation||!dialog.open)return;dialog.close();window.adamFin?.(type);}
+  function denied(n,refusal){if(n!==generation||!dialog.open)return;gps.disabled=false;output.textContent='';target=null;draw();status.textContent=refusal?T('GPS refusé : guidage GPS impossible. Dans la fiction, Adam dérive vers le trou noir.','GPS denied: GPS guidance failed. In the fiction, Adam drifts into the black hole.'):T('Position indisponible. Réessaie.','Location unavailable. Retry.');if(refusal)finish(n,'trounoir');}
+  function finish(n,type){if(n!==generation||!dialog.open)return;dialog.close();window.adamStoryEnd(type);}
   function show(a,b,accuracy){center=[a,b];target=[a,b];status.textContent=accuracy===null?T('Destination manuelle, non GPS.','Manual destination, not GPS.'):T('Position GPS détectée par cet appareil.','Position detected by this device.');output.textContent='Latitude : '+a.toFixed(1)+'°\nLongitude : '+b.toFixed(1)+'°'+(accuracy===null?'':'\n'+T('Zone approximative (environ 10 km)','Approximate area (about 10 km)'));draw();}
   async function load(){if(texture||loading)return;loading=fetch(new URL('landing-globe-land.json',assetBase)).then(r=>{if(!r.ok)throw Error('map');return r.json();}).then(polys=>{
     const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#15394e';x.fillRect(0,0,c.width,c.height);x.fillStyle='#40856d';x.strokeStyle='#7db397';x.lineWidth=.6;
