@@ -92,7 +92,7 @@ html:not([data-adam-avatar="3d"]) #portrait[data-orb-state="listening"] #visioSt
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' https://www.gstatic.com/firebasejs/13.4.0/ https://apis.google.com https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self' https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tiktakboost-87b0a.firebaseapp.com; media-src 'self' blob:; object-src 'none'; frame-src https://tiktakboost-87b0a.firebaseapp.com https://www.youtube.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' https://www.gstatic.com/firebasejs/13.4.0/ https://apis.google.com https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'unsafe-inline'; img-src 'self' blob:; connect-src 'self' https://calm-limit-6000.lespotagersduventouxinfluencen.workers.dev https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://apis.google.com https://tiktakboost-87b0a.firebaseapp.com; media-src 'self' blob:; object-src 'none'; frame-src 'self' https://tiktakboost-87b0a.firebaseapp.com https://www.youtube.com; base-uri 'none'; form-action 'none'">
 <title translate="no" class="notranslate">Interstelliarc · Adam</title>
 <style>
 :root{--bg:#14191f;--panel:#1e252e;--edge:#37414c;--soft:#b0beca;--ink:#f2f6f8;--accent:#94e7d5;--deep:#0f3232;--width:820px}
@@ -690,7 +690,25 @@ file.onchange=async()=>{
  if(n===seq&&owner())ready({kind:'text',name:f.name,data,html:/\.html?$/i.test(f.name)});
  }catch(e){if(n===seq)msg.textContent=e.message}
 };
-$('inspectTest').onclick=()=>{if(!owner()||pending)return;resetItem();ready({kind:'text',html:true,fresh:true,name:'page-test.html',data:'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Essai</title></head><body></body></html>'});msg.textContent='Décris la page HTML et CSS à créer, puis autorise la création.';ask.focus()};
+$('inspectTest').onclick=()=>{if(!owner()||pending)return;resetItem();ready({kind:'text',html:true,fresh:true,name:'page-test.html',data:'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Essai</title></head><body><!-- Miroir Claude: option visuelle locale, aucun changement de voix -->
+<style id="adam-miroir-direct-style">
+#portrait #mirToggle{position:absolute;left:8px;bottom:8px;z-index:6;border:1px solid #6bc5cc;background:#0b2333;color:#e3f7ff;padding:7px 10px;border-radius:12px;font-size:12px;min-height:32px}
+#portrait.mir-open.floating-call{height:min(75dvh,670px);width:min(100%,1000px);max-width:100%;overflow:hidden}
+#portrait.mir-open #frame{background:#081020}
+#portrait.mir-open #frame>#adamOrb{visibility:hidden!important}
+#portrait.mir-open #frame>#mirSurface{display:block;width:calc(100% - 58px);height:calc(100% - 43px);position:absolute;inset:0 auto auto 0;border:0;border-radius:12px;z-index:1;background:#081020}
+#portrait.mir-open #visioStatus{top:auto;bottom:43px;max-width:200px;z-index:5}
+@media(max-width:600px){#portrait.mir-open.floating-call{height:min(68dvh,580px)}#portrait.mir-open #frame>#mirSurface{width:calc(100% - 50px)}}
+</style>
+<script id="adam-miroir-direct">
+(()=>{'use strict';const portrait=document.getElementById('portrait'),frame=document.getElementById('frame'),orb=document.getElementById('adamOrb');if(!portrait||!frame||!orb)return;
+let surface=null,timer=null;const button=document.createElement('button');button.id='mirToggle';button.type='button';button.textContent='Effet miroir';button.setAttribute('aria-pressed','false');portrait.append(button);
+function close(){if(timer!==null){clearInterval(timer);timer=null;}if(surface){surface.remove();surface=null;}portrait.classList.remove('mir-open');button.textContent='Effet miroir';button.setAttribute('aria-pressed','false');}
+function send(){if(!surface||!portrait.open){close();return;}let n=0;if(orb.dataset.state!=='listening'){const x=Number(orb.style.getPropertyValue('--orb-voice'));if(Number.isFinite(x))n=Math.max(0,Math.min(1,x));}surface.contentWindow?.postMessage({type:'interstelliarc:mirror-level',level:n},location.origin);}
+button.addEventListener('click',()=>{if(surface){close();return;}surface=document.createElement('iframe');surface.id='mirSurface';surface.title='Effet miroir — image locale';surface.src='./miroir-claude-direct.html?embed=1';surface.setAttribute('allow','camera');surface.referrerPolicy='no-referrer';surface.addEventListener('load',send);frame.append(surface);portrait.classList.add('mir-open');button.textContent='Retirer le miroir';button.setAttribute('aria-pressed','true');timer=setInterval(send,33);});
+new MutationObserver(()=>{if(!portrait.open)close();}).observe(portrait,{attributes:true,attributeFilter:['open']});portrait.addEventListener('close',close);window.addEventListener('pagehide',close);window.addEventListener('adam-account-cleared',close);
+})();
+</script></body></html>'});msg.textContent='Décris la page HTML et CSS à créer, puis autorise la création.';ask.focus()};
 function safePage(html){
  const t=document.createElement('template');t.innerHTML=html;
  const allowed=new Set('style main article aside section header footer nav div span p pre code strong b i em small h1 h2 h3 h4 h5 h6 blockquote br hr ul ol li dl dt dd table tbody thead tr th td figure figcaption button label a details summary'.split(' '));
