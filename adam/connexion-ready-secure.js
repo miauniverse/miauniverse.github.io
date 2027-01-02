@@ -8,6 +8,6 @@ self.onmessage=async({data})=>{
  try{const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';const response=await fetch(endpoint+'?language='+language,{method:'POST',headers,body:JSON.stringify({action:'greeting-claim',timezone,audible:data.audible!==false}),cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
   if(response.status!==200||!response.headers.get('content-type')?.includes('application/json'))throw Error('not_ready');
   const ready=await response.json();if(ready?.relay!==true||ready?.voice!==true||ready?.language!==language)throw Error('not_ready');
-  if(!['full','return','none'].includes(ready.greeting))throw Error('greeting_not_ready');self.postMessage({type:'connected',language,greeting:ready.greeting,...(ready.greeting==='return'&&typeof ready.greetingAudio==='string'&&ready.greetingAudio.length<=533336?{greetingAudio:ready.greetingAudio}:{})});
+  if(!['full','return','none'].includes(ready.greeting))throw Error('greeting_not_ready');const marcIntro=ready.marcIntro===true&&language==='fr'&&a.scope==='admin'&&typeof a.adminSession==='string'&&/^[a-f0-9]{64}$/i.test(a.adminSession);self.postMessage({type:'connected',language,greeting:ready.greeting,marcIntro,...(ready.greeting==='return'&&typeof ready.greetingAudio==='string'&&ready.greetingAudio.length<=(marcIntro?666668:533336)?{greetingAudio:ready.greetingAudio}:{})});
  }catch{self.postMessage({type:'unavailable'});}finally{clearTimeout(timer);controller=null;}
 };

@@ -72,14 +72,15 @@
  }
  // Full greeting is the existing static asset; the authenticated relay supplies
  // the short generic Pocket clip from a shared voice-language cache (no new LLM call).
- function greetingFile(bytes,name){
-  if(bytes.byteLength<44||bytes.byteLength>400000)throw Error('greeting');const v=new DataView(bytes);const tag=(i,t)=>[...t].every((ch,j)=>v.getUint8(i+j)===ch.charCodeAt(0));if(!tag(0,'RIFF')||!tag(8,'WAVE')||!tag(12,'fmt ')||!tag(36,'data')||v.getUint32(4,true)!==bytes.byteLength-8||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||v.getUint16(22,true)!==1||v.getUint32(24,true)!==24000||v.getUint16(34,true)!==16||v.getUint32(40,true)!==bytes.byteLength-44||(bytes.byteLength-44)%2)throw Error('greeting');return {name,size:bytes.byteLength,arrayBuffer:async()=>bytes};
+ function greetingFile(bytes,name,maxBytes=400000){
+  if(bytes.byteLength<44||bytes.byteLength>maxBytes)throw Error('greeting');const v=new DataView(bytes);const tag=(i,t)=>[...t].every((ch,j)=>v.getUint8(i+j)===ch.charCodeAt(0));if(!tag(0,'RIFF')||!tag(8,'WAVE')||!tag(12,'fmt ')||!tag(36,'data')||v.getUint32(4,true)!==bytes.byteLength-8||v.getUint32(16,true)!==16||v.getUint16(20,true)!==1||v.getUint16(22,true)!==1||v.getUint32(24,true)!==24000||v.getUint16(34,true)!==16||v.getUint32(40,true)!==bytes.byteLength-44||(bytes.byteLength-44)%2)throw Error('greeting');return {name,size:bytes.byteLength,arrayBuffer:async()=>bytes};
  }
- async function selectGreeting(c,kind,audio){
+ async function selectGreeting(c,kind,audio,marcIntro=false){
   if(connection!==c||c.phase!=='probe')return;
   let greeting=null;
 
-  if(!muted&&kind==='return')try{if(typeof audio==='string'&&audio.length<=533336){const bytes=Uint8Array.from(atob(audio),ch=>ch.charCodeAt(0));greeting=greetingFile(bytes.buffer,'accueil-retour-'+c.language+'.wav');}}catch{}
+  const privateIntro=marcIntro===true&&c.language==='fr'&&window.adamAccess?.isVerifiedAdmin?.()===true;
+  if(!muted&&kind==='return')try{if(typeof audio==='string'&&audio.length<=(privateIntro?666668:533336)){const bytes=Uint8Array.from(atob(audio),ch=>ch.charCodeAt(0));greeting=greetingFile(bytes.buffer,'accueil-retour-'+c.language+'.wav',privateIntro?500000:400000);}}catch{}
   if(connection!==c||c.phase!=='probe'||c.greetingReady)return;
   c.greeting=greeting;c.greetingReady=true;tryReady(c);
  }
@@ -90,7 +91,7 @@
   const c=connection={worker:null,timer:null,phase:'probe',language:en()?'en':'fr',health:false,greeting:null,greetingReady:false,clips:{},fetchAbort:new AbortController()};
   playTone(c);
 
-  try{const auth=await window.adamAccess.credentials();if(connection!==c||c.phase!=='probe')return;const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=20261231-daily-greeting-cache-v1',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language&&['full','return','none'].includes(data.greeting)){c.health=true;void selectGreeting(c,data.greeting,data.greetingAudio)}else failConnection(c)};w.onerror=()=>failConnection(c);w.onmessageerror=()=>failConnection(c);c.timer=setTimeout(()=>{if(connection===c&&c.phase==='probe'&&c.health){c.greeting=null;c.greetingReady=true;tryReady(c)}else failConnection(c)},3500);w.postMessage({type:'connect',language:c.language,auth,audible:!muted});}
+  try{const auth=await window.adamAccess.credentials();if(connection!==c||c.phase!=='probe')return;const w=c.worker=new Worker(new URL('connexion-ready-secure.js?v=20270102-marc-prologue-v1',location.href),{type:'module'});w.onmessage=({data})=>{if(connection!==c||c.phase!=='probe')return;if(data?.type==='connected'&&data.language===c.language&&['full','return','none'].includes(data.greeting)){c.health=true;void selectGreeting(c,data.greeting,data.greetingAudio,data.marcIntro===true)}else failConnection(c)};w.onerror=()=>failConnection(c);w.onmessageerror=()=>failConnection(c);c.timer=setTimeout(()=>{if(connection===c&&c.phase==='probe'&&c.health){c.greeting=null;c.greetingReady=true;tryReady(c)}else failConnection(c)},3500);w.postMessage({type:'connect',language:c.language,auth,audible:!muted});}
   catch{failConnection(c);}
  }
  // Optional browser-provided audio-only processing for the verified English owner.
